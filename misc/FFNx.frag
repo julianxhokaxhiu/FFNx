@@ -23,7 +23,7 @@
 // This shader is always used for 2D elements.
 // This shader is used for 3D elements when advanced lighting is disabled.
 
-$input v_color0, v_texcoord0, v_position0, v_normal0, v_normal1
+$input v_color0, v_texcoord0, v_position0, v_normal0, v_normal1, v_gameLight0
 
 #include <bgfx/bgfx_shader.sh>
 #include "FFNx.common.sh"
@@ -85,6 +85,7 @@ uniform vec4 kawaiColorOffset;
 #define gameLightingMode gameLightingFlags.x
 #define isPSXFieldFacial gameLightingFlags.y > 0.0
 #define useGameLighting gameLightingFlags.z > 0.0
+#define GAME_LIGHTING_PER_VERTEX 1
 #define GAME_LIGHTING_PER_PIXEL 2
 
 #define isFogEnabled WMFlags.y > 0.0
@@ -121,10 +122,6 @@ void main()
     float worldDither = GetPSXWorldDither(gl_FragCoord.xy, PSXWorldDither);
     if (isPSXFieldFacial)
     {
-        if (useGameLighting && gameLightingMode == GAME_LIGHTING_PER_PIXEL)
-            facialColor = ApplyPSXFieldLighting(facialColor, NormalizePSXFieldNormal(v_normal1), gameGlobalLightColor.rgb,
-                gameLightColor1.rgb, gameLightColor2.rgb, gameLightColor3.rgb,
-                gameLightDir1.xyz, gameLightDir2.xyz, gameLightDir3.xyz);
         facialColor = ApplyKawaiColorOffset(facialColor, kawaiColorOffset);
         facialColor = floor(saturate(facialColor * gameScriptedLightColor.rgb) * 255.0 + vec3_splat(0.0001)) / 255.0;
         color.rgb = toLinear(facialColor);
@@ -208,6 +205,10 @@ void main()
 
     } //end if (isTexture)
 
+    // Modulation can saturate, so layer lighting after the PSX material has been resolved.
+    if (!(isTLVertex) && isPSXFieldFacial && useGameLighting && gameLightingMode == GAME_LIGHTING_PER_VERTEX)
+        color.rgb = toLinear(toGamma(color.rgb) * v_gameLight0);
+
     if (isTimeFilterEnabled) color.rgb *= TimeColor.rgb;
 
     if (!(isTLVertex) && isFogEnabled) color.rgb = ApplyWorldFog(color.rgb, v_position0.xyz);
@@ -216,17 +217,14 @@ void main()
     color.rgb = toGamma(color.rgb);
 
     // In this default shader, lighting is applied in gamma space so that it does better match the original lighting
-    if (!(isPSXFieldFacial) && gameLightingMode == GAME_LIGHTING_PER_PIXEL)
+    if (gameLightingMode == GAME_LIGHTING_PER_PIXEL && (!(isPSXFieldFacial) || (!(isTLVertex) && useGameLighting)))
     {
         vec3 normal = normalize(v_normal0);
         vec3 worldNormal = mul(invViewMatrix, vec4(normal, 0)).xyz;
-        float dotLight1 = saturate(dot(worldNormal, gameLightDir1.xyz));
-        float dotLight2 = saturate(dot(worldNormal, gameLightDir2.xyz));
-        float dotLight3 = saturate(dot(worldNormal, gameLightDir3.xyz));
-        vec3 light1Ambient = gameLightColor1.rgb * dotLight1 * dotLight1;
-        vec3 light2Ambient = gameLightColor2.rgb * dotLight2 * dotLight2;
-        vec3 light3Ambient = gameLightColor3.rgb * dotLight3 * dotLight3;
-        vec3 lightAmbient = gameScriptedLightColor.rgb * (gameGlobalLightColor.rgb + light1Ambient + light2Ambient + light3Ambient);
+        vec3 lightAmbient = CalculateGameLightAmbient(worldNormal, gameGlobalLightColor.rgb,
+            gameLightColor1.rgb, gameLightColor2.rgb, gameLightColor3.rgb,
+            gameLightDir1.xyz, gameLightDir2.xyz, gameLightDir3.xyz);
+        if (!(isPSXFieldFacial)) lightAmbient *= gameScriptedLightColor.rgb;
         color.rgb *= gameGlobalLightColor.w * lightAmbient;
     }
     

@@ -456,15 +456,28 @@ bool draw_field_facial_primitive(polygon_data *polygon, indexed_primitive *primi
                     current_state.psx_field_facial_filter = {light->color.r / 255.0f, light->color.g / 255.0f, light->color.b / 255.0f};
                 const auto kind = current_state.kawai_effect.kind;
                 const bool gpu_lighting = game_lighting != GAME_LIGHTING_ORIGINAL && (kind == kawai::Kind::none || kind == kawai::Kind::color_offset);
+                const bool gpu_psx_lighting = enable_lighting && gpu_lighting;
                 std::vector<nvertex> vertices(primitive->vertices, primitive->vertices + primitive->vertexcount);
                 for (size_t i = 0; i < vertices.size(); ++i)
-                    vertices[i].color.color = (vertices[i].color.color & 0xFF000000) | ((gpu_lighting ? lighting.colors[i] : lighting.baked_colors[i]) & 0xFFFFFF);
+                    vertices[i].color.color = (vertices[i].color.color & 0xFF000000) | ((gpu_psx_lighting ? lighting.colors[i] : lighting.baked_colors[i]) & 0xFFFFFF);
                 auto facial = *primitive;
                 facial.vertices = vertices.data();
                 if (kind != kawai::Kind::none && kind != kawai::Kind::color_offset && draw_kawai_model(polygon, &facial, lighting.normals, nullptr, clip, lighting.baked_colors))
                     return true;
-                auto gpu_light = lighting.light;
-                gl_draw_indexed_primitive(facial.primitivetype, facial.vertextype, facial.vertices, lighting.normals.data(), facial.vertexcount, facial.indices, facial.indexcount, nullptr, polygon->boundingboxdata, gpu_lighting ? &gpu_light : nullptr, clip, true);
+                light_data game_light{};
+                light_data *gpu_light = nullptr;
+                if (gpu_lighting)
+                {
+                    if (enable_lighting)
+                        gpu_light = &lighting.light;
+                    else if (light)
+                    {
+                        // The regular GPU light is layered over the baked PSX facial material.
+                        fill_light_data(&game_light, cache.facial_set);
+                        gpu_light = &game_light;
+                    }
+                }
+                gl_draw_indexed_primitive(facial.primitivetype, facial.vertextype, facial.vertices, lighting.normals.data(), facial.vertexcount, facial.indices, facial.indexcount, nullptr, polygon->boundingboxdata, gpu_light, clip, true);
                 return true;
             }
     }

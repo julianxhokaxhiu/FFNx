@@ -152,6 +152,14 @@ vec3 ApplyPSXFieldModulation(vec3 packetColor, vec3 textureColor, bool externalT
 	return ApplyPSXWorldModulation(packetColor, textureColor, 0.0, 0.0, false);
 }
 
+vec3 CalculateGameLightAmbient(vec3 normal, vec3 ambient,
+	vec3 color1, vec3 color2, vec3 color3, vec3 direction1, vec3 direction2, vec3 direction3)
+{
+	vec3 intensity = saturate(vec3(dot(normal, direction1), dot(normal, direction2), dot(normal, direction3)));
+	intensity *= intensity;
+	return ambient + color1 * intensity.x + color2 * intensity.y + color3 * intensity.z;
+}
+
 // Fog ---------------------------------------------
 vec3 ApplyWorldFog(vec3 color, vec3 viewPosition)
 {
