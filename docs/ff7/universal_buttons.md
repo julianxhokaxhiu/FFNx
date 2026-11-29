@@ -45,7 +45,7 @@ Restart the game after replacing an atlas. The selected path is reported in `FFN
 - At the reference dimensions, every sprite occupies a 100 x 100 pixel cell. Scale the cells with the canvas.
 - Do not move a sprite into another cell; the cell position defines its key or button.
 - Keep artwork inside its cell to prevent neighboring prompts from bleeding into it.
-- Field prompts are rendered at 40 x 40 game-space units; Chocobo prompts retain the original label rectangles. Use bold shapes and avoid very small details.
+- Field prompts are rendered at 40 x 40 game-space units, or 16 x 16 in native Japanese [PSX mode](psx_mode.md); Chocobo prompts retain the original label rectangles. Use bold shapes and avoid very small details.
 - Unused cells should remain transparent.
 - Filtering is enabled, so a small transparent margin around each symbol helps avoid edge artifacts.
 
@@ -142,6 +142,7 @@ Keep these points in mind when editing or rebuilding an `flevel`:
 - Use the Japanese column only for dialogue encoded with the Japanese field character set.
 - Treat each prompt as one displayed item when manually sizing a fixed dialogue window.
 - FFNx-aware automatic window sizing recognizes these controls and includes their prompt width.
+  Native Japanese PSX mode instead preserves authored window dimensions; size those windows manually.
 - Test with keyboard and controller input because the same field control selects different atlas
   artwork at runtime.
 

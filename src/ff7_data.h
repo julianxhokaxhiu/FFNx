@@ -74,6 +74,8 @@ inline void ff7_set_main_loop(uint32_t driver_mode, uint32_t main_loop)
 inline void ff7_find_externals(struct ff7_game_obj *game_object)
 {
     uint32_t main_init_loop = (uint32_t)game_object->engine_loop_obj.init;
+    if (ff7_psx_mode)
+        ff7_externals.get_graphics_mode = get_relative_call(main_init_loop, 0x33C);
     uint32_t main_loop = (uint32_t)game_object->engine_loop_obj.main_loop;
     uint32_t main_cleanup_loop = (uint32_t)game_object->engine_loop_obj.cleanup;
     uint32_t field_main_loop;
@@ -1655,8 +1657,14 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
     ff7_externals.common_submit_draw_char_from_buffer_6F564E = (int (*)(int, int, int, unsigned __int16, float))get_relative_call(ff7_externals.battle_display_base_menu_6DD041, 0x382);
     ff7_externals.draw_string_from_buffer_sub_6F5B03 = (int (*)(int, int, byte *, byte, float))get_relative_call(ff7_externals.menu_sub_6FEDB0, 0x127);
     ff7_externals.menu_shop_draw_string_from_buffer = (int (*)(int, int, byte *, byte, float))get_relative_call(ff7_externals.menu_shop_loop, 0x1814);
+    if (ff7_japanese_edition || version == VERSION_FF7_102_US)
+    {
+        ff7_externals.menu_sub_6CDE72 = get_relative_call(ff7_externals.config_menu_sub, 0xE8);
+        ff7_externals.config_input_mapping = (uint32_t *)get_absolute_value(ff7_externals.menu_sub_6CDE72, 0x145);
+    }
+
     ff7_externals.japanese_text_small_glyph_call_count = 0;
-    if (version == VERSION_FF7_102_US)
+    if (ff7_japanese_edition)
     {
         auto add_japanese_text_small_glyph_calls = [](uint32_t base, std::initializer_list<uint32_t> offsets) {
             for (uint32_t offset : offsets)
@@ -1667,8 +1675,6 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
         ff7_externals.menu_sub_6C7B54 = get_relative_call(ff7_externals.menu_battle_end_sub_6C9543, 0x77);
         ff7_externals.menu_sub_6C85F1 = get_relative_call(ff7_externals.menu_sub_6C7B54, 0x3BA);
         ff7_externals.menu_sub_6CA346 = ff7_externals.menu_subs_call_table[0];
-        ff7_externals.menu_sub_6CDE72 = get_relative_call(ff7_externals.config_menu_sub, 0xE8);
-        ff7_externals.config_input_mapping = (uint32_t *)get_absolute_value(ff7_externals.menu_sub_6CDE72, 0x145);
         ff7_externals.menu_sub_6DE3DB = get_relative_call(ff7_externals.display_battle_menu_6D797C, 0x46);
         ff7_externals.menu_sub_6E0D28 = get_relative_call(ff7_externals.display_battle_menu_6D797C, 0x1A6);
         ff7_externals.menu_sub_6E1308 = get_relative_call(ff7_externals.display_battle_menu_6D797C, 0x1AD);
@@ -1793,6 +1799,33 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
 
     ff7_externals.engine_field_A58_sub_6C0E2D = get_absolute_value(ff7_externals.init_stuff, 0x391);
     ff7_externals.main_menu_draw_everything_maybe_6C0B91 = (void (*)())get_relative_call(ff7_externals.engine_field_A58_sub_6C0E2D, 0x9A);
+
+    if (use_psx_japanese_font())
+    {
+        ff7_externals.psx_japanese_field_text = get_relative_call(ff7_externals.field_submit_and_draw_text_box_and_text_6EBF2C, 0x8DA);
+        ff7_externals.psx_japanese_menu_text = get_relative_call(ff7_externals.menu_sub_6FEDB0, 0x76E);
+        ff7_externals.psx_japanese_menu_character = get_relative_call(ff7_externals.psx_japanese_menu_text, 0xB1);
+        ff7_externals.psx_japanese_menu_width = get_relative_call(ff7_externals.menu_sub_6FEDB0, 0x7FE);
+        ff7_externals.psx_japanese_menu_text_length = (char *)get_absolute_value(ff7_externals.psx_japanese_menu_text, 0x3A);
+        const uint32_t low_menu_viewport = get_relative_call(ff7_externals.menu_sub_6FEDB0, 0x92D);
+        const uint32_t low_menu_draw = get_relative_call(ff7_externals.menu_sub_6FEDB0, 0xA7F);
+        const uint32_t low_battle_update = get_relative_call(ff7_externals.battle_menu_update_6CE8B3, 0x96);
+        const uint32_t low_battle_wrapper = get_relative_call(low_battle_update, 0xE0);
+        const uint32_t low_battle_display = get_relative_call(low_battle_wrapper, 0x59);
+        const uint32_t low_battle_flush = get_relative_call(low_battle_display, 0x1D5);
+        ff7_externals.psx_japanese_font_draw_calls[0] = (uint32_t)ff7_externals.field_draw_text_boxes_and_text_graphics_object_6ECA68 + 0x372;
+        ff7_externals.psx_japanese_font_draw_calls[1] = (uint32_t)ff7_externals.menu_draw_everything_6CC9D3 + 0x11F;
+        ff7_externals.psx_japanese_font_draw_calls[2] = (uint32_t)ff7_externals.battle_draw_menu_everything_6CEE84 + 0x267;
+        ff7_externals.psx_japanese_font_draw_calls[3] = (uint32_t)ff7_externals.main_menu_draw_everything_maybe_6C0B91 + 0x111;
+        ff7_externals.psx_japanese_font_draw_calls[4] = low_battle_flush + 0x5A;
+        ff7_externals.psx_japanese_font_draw_calls[5] = low_menu_viewport + 0x72;
+        ff7_externals.psx_japanese_font_draw_calls[6] = low_menu_draw + 0x5A;
+        ff7_externals.psx_japanese_font_draw_calls[7] = (uint32_t)ff7_externals.battle_draw_call_42908C + 0xED;
+        const uint32_t chocobo_font_flush = get_relative_call(chocobo_sub_77B2CA, 0x115);
+        ff7_externals.psx_japanese_font_draw_calls[8] = chocobo_font_flush + 0x5C;
+        const uint32_t menu_exit = get_absolute_value(main_loop, 0x643);
+        ff7_externals.psx_japanese_font_reset_call = get_relative_call(menu_exit, 0x73) + 0xBC;
+    }
 
     ff7_externals.text_box_window_data_array_CFF5B8 = (text_box_data *)get_absolute_value((uint32_t)ff7_externals.field_text_box_window_create_631586, 0x135);
 

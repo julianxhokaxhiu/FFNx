@@ -604,7 +604,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
                 switch (LOWORD(wParam))
                 {
                 case VK_LEFT:
-                    if (!widescreen_enabled)
+                    if (!widescreen_enabled && !ff7_psx_mode)
                     {
                         aspect_ratio--;
                         if (aspect_ratio < 0)
@@ -616,7 +616,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
                     }
                     break;
                 case VK_RIGHT:
-                    if (!widescreen_enabled)
+                    if (!widescreen_enabled && !ff7_psx_mode)
                     {
                         aspect_ratio++;
                         if (aspect_ratio > AR_STRETCH)
@@ -812,6 +812,12 @@ int common_create_window(HINSTANCE hInstance, struct game_obj *game_object)
     dmNewScreenSettings = dmCurrentScreenSettings;
 
     // read original resolution
+    if (ff7_psx_mode)
+    {
+        // Native configuration assigns these dimensions before loading FFNx.
+        VRASS(game_object, window_width, 320);
+        VRASS(game_object, window_height, 240);
+    }
     game_width = VREF(game_object, window_width);
     game_height = VREF(game_object, window_height);
 

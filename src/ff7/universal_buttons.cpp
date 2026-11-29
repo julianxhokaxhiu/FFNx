@@ -11,6 +11,8 @@
 #include "../saveload.h"
 #include "../sdl_gamepad.h"
 #include "../utils.h"
+#include "psx_japanese_font.h"
+#include "psx_japanese_text.h"
 
 #include <algorithm>
 #include <string.h>
@@ -43,6 +45,7 @@ void engine_load_menu_graphics_objects_6C1468(int a1)
 
     viewport_type_404D80 = ff7_externals.engine_get_viewport_type_404D80();
     game_object_676578 = ff7_externals.engine_get_game_object_676578();
+    load_psx_japanese_window();
     universal_buttons_unload();
     if (viewport_type_404D80 == 2)
     {
@@ -169,6 +172,7 @@ void engine_load_menu_graphics_objects_6C1468(int a1)
         else
             menu_font_texture_path = ff7_externals.aUsfont_l_tim;
         *ff7_externals.menu_font_blend_4_graphics_object_DC1048 = ff7_externals._load_texture(1, 12, &a2, menu_font_texture_path, game_object_676578->dx_sfx_something);
+        load_psx_japanese_graphics(&a2, menu_font_texture_path, game_object_676578);
         if (a1)
             menu_win_texture_path = ff7_externals.aBtl_win_h_tim;
         else
@@ -274,6 +278,7 @@ static prompt_atlas select_prompt_atlas()
 
 void universal_buttons_unload()
 {
+    unload_psx_japanese_graphics();
     for (prompt_resource &resource : prompt_resources)
     {
         ff7_texture_set *private_texture_set = nullptr;
@@ -809,7 +814,9 @@ int universal_buttons_draw_field_prompt(int button, int x, int y, float z)
     if (!sprite_for_button(current_prompt_atlas, button, &sprite))
         return x;
 
-    if (!submit_prompt_quad(sprite, (float)x, (float)y - prompt_size / 4.0f, z, prompt_size, prompt_size))
+    const bool native = use_psx_japanese_font();
+    const int size = native ? 16 : prompt_size;
+    if (!submit_prompt_quad(sprite, (float)x, (float)y - (native ? 2.0f : size / 4.0f), z, size, size))
     {
         static bool logged_submit_failure = false;
         if (!logged_submit_failure)
@@ -819,7 +826,7 @@ int universal_buttons_draw_field_prompt(int button, int x, int y, float z)
         }
         return x;
     }
-    return x + prompt_size;
+    return x + size;
 }
 
 int universal_buttons_submit_chocobo_quad(chocobo_ui_quad *quad)
@@ -871,9 +878,10 @@ int universal_buttons_draw_menu_prompt(int button, int x, int y, float z)
     if (!sprite_for_button(current_prompt_atlas, button, &sprite))
         return x;
 
-    if (!submit_prompt_quad(sprite, (float)x, (float)y - config_prompt_size / 4.0f, z, config_prompt_size, config_prompt_size))
+    const int size = use_psx_japanese_font() ? 16 : config_prompt_size;
+    if (!submit_prompt_quad(sprite, (float)x, (float)y - size / 4.0f, z, size, size))
         return x;
-    return x + config_prompt_size;
+    return x + size;
 }
 
 static int button_for_jp_control(int control)
@@ -899,12 +907,19 @@ int universal_buttons_draw_menu_jp_control(int control, int x, int y, float z)
 int universal_buttons_draw_config_binding(int x, int y, byte *buffer, byte color, float z)
 {
     static constexpr byte binding_indices[] = {6, 7, 5, 8, 3, 4, 1, 2, 9, 12, 13, 15, 16, 14};
-    static constexpr int row_height = 24;
-    static constexpr int first_row_y = 124;
+    const bool native = use_psx_japanese_font();
+    if (native && !ff7_externals.g_get_do_render_menu_6CDBF2())
+        return x;
+    const int row_height = native ? 12 : 24;
+    const int first_row_y = native ? 58 : 124;
     const int row = (y - first_row_y) / row_height;
-    static constexpr int controller_column_x = 300;
+    const int controller_column_x = native ? 150 : 300;
     const int column = x >= controller_column_x ? 1 : 0;
-    auto draw_text = [=]() { return ff7_japanese_edition ? common_submit_draw_text_from_buffer_jp(x, y, buffer, color, z) : ff7_externals.draw_string_from_buffer_sub_6F5B03(x, y, buffer, color, z); };
+    auto draw_text = [=]() {
+        if (native)
+            return psx_japanese_draw_small_text(x, y, buffer, color, z);
+        return ff7_japanese_edition ? common_submit_draw_text_from_buffer_jp(x, y, buffer, color, z) : ff7_externals.draw_string_from_buffer_sub_6F5B03(x, y, buffer, color, z);
+    };
     if (!ff7_externals.config_input_mapping || row < 0 || row >= sizeof(binding_indices))
         return draw_text();
 
@@ -918,8 +933,10 @@ int universal_buttons_draw_config_binding(int x, int y, byte *buffer, byte color
     if (!sprite_for_button(atlas, button, &sprite))
         return draw_text();
 
-    const int size = config_prompt_size;
-    if (!submit_prompt_quad(sprite, (float)x, (float)y - size / 4.0f, z, size, size))
+    const int size = native ? 16 : config_prompt_size;
+    const float prompt_x = (float)x + (native ? *ff7_externals.menu_viewport_x_DC105C : 0);
+    const float prompt_y = (float)y + (native ? *ff7_externals.menu_viewport_y_DC1060 : 0);
+    if (!submit_prompt_quad(sprite, prompt_x, prompt_y - (native ? 2.0f : size / 4.0f), z, size, size))
         return draw_text();
     return x + size;
 }

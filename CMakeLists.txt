@@ -138,8 +138,14 @@ file(GLOB_RECURSE source_files CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/*.cpp"
 
 configure_file(misc/version.rc.in ${CMAKE_CURRENT_BINARY_DIR}/version.rc @ONLY)
 
-cmrc_add_resource_library(${RELEASE_NAME}-resources ALIAS ${RELEASE_NAME}::rc NAMESPACE ${RELEASE_NAME}
-                          ${CMAKE_CURRENT_SOURCE_DIR}/.logo/logo_nobg.png)
+cmrc_add_resource_library(
+  ${RELEASE_NAME}-resources
+  ALIAS
+  ${RELEASE_NAME}::rc
+  NAMESPACE
+  ${RELEASE_NAME}
+  ${CMAKE_CURRENT_SOURCE_DIR}/.logo/logo_nobg.png
+  ${CMAKE_CURRENT_SOURCE_DIR}/misc/psx/window_ja.bin)
 
 add_library(${RELEASE_NAME} SHARED ${source_files} ${CMAKE_CURRENT_BINARY_DIR}/version.rc)
 ffnx_setup_steamworks(${RELEASE_NAME})

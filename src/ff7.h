@@ -2984,6 +2984,7 @@ struct ff7_externals
     void (*field_unload_model_tex)(void *eye_tex);
     void (*create_struc_3_info_sub_67455E)(struc_3 *tex_info);
     uint32_t field_sub_60DCED;
+    uint32_t get_graphics_mode;
     int (*field_sub_6A2736)(ff7_polygon_set *polygon_set);
     p_hundred **(*field_sub_6A2782)(int idx, p_hundred *hundreddata, ff7_polygon_set *polygon_set);
     uint32_t *field_unk_909288;
@@ -4090,6 +4091,13 @@ struct ff7_externals
     ff7_graphics_object *menu_jafont_6_graphics_object;
 
     uint32_t sub_6F54A2;
+    uint32_t psx_japanese_field_text;
+    uint32_t psx_japanese_menu_text;
+    uint32_t psx_japanese_menu_character;
+    uint32_t psx_japanese_menu_width;
+    char *psx_japanese_menu_text_length;
+    uint32_t psx_japanese_font_draw_calls[9];
+    uint32_t psx_japanese_font_reset_call;
 };
 
 uint32_t ff7gl_load_group(uint32_t group_num, struct matrix_set *matrix_set, struct p_hundred *hundred_data, struct p_group *group_data, struct polygon_data *polygon_data, struct ff7_polygon_set *polygon_set, struct ff7_game_obj *game_object);

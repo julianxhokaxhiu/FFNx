@@ -26,6 +26,8 @@
 #include "patch.h"
 #include "ff7/defs.h"
 #include "ff7/universal_buttons.h"
+#include "ff7/psx_japanese_font.h"
+#include "ff7/psx_japanese_text.h"
 #include "ff7/multilanguage.h"
 #include "ff7_data.h"
 #include "ff7/widescreen.h"
@@ -37,6 +39,11 @@
 
 unsigned char midi_fix[] = {0x8B, 0x4D, 0x14};
 WORD snowboard_fix[] = {0x0F, 0x10, 0x0F};
+
+static int ff7_get_psx_graphics_mode()
+{
+    return 0;
+}
 
 static int ff7_query_repeatable_input(int mask)
 {
@@ -147,6 +154,9 @@ void ff7_init_hooks(struct game_obj *_game_object)
     common_externals.make_pixelformat = game_object->externals->make_pixelformat;
 
     ff7_data(game_object);
+
+    if (ff7_psx_mode)
+        replace_function(ff7_externals.get_graphics_mode, ff7_get_psx_graphics_mode);
 
     ff7_init_menu_gauge_hooks();
 
@@ -404,8 +414,16 @@ void ff7_init_hooks(struct game_obj *_game_object)
     // #####################
     if (ff7_field_center || widescreen_enabled)
     {
-        patch_code_byte(ff7_externals.field_init_viewport_values + 0x35, 16);
-        patch_code_int(ff7_externals.field_init_viewport_values + 0x6E, 240);
+        if (ff7_psx_mode)
+        {
+            patch_code_byte(ff7_externals.field_init_viewport_values + 0x194, 8);
+            patch_code_int(ff7_externals.field_init_viewport_values + 0x157, 120);
+        }
+        else
+        {
+            patch_code_byte(ff7_externals.field_init_viewport_values + 0x35, 16);
+            patch_code_int(ff7_externals.field_init_viewport_values + 0x6E, 240);
+        }
     }
 
     // ########################
@@ -474,7 +492,29 @@ void ff7_init_hooks(struct game_obj *_game_object)
     // The menu loader also owns the universal field-button atlas for every language. Multi-font
     // glyph submission and flushing remain limited to JP and multibyte translations.
     replace_function((uint32_t)ff7_externals.engine_load_menu_graphics_objects_6C1468, engine_load_menu_graphics_objects_6C1468);
-    if (ff7_japanese_edition || ff7_multibyte_font)
+    const bool psx_japanese = use_psx_japanese_font();
+    if (psx_japanese)
+    {
+        replace_function(ff7_externals.psx_japanese_field_text, psx_japanese_draw_field);
+        replace_function(ff7_externals.psx_japanese_menu_text, psx_japanese_draw_text);
+        replace_function(ff7_externals.psx_japanese_menu_character, psx_japanese_draw_character);
+        replace_function(ff7_externals.psx_japanese_menu_width, psx_japanese_text_width);
+        for (uint32_t call : ff7_externals.psx_japanese_font_draw_calls)
+            replace_call_function(call, draw_psx_japanese_graphics);
+        replace_call_function(ff7_externals.psx_japanese_font_reset_call, reset_psx_japanese_graphics);
+        replace_function((uint32_t)ff7_externals.draw_text_top_display_6D1CC0, draw_text_top_display_6D1CC0_jp);
+        replace_call_function(ff7_externals.chocobo_populate_race_data_call_77C448, chocobo_populate_race_data_jp);
+
+        // PSX small text advances eight pixels, even in compact menus.
+        const uint32_t small_text = get_relative_call(ff7_externals.menu_sub_7212FB, 0xA42);
+        patch_code_byte(small_text + 0x8E, 8);
+        replace_function((uint32_t)ff7_externals.menu_sub_6FAC38, psx_japanese_draw_small_character);
+
+        // Move the entire Equipment stat block without moving the window.
+        patch_code_byte(ff7_externals.menu_sub_705D16 + 0xF38, 13 + 3);
+        name_input_jp_install();
+    }
+    else if (ff7_japanese_edition || ff7_multibyte_font)
     {
         replace_function((uint32_t)ff7_externals.common_submit_draw_char_from_buffer_6F564E, common_submit_draw_char_from_buffer_6F564E_jp);
         replace_function(ff7_externals.sub_6F54A2, sub_6F54A2_jp);
@@ -524,9 +564,9 @@ void ff7_init_hooks(struct game_obj *_game_object)
     replace_call_function(ff7_externals.chocobo_betting_ui_quad_call, universal_buttons_submit_chocobo_quad);
     for (uint32_t address : ff7_externals.chocobo_gift_text_call_addresses)
         replace_call_function(address, chocobo_draw_text_up);
-    if (!ff7_japanese_edition)
+    if (!ff7_japanese_edition && !psx_japanese)
         replace_call_function(ff7_externals.chocobo_end_scene_call_77B79E, universal_buttons_flush_chocobo);
-    if (ff7_japanese_edition)
+    if (ff7_japanese_edition && !psx_japanese)
     {
         replace_call_function(ff7_externals.chocobo_end_scene_call_77B79E, chocobo_end_scene_with_jafonts);
         replace_call_function(ff7_externals.chocobo_populate_race_data_call_77C448, chocobo_populate_race_data_jp);
@@ -556,12 +596,12 @@ void ff7_init_hooks(struct game_obj *_game_object)
         // 3-mode (hiragana/katakana/eisuu) name-entry screen
         name_input_jp_install();
     }
-    if (version == VERSION_FF7_102_US)
+    if (ff7_externals.menu_sub_6CDE72)
     {
         replace_call_function(ff7_externals.menu_sub_6CDE72 + 0x202, universal_buttons_draw_config_binding);
         replace_call_function(ff7_externals.menu_sub_6CDE72 + 0x4A1, universal_buttons_draw_config_binding);
     }
-    if (!ff7_japanese_edition && !ff7_multibyte_font)
+    if (!ff7_japanese_edition && !ff7_multibyte_font && !psx_japanese)
     {
         replace_call_function((uint32_t)ff7_externals.menu_draw_everything_6CC9D3 + 0xE5, universal_buttons_flush_menu);
         replace_call_function((uint32_t)ff7_externals.menu_draw_everything_6CC9D3 + 0x11F, universal_buttons_flush_menu);

@@ -284,10 +284,11 @@ void field_initialize_background_depths(int world_x, int world_y)
     if (recalculate_background_depths)
     {
         // PC field files contain baked Z values; rebuild them from the retained raw tile depths.
+        const int multiplier = *ff7_externals.field_bg_multiplier;
         field_tile *tiles = *ff7_externals.field_layer2_tiles;
         for (int i = 0; i < *ff7_externals.field_layer2_tiles_num; ++i)
         {
-            tiles[i].z = ff7_externals.field_layer_sub_623C0F(ff7_externals.field_camera_rotation_matrix_CFF3D8, tiles[i].flags, 2 * tiles[i].x + 320, 2 * tiles[i].y + 240);
+            tiles[i].z = ff7_externals.field_layer_sub_623C0F(ff7_externals.field_camera_rotation_matrix_CFF3D8, tiles[i].flags, multiplier * (tiles[i].x + 160), multiplier * (tiles[i].y + 120));
         }
     }
 }

@@ -127,6 +127,7 @@ double speedhack_min;
 bool enable_animated_textures;
 std::vector<std::string> disable_animated_textures_on_field;
 long ff7_fps_limiter;
+bool ff7_psx_mode;
 bool ff7_footsteps;
 bool ff7_field_center;
 long ff7_field_autosize_text_box;
@@ -300,6 +301,7 @@ void read_cfg()
     enable_animated_textures = config["enable_animated_textures"].value_or(false);
     disable_animated_textures_on_field = get_string_or_array_of_strings(config["disable_animated_textures_on_field"]);
     ff7_fps_limiter = config["ff7_fps_limiter"].value_or(FPS_LIMITER_DEFAULT);
+    ff7_psx_mode = !ff8 && config["ff7_psx_mode"].value_or(false);
     ff7_footsteps = config["ff7_footsteps"].value_or(false);
     ff7_field_center = config["ff7_field_center"].value_or(true);
     ff7_field_autosize_text_box = config["ff7_field_autosize_text_box"].value_or(0);
@@ -549,6 +551,18 @@ void read_cfg()
         game_lighting = GAME_LIGHTING_ORIGINAL;
     else if (enable_lighting)
         game_lighting = GAME_LIGHTING_PER_PIXEL;
+
+    if (!ff8 && ff7_psx_mode)
+    {
+        ffnx_info("FF7 PSX mode: native 320x240 rendering; overriding internal scale, aspect ratio, uncrop, antialiasing and texture filtering.\n");
+        internal_resolution_scale = 1;
+        aspect_ratio = AR_ORIGINAL;
+        enable_uncrop = false;
+        enable_antialiasing = 0;
+        enable_anisotropic = false;
+        enable_bilinear = false;
+        ff7_field_center = true;
+    }
 
     // DISPLAY INDEX
     if (display_index < 1)

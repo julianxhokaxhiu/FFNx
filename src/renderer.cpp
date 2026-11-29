@@ -139,7 +139,8 @@ void Renderer::setCommonUniforms()
     if (uniform_log)
         ffnx_trace("%s: WMFlags XYZW(sphericalWorldRate %f, bIsFogEnabled %f, psxWorld %f, psxWorldOverlay %f)\n", __func__, internalState.WMFlags[0], internalState.WMFlags[1], internalState.WMFlags[2], internalState.WMFlags[3]);
 
-    internalState.PSXWorldDither = {2.0f * scalingFactor, 2.0f * scalingFactor, getCaps()->originBottomLeft ? static_cast<float>(framebufferHeight) : 0.0f, static_cast<float>(!ff8 && !enable_worldmap_external_mesh ? current_state.psx_world_dither : PSXWorldDitherMode::Off)};
+    const float psxPixelScale = (ff7_psx_mode ? 1.0f : 2.0f) * scalingFactor;
+    internalState.PSXWorldDither = {psxPixelScale, psxPixelScale, getCaps()->originBottomLeft ? static_cast<float>(framebufferHeight) : 0.0f, static_cast<float>(!ff8 && !enable_worldmap_external_mesh ? current_state.psx_world_dither : PSXWorldDitherMode::Off)};
 
     internalState.FSMovieFlags = {(float)internalState.bIsMovieColorMatrix, (float)internalState.bIsMovieColorGamut, (float)internalState.bIsMovieGammaType, (float)internalState.bIsMovieFullRange};
     if (uniform_log)
@@ -581,7 +582,7 @@ bool Renderer::doesItFitInMemory(size_t size)
 
 void Renderer::recalcInternals()
 {
-    scalingFactor = internal_resolution_scale;
+    scalingFactor = ff7_psx_mode ? 1 : internal_resolution_scale;
 
     viewWidth = window_size_x;
     viewHeight = window_size_y;
@@ -649,7 +650,7 @@ void Renderer::recalcInternals()
     }
 
     // If internal_resolution_scale from settings is less than one, calculate the closest fit for the output resolution, otherwise use the value directly
-    if (internal_resolution_scale < 1)
+    if (!ff7_psx_mode && internal_resolution_scale < 1)
     {
         long scaleW = ::round(viewWidth / (float)game_width);
         long scaleH = ::round(viewHeight / (float)game_height);
@@ -775,7 +776,8 @@ void Renderer::bindTextures()
 
                     if ((backendProgram == RendererProgram::POSTPROCESSING) || (backendProgram == RendererProgram::POSTPROCESSING_NTSCJ))
                     {
-                        flags = BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP | BGFX_SAMPLER_W_CLAMP | BGFX_SAMPLER_MIN_ANISOTROPIC | BGFX_SAMPLER_MAG_ANISOTROPIC;
+                        flags = BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP | BGFX_SAMPLER_W_CLAMP;
+                        flags |= ff7_psx_mode ? BGFX_SAMPLER_POINT : BGFX_SAMPLER_MIN_ANISOTROPIC | BGFX_SAMPLER_MAG_ANISOTROPIC;
                     }
                     else
                     {

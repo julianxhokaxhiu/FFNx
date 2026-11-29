@@ -773,6 +773,12 @@ save_path = "save"
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ff7_advanced_blinking = false
 
+#[FF7 PSX MODE]
+# Render FF7 at 320x240 with nearest-neighbor upscaling to the configured window/fullscreen size.
+# See docs/ff7/psx_mode.md for setup, limitations and modding requirements.
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ff7_psx_mode = false
+
 ###############################################################################
 # OPTIONS ONLY FOR FF8
 ###############################################################################

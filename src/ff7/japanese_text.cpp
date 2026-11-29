@@ -22,6 +22,8 @@
 #include "../renderer.h"
 #include "../utils.h"
 #include "universal_buttons.h"
+#include "psx_japanese_font.h"
+#include "psx_japanese_text.h"
 #include <algorithm>
 #include <charconv>
 #include <string.h>
@@ -557,6 +559,32 @@ static int jp_measure_field_letter(uint16_t letter, bool use_fixed_spacing)
 
 static int jp_measure_field_fd_control(byte control, bool use_fixed_spacing)
 {
+    if (use_psx_japanese_font())
+    {
+        // The shared autosizer accumulates twice the native pixel width.
+        if (control <= 0xFD)
+            return 32;
+        if (control == 0xFE)
+            return 80;
+        const auto *window = get_psx_japanese_window();
+        if (!window)
+        {
+            ffnx_warning("Cannot autosize Japanese PSX text without its font\n");
+            return -1;
+        }
+        int width = 0;
+        for (uint16_t letter : {uint16_t(0xFA7D), uint16_t(0xFD33)})
+        {
+            const auto glyph = ff7::psx_japanese_glyph(*window, letter);
+            if (!glyph)
+            {
+                ffnx_warning("Invalid Japanese PSX autosize glyph: %04X\n", letter);
+                return -1;
+            }
+            width += glyph->bearing + glyph->advance;
+        }
+        return 2 * width;
+    }
     if (control <= 0xFD)
         return universal_buttons_field_prompt_width();
     if (control == 0xFE)
@@ -567,6 +595,25 @@ static int jp_measure_field_fd_control(byte control, bool use_fixed_spacing)
 static bool field_font_metric(int page, byte character, int &char_width, int &left_padding)
 {
     byte metric;
+    if (use_psx_japanese_font())
+    {
+        const auto *window = get_psx_japanese_window();
+        if (!window)
+        {
+            ffnx_warning("Cannot autosize Japanese PSX text without its font\n");
+            return false;
+        }
+        const uint16_t letter = page ? uint16_t(((0xF9 + page) << 8) | character) : character;
+        const auto glyph = ff7::psx_japanese_glyph(*window, letter);
+        if (!glyph)
+        {
+            ffnx_warning("Invalid Japanese PSX autosize glyph: %04X\n", letter);
+            return false;
+        }
+        char_width = glyph->advance;
+        left_padding = glyph->bearing;
+        return true;
+    }
     if (!ff7_japanese_edition && !ff7_multibyte_font)
     {
         // Offsets used by FF7's field renderer after FA-FE select an alternate font page.
@@ -587,7 +634,7 @@ static bool field_font_metric(int page, byte character, int &char_width, int &le
 
 static int field_autosize_glyph_advance(uint16_t letter, int left_padding, int char_width, bool use_fixed_spacing)
 {
-    if (!ff7_japanese_edition && !ff7_multibyte_font)
+    if (use_psx_japanese_font() || (!ff7_japanese_edition && !ff7_multibyte_font))
         return use_fixed_spacing ? 26 : 2 * (left_padding + char_width);
     if (use_fixed_spacing)
         return 10;
@@ -2048,7 +2095,11 @@ void draw_text_top_display_6D1CC0_jp(int a1, int16_t menu_box_idx, char a3, uint
     }
     if (*ff7_externals.menu_is_small_viewport_320_240_DC130C == 1)
     {
-        // 320x240 viewport not needed
+        if (use_psx_japanese_font())
+        {
+            psx_japanese_battle_title(reinterpret_cast<byte *>(text_sub_41963C), menu_box_idx, offset_x, offset_y);
+            return;
+        }
     }
     else
     {
@@ -2715,9 +2766,11 @@ void main_menu_draw_everything_maybe_6C0B91_jp()
 
 void auto_resize_text_box(int16_t WINDOW_ID, byte *buffer_text, int16_t *pOutW, int16_t *pOutH)
 {
-    multibyte_load_config();
+    const bool usePsxFont = use_psx_japanese_font();
+    if (!usePsxFont)
+        multibyte_load_config();
     // as many textboxes in flevel are set wrong, we need to resize them.
-    float scaleFactor = ff7_japanese_edition ? 1.25f : 1.0f; // resizer needs to match the draw scale (JP 1.25 / multibyte EN 1.0)
+    float scaleFactor = !usePsxFont && ff7_japanese_edition ? 1.25f : 1.0f; // resizer needs to match the draw scale (JP 1.25 / multibyte EN 1.0)
     int W = 0;
     int H = 0;
     int maxW = 0; // used to remember the longest row so far.
@@ -2725,7 +2778,6 @@ void auto_resize_text_box(int16_t WINDOW_ID, byte *buffer_text, int16_t *pOutW, 
     // first store what the flevel says it is, in case we need to give up
     *pOutW = ff7_externals.text_box_window_data_array_CFF5B8[WINDOW_ID].window_width;
     *pOutH = ff7_externals.text_box_window_data_array_CFF5B8[WINDOW_ID].window_height;
-
     bool isKanjiDetected = false;
     bool possibleOpcode = true; // some opcodes mmust be parsed, so we must look for them
     bool useFixedSpacing = false;
@@ -2734,7 +2786,7 @@ void auto_resize_text_box(int16_t WINDOW_ID, byte *buffer_text, int16_t *pOutW, 
     int leftPadding = 0;
     uint16_t letter = 0;
 
-    const bool useNativeFieldFont = !ff7_japanese_edition && !ff7_multibyte_font;
+    const bool useNativeFieldFont = usePsxFont || (!ff7_japanese_edition && !ff7_multibyte_font);
     for (int i = 0; i < 1024; ++i)
     {
         const bool followsUniversalPrompt = previousUniversalPrompt;
@@ -2770,9 +2822,12 @@ void auto_resize_text_box(int16_t WINDOW_ID, byte *buffer_text, int16_t *pOutW, 
             possibleOpcode = false;
             continue;
         case 0xFDu:
-            if (ff7_japanese_edition && next_character >= 0xF0)
+            if ((usePsxFont || ff7_japanese_edition) && next_character >= 0xF0)
             {
-                W += jp_measure_field_fd_control(next_character, useFixedSpacing);
+                const int controlWidth = jp_measure_field_fd_control(next_character, useFixedSpacing);
+                if (controlWidth < 0)
+                    return;
+                W += controlWidth;
                 ++i;
                 possibleOpcode = true;
                 isKanjiDetected = false;
@@ -2798,7 +2853,7 @@ void auto_resize_text_box(int16_t WINDOW_ID, byte *buffer_text, int16_t *pOutW, 
         default:
             if (!isKanjiDetected)
             {
-                if (!field_font_metric(0, character, charWidth, leftPadding))
+                if ((!usePsxFont || character <= 0xE6) && !field_font_metric(0, character, charWidth, leftPadding))
                     return;
                 letter = character;
                 possibleOpcode = true; // again, this shouldn't be required, but can't hurt.
@@ -2807,7 +2862,7 @@ void auto_resize_text_box(int16_t WINDOW_ID, byte *buffer_text, int16_t *pOutW, 
             break;
         }
 
-        if (possibleOpcode && !ff7_japanese_edition && character >= 0xE0 && character <= 0xE4)
+        if (possibleOpcode && !usePsxFont && !ff7_japanese_edition && character >= 0xE0 && character <= 0xE4)
         {
             static constexpr byte expandedCharacters[][10] = {
                 {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, {0x00, 0x00, 0x00, 0x00}, {0x0C, 0x00}, {0x0E, 0x02}, {0xA9, 0x02},
@@ -2859,7 +2914,7 @@ void auto_resize_text_box(int16_t WINDOW_ID, byte *buffer_text, int16_t *pOutW, 
             int next_prompt_byte_count;
             const bool precedesUniversalPrompt = universal_buttons_parse_field_prompt(&buffer_text[i + prompt_byte_count], &next_prompt_button, &next_prompt_byte_count);
             int promptWidth = universal_buttons_field_prompt_width(followsUniversalPrompt, precedesUniversalPrompt);
-            W += useNativeFieldFont ? 2 * promptWidth : promptWidth;
+            W += usePsxFont ? 32 : useNativeFieldFont ? 2 * promptWidth : promptWidth;
             previousUniversalPrompt = true;
             if (prompt_byte_count == 2)
                 ++i;
@@ -2895,7 +2950,7 @@ void auto_resize_text_box(int16_t WINDOW_ID, byte *buffer_text, int16_t *pOutW, 
         {
             maxW = std::max(maxW, W); // update max
             W = 0;
-            H += multibyte_field_linestep_q / 4;
+            H += usePsxFont ? 32 : multibyte_field_linestep_q / 4;
             continue;
         }
         if (possibleOpcode && (character == 0xE8 || character == 0xE9)) // next window
@@ -2907,10 +2962,15 @@ void auto_resize_text_box(int16_t WINDOW_ID, byte *buffer_text, int16_t *pOutW, 
             continue;
         }
 
+        if (usePsxFont && possibleOpcode && character > 0xE6)
+        {
+            ffnx_warning("Invalid Japanese PSX autosize control: %02X\n", character);
+            return;
+        }
         W += field_autosize_glyph_advance(letter, leftPadding, charWidth, useFixedSpacing);
     }
-    float pOutWtmp = ff7_japanese_edition ? (float)(std::max(maxW, W) + 25) : (std::max(maxW, W) + (useNativeFieldFont ? 32 : 40)) * scaleFactor;
-    *pOutW = ff7_japanese_edition ? (int)pOutWtmp : (int)(pOutWtmp / 2);
+    float pOutWtmp = !usePsxFont && ff7_japanese_edition ? (float)(std::max(maxW, W) + 25) : (std::max(maxW, W) + (useNativeFieldFont ? 32 : 40)) * scaleFactor;
+    *pOutW = !usePsxFont && ff7_japanese_edition ? (int)pOutWtmp : (int)(pOutWtmp / 2);
     *pOutH = (std::max(maxH, H) + 50) / 2;
 }
 
@@ -3348,7 +3408,55 @@ static int jp_name_draw_menu(int16_t x, int16_t y, byte *buffer, byte n_shapes, 
 {
     if (buffer == jp_name_menu_table[jp_name_current_mode])
         n_shapes = 6;
+    if (use_psx_japanese_font())
+    {
+        for (int row = 0; row < 7; ++row)
+            if (buffer == jp_name_menu_table[row])
+                y = int16_t(jp_name_menu_y[row] / 2);
+        return psx_japanese_draw_text(x, y, buffer, n_shapes, z_value);
+    }
     return common_submit_draw_text_from_buffer_jp(x, y, buffer, n_shapes, z_value);
+}
+
+static ff7_graphics_object *(*jp_name_native_cursor)(int, int, float);
+static std::array<uint32_t, 7> jp_name_native_actions;
+
+static ff7_graphics_object *jp_name_draw_native_cursor(int x, int y, float z)
+{
+    const uint32_t row = *(uint32_t *)(ff7_externals.name_menu_pane_cursor_rows_DD453C + 0x38);
+    if (row < 7)
+        y = jp_name_menu_y[row] / 2 + 1;
+    return jp_name_native_cursor(x, y, z);
+}
+
+static void jp_name_install_native()
+{
+    const uint32_t menu = ff7_externals.menu_sub_718DBE;
+    const uint32_t actions = get_absolute_value(menu, 0x95C);
+    const uint32_t continuation = menu + 0x956 + *(int32_t *)(menu + 0x952);
+    jp_name_native_actions = {
+        continuation, continuation, continuation, get_absolute_value(actions, 0), get_absolute_value(actions, 4), get_absolute_value(actions, 8), get_absolute_value(actions, 12),
+    };
+    // Relocate the expanded table: the native four-entry table ends at executable code.
+    patch_code_dword(menu + 0x95C, (DWORD)(uintptr_t)jp_name_native_actions.data());
+    patch_code_byte(menu + 0x94F, 6);
+    patch_code_byte(menu + 0xB23, 7);
+    patch_code_dword(menu + 0xB33, (DWORD)(uintptr_t)&jp_name_menu_table[0][0]);
+    replace_call_function(menu + 0xB4A, jp_name_draw_menu);
+
+    patch_code_dword(menu + 0xAE7, (DWORD)(uintptr_t)jp_name_current_grid);
+    patch_code_dword(ff7_externals.menu_sub_718B9A + 0x5C, (DWORD)(uintptr_t)jp_name_current_grid);
+    patch_code_byte(menu + 0x7A2, 8);
+    patch_code_byte(menu + 0x7AB, 8);
+    patch_code_byte(menu + 0xAD1, 9);
+    patch_code_byte(menu + 0xAF3, 14);
+    patch_code_byte(menu + 0x7E2, 14);
+    jp_name_native_cursor = (ff7_graphics_object * (*)(int, int, float)) get_relative_call(menu, 0x7FD);
+    replace_call_function(menu + 0x8D8, jp_name_draw_native_cursor);
+
+    // Keep the preview and its underlines on the same 13-pixel character stride.
+    for (uint32_t offset : {0xBA3, 0xBAD, 0xBC8, 0xBD2, 0xC28, 0xC32, 0xC4D, 0xC57, 0xCAC})
+        patch_code_byte(menu + offset, 13);
 }
 
 static void jp_name_apply_mode(int mode)
@@ -3417,6 +3525,11 @@ static void jp_name_frame_719C08(int a1)
 static void jp_name_init_71894B()
 {
     ((void(__cdecl *)())ff7_externals.menu_sub_71894B)();
+    if (use_psx_japanese_font())
+    {
+        *(uint32_t *)(ff7_externals.name_menu_pane_cursor_rows_DD453C + 0x40) = 7;
+        *(uint32_t *)(ff7_externals.name_menu_pane_cursor_rows_DD453C + 0x50) = 7;
+    }
     jp_name_apply_mode(0); // force hiragana for the new screen
 }
 
@@ -3433,6 +3546,13 @@ void name_input_jp_install()
     // the per-frame call sits inside name_menu_sub_6CBD32 (same offset
     // ff7_data.h uses to derive name_menu_sub_719C08)
     replace_call_function(ff7_externals.name_menu_sub_6CBD32 + 0x7, jp_name_frame_719C08);
+
+    if (use_psx_japanese_font())
+    {
+        jp_name_install_native();
+        jp_name_apply_mode(0);
+        return;
+    }
 
     // relocate the 7-slot menu table: patch the disp32 of both
     //   lea ecx,[eax*8+table]  (menu text draw,   disp32 @menu_sub_718DBE+0x479)
