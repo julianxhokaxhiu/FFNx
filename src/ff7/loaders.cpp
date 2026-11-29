@@ -27,6 +27,18 @@
 
 #include "external_mesh.h"
 
+#include <unordered_set>
+
+namespace
+{
+std::unordered_set<const tex_header *> replacement_tex_headers;
+}
+
+bool ff7_is_replacement_texture(const tex_header *header)
+{
+    return replacement_tex_headers.contains(header);
+}
+
 uint32_t get_frame_data_size(struct anim_header *anim_header)
 {
     if (!anim_header)
@@ -278,6 +290,7 @@ void destroy_tex_header(struct ff7_tex_header *tex_header)
     if (!tex_header)
         return;
 
+    replacement_tex_headers.erase(reinterpret_cast<const struct tex_header *>(tex_header));
     if ((uint32_t)tex_header->file.pc_name > 32)
         external_free(tex_header->file.pc_name);
 
@@ -372,6 +385,8 @@ struct ff7_tex_header *load_tex_file(struct file_context *file_context, char *fi
 
     ret->file.pc_name = make_pc_name(file_context, file, filename);
     restore_shadow_flare_palette(ret);
+    if (ff7_is_direct_file(*file))
+        replacement_tex_headers.insert(reinterpret_cast<const tex_header *>(ret));
 
     close_file(file);
     return ret;

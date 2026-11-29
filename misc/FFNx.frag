@@ -86,6 +86,8 @@ uniform vec4 kawaiColorOffset;
 #define isPSXFieldFacial gameLightingFlags.y > 0.0
 #define useGameLighting gameLightingFlags.z > 0.0
 #define isPSXGameMaterial gameLightingFlags.w > 0.0 && !(isTLVertex)
+#define isReplacementTexture FSTexFlags.w > 0.0
+#define isReplacementTEX FSTexFlags.w > 1.5
 #define GAME_LIGHTING_PER_VERTEX 1
 #define GAME_LIGHTING_PER_PIXEL 2
 
@@ -139,8 +141,8 @@ void main()
         facialColor = floor(saturate(facialColor * gameScriptedLightColor.rgb) * 255.0 + vec3_splat(0.0001)) / 255.0;
         color.rgb = toLinear(facialColor);
     }
-    else if (PSXWorldDither.w > 1.5) color.rgb = ApplyPSXWorldAverageDither(color.rgb);
-    else if (isPSXWorld || PSXWorldDither.w > 0.5) color.rgb = ApplyPSXWorldColorPrecision(color.rgb, worldDither);
+    else if (!(isReplacementTEX) && PSXWorldDither.w > 1.5) color.rgb = ApplyPSXWorldAverageDither(color.rgb);
+    else if (!(isReplacementTEX) && (isPSXWorld || PSXWorldDither.w > 0.5)) color.rgb = ApplyPSXWorldColorPrecision(color.rgb, worldDither);
     else color.rgb = toLinear(color.rgb);
 
     if (isTexture)
@@ -205,8 +207,8 @@ void main()
             // The original framebuffer modulation operates on encoded RGB.
             color.rgb = toLinear(v_color0.rgb * texture_color.rgb);
         }
-        else if (isPSXFieldFacial || (isPSXGameMaterial && !(isPSXWorld))) color.rgb = ApplyPSXFieldModulation(facialColor, texture_color.rgb, FSTexFlags.w > 0.0);
-        else if (isPSXWorld) color.rgb = ApplyPSXWorldModulation(useGameLighting ? facialColor : v_color0.rgb, texture_color.rgb, worldDither, PSXWorldDither.w, WMFlags.z > 1.5);
+        else if (!(isReplacementTexture) && (isPSXFieldFacial || (isPSXGameMaterial && !(isPSXWorld)))) color.rgb = ApplyPSXFieldModulation(facialColor, texture_color.rgb, false);
+        else if (isPSXWorld && !(isReplacementTEX)) color.rgb = ApplyPSXWorldModulation(useGameLighting ? facialColor : v_color0.rgb, texture_color.rgb, worldDither, PSXWorldDither.w, WMFlags.z > 1.5);
         else color.rgb *= texture_color.rgb;
 
         // multiply by v_color0

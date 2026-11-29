@@ -33,6 +33,7 @@
 
 #include "lighting.h"
 #include "ff7/widescreen.h"
+#include "ff7/defs.h"
 #include "ff7/world/world.h"
 #include "image/image.h"
 #include "gl.h"
@@ -189,9 +190,12 @@ void Renderer::setTextureFlagsUniforms()
     internalState.VSFlags[3] = (float)internalState.bIsTexture;
     setUniform(RendererUniform::VS_FLAGS, internalState.VSFlags.data());
 
-    internalState.FSTexFlags = {(float)(internalState.texHandlers[RendererTextureSlot::TEX_NML].idx != bgfx::kInvalidHandle), (float)(internalState.texHandlers[RendererTextureSlot::TEX_PBR].idx != bgfx::kInvalidHandle), (float)(specularIblTexture.idx != bgfx::kInvalidHandle && diffuseIblTexture.idx != bgfx::kInvalidHandle && envBrdfTexture.idx != bgfx::kInvalidHandle), (float)internalState.bIsExternalTexture};
+    const bool replacementTex = !ff8 && current_state.texture_set && ff7_is_replacement_texture(reinterpret_cast<const ff7_texture_set *>(current_state.texture_set)->tex_header);
+    // Bit 0 identifies an external image; bit 1 identifies a direct-file native TEX replacement.
+    const uint32_t textureOrigin = (internalState.bIsExternalTexture ? 1u : 0u) | (replacementTex ? 2u : 0u);
+    internalState.FSTexFlags = {(float)(internalState.texHandlers[RendererTextureSlot::TEX_NML].idx != bgfx::kInvalidHandle), (float)(internalState.texHandlers[RendererTextureSlot::TEX_PBR].idx != bgfx::kInvalidHandle), (float)(specularIblTexture.idx != bgfx::kInvalidHandle && diffuseIblTexture.idx != bgfx::kInvalidHandle && envBrdfTexture.idx != bgfx::kInvalidHandle), (float)textureOrigin};
     if (uniform_log)
-        ffnx_trace("%s: FSTexFlags XYZW(isNmlTextureLoaded %f, isPbrTextureLoaded %f, isIblTextureLoaded %f, isExternalTexture %f)\n", __func__, internalState.FSTexFlags[0], internalState.FSTexFlags[1], internalState.FSTexFlags[2], internalState.FSTexFlags[3]);
+        ffnx_trace("%s: FSTexFlags XYZW(isNmlTextureLoaded %f, isPbrTextureLoaded %f, isIblTextureLoaded %f, textureOriginBits %f)\n", __func__, internalState.FSTexFlags[0], internalState.FSTexFlags[1], internalState.FSTexFlags[2], internalState.FSTexFlags[3]);
 
     setUniform(RendererUniform::FS_TEX_FLAGS, internalState.FSTexFlags.data());
 }

@@ -83,6 +83,7 @@ uint32_t lgp_read_file(struct lgp_file *file, uint32_t lgp_num, char *dest, uint
 uint32_t lgp_get_filesize(struct lgp_file *file, uint32_t lgp_num);
 void close_file(struct ff7_file *file);
 struct ff7_file *open_file(struct file_context *file_context, char *filename);
+bool ff7_is_direct_file(const ff7_file &file);
 uint32_t __read_file(uint32_t count, void *buffer, struct ff7_file *file);
 uint32_t read_file(uint32_t count, void *buffer, struct ff7_file *file);
 uint32_t __read(FILE *file, char *buffer, uint32_t count);
@@ -112,6 +113,7 @@ void update_view_matrix(struct ff7_game_obj *game_object);
 struct anim_header *load_animation(struct file_context *file_context, char *filename);
 struct battle_hrc_header *read_battle_hrc(uint32_t use_file_context, struct file_context *file_context, char *filename);
 struct polygon_data *load_p_file(struct file_context *file_context, uint32_t create_lists, char *filename);
+bool ff7_is_replacement_texture(const tex_header *header);
 void free_polygon_data(struct polygon_data *ret);
 void destroy_tex_header(struct ff7_tex_header *tex_header);
 struct ff7_tex_header *load_tex_file(struct file_context *file_context, char *filename);

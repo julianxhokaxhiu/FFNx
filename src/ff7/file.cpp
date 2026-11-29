@@ -71,6 +71,11 @@ struct lgp_file
 
 #define NUM_LGP_FILES 64
 
+bool ff7_is_direct_file(const ff7_file &file)
+{
+    return !file.context.use_lgp || !file.fd->is_lgp_offset;
+}
+
 struct lgp_file *lgp_files[NUM_LGP_FILES];
 uint32_t lgp_files_index = 0;
 
