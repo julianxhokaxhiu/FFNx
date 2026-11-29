@@ -33,6 +33,7 @@ char *kernel2_get_text(uint32_t section_base, uint32_t string_id, uint32_t secti
 void ff7_load_kernel2_wrapper(char *filename);
 
 // menu
+void ff7_init_menu_gauge_hooks();
 void ff7_menu_battle_end_sub_6C9543();
 void ff7_menu_sub_71AAA3(int param_1);
 int ff7_get_materia_gil(uint32_t materia);

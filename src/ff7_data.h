@@ -330,6 +330,8 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
 
     ff7_externals.millisecond_counter = (DWORD *)get_absolute_value(ff7_externals.timer_menu_sub, 0xD06);
     ff7_externals.draw_status_limit_level_stats = get_relative_call(ff7_externals.status_menu_sub, 0x8E);
+    ff7_externals.menu_draw_gauge_bar_2x = get_relative_call(ff7_externals.draw_status_limit_level_stats, 0xD2);
+    ff7_externals.menu_draw_gauge_bar_1x = get_relative_call(get_relative_call(ff7_externals.status_menu_sub, 0x12D), 0xD2);
     ff7_externals.menu_time_label = (byte *)get_absolute_value(ff7_externals.menu_status_draw_sub, 0x1DA);
 
     ff7_externals.menu_sub_6F5C0C = (void *(*)(uint32_t, uint32_t, uint8_t, uint8_t, uint32_t))(get_relative_call(ff7_externals.timer_menu_sub, 0x72F));

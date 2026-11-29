@@ -3023,6 +3023,8 @@ struct ff7_externals
     uint32_t status_menu_sub;
     uint32_t menu_status_draw_sub;
     uint32_t draw_status_limit_level_stats;
+    uint32_t menu_draw_gauge_bar_2x;
+    uint32_t menu_draw_gauge_bar_1x;
     uint32_t timer_menu_sub;
     byte *menu_time_label;
     DWORD *millisecond_counter;

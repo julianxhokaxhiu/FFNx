@@ -148,6 +148,8 @@ void ff7_init_hooks(struct game_obj *_game_object)
 
     ff7_data(game_object);
 
+    ff7_init_menu_gauge_hooks();
+
     ff7::starfield::init(game_object);
 
     replace_function(ff7_externals.input_query_repeatable, ff7_query_repeatable_input);
