@@ -128,7 +128,7 @@ prefer_lighting_cpu_calculations = true
 # Advanced lighting adds its own lighting and shadows after the game-lit material and automatically selects Per-Pixel mode (2).
 # Original model textures retain PSX modulation; direct-file TEX replacements and external field textures use normal PC modulation.
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
-game_lighting = 0
+game_lighting = 1
 
 #[EXTERNAL IBL PATH]
 # Path for external lighting files.
