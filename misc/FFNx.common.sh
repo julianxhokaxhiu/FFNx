@@ -139,9 +139,33 @@ vec3 ApplyPSXFieldModulation(vec3 packetColor, vec3 textureColor, bool externalT
 vec3 CalculateGameLightAmbient(vec3 normal, vec3 ambient,
 	vec3 color1, vec3 color2, vec3 color3, vec3 direction1, vec3 direction2, vec3 direction3)
 {
-	vec3 intensity = saturate(vec3(dot(normal, direction1), dot(normal, direction2), dot(normal, direction3)));
-	intensity *= intensity;
-	return ambient + color1 * intensity.x + color2 * intensity.y + color3 * intensity.z;
+	vec3 normal12 = sign(normal) * floor(abs(normal) * 4096.0 + 0.5);
+	vec3 dir1 = sign(direction1) * floor(abs(direction1) * 4096.0 + 0.5);
+	vec3 dir2 = sign(direction2) * floor(abs(direction2) * 4096.0 + 0.5);
+	vec3 dir3 = sign(direction3) * floor(abs(direction3) * 4096.0 + 0.5);
+	vec3 intensity = clamp(floor(vec3(dot(normal12, dir1), dot(normal12, dir2), dot(normal12, dir3)) / 4096.0),
+		vec3_splat(0.0), vec3_splat(32767.0));
+	vec3 illumination = floor(ambient * 255.0 + 0.5) * 16.0 +
+		floor((floor(color1 * 255.0 + 0.5) * intensity.x +
+			floor(color2 * 255.0 + 0.5) * intensity.y +
+			floor(color3 * 255.0 + 0.5) * intensity.z) / 256.0);
+	return clamp(illumination, vec3_splat(0.0), vec3_splat(32767.0)) / 4096.0;
+}
+
+vec3 ApplyPSXGameLighting(vec3 packetColor, vec3 normal, vec3 ambient,
+	vec3 color1, vec3 color2, vec3 color3, vec3 direction1, vec3 direction2, vec3 direction3, bool smoothLighting)
+{
+	vec3 lighting;
+	if (smoothLighting)
+	{
+		vec3 intensity = max(vec3(dot(normal, direction1), dot(normal, direction2), dot(normal, direction3)), vec3_splat(0.0));
+		lighting = clamp((ambient + color1 * intensity.x + color2 * intensity.y + color3 * intensity.z) * (255.0 / 256.0),
+			vec3_splat(0.0), vec3_splat(32767.0 / 4096.0));
+		return saturate(packetColor * lighting);
+	}
+	lighting = CalculateGameLightAmbient(normal, ambient, color1, color2, color3, direction1, direction2, direction3);
+	return clamp(floor(floor(saturate(packetColor) * 255.0 + 0.5) * lighting + 0.00001),
+		vec3_splat(0.0), vec3_splat(255.0)) / 255.0;
 }
 
 // Fog ---------------------------------------------

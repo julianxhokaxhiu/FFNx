@@ -1507,8 +1507,10 @@ void common_setmatrix(uint32_t unknown, struct matrix *matrix, struct matrix_set
 // called by the game to apply light information to the current polygon set
 void common_light_polygon_set(struct polygon_set *polygon_set, struct light *light)
 {
-    if (ff8 || game_lighting == GAME_LIGHTING_ORIGINAL)
+    if (ff8)
         common_externals.generic_light_polygon_set(polygon_set, light);
+    else if (game_lighting == GAME_LIGHTING_ORIGINAL)
+        ff7_light_polygon_set(reinterpret_cast<ff7_polygon_set *>(polygon_set), reinterpret_cast<ff7_light *>(light));
 }
 
 // called by the game to unload a texture

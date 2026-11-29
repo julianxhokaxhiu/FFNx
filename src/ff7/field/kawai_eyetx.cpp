@@ -158,7 +158,7 @@ bool prepare_facial_lighting(facial_texture_cache &cache, size_t slot, indexed_p
     const auto offset = polygon->groupdata[group].offvert;
     data = {};
     data.normals.resize(primitive->vertexcount);
-    if (!polygon->normaldata)
+    if (prefer_lighting_cpu_calculations || !polygon->normaldata)
         gl_calculate_normals(&data.normals, primitive, polygon, nullptr);
     else
         for (uint32_t i = 0; i < primitive->vertexcount; ++i)
@@ -421,7 +421,7 @@ void ff7_handle_KAWAI_reset()
 
 bool draw_field_facial_primitive(polygon_data *polygon, indexed_primitive *primitive, uint32_t clip)
 {
-    if (getmode_cached()->driver_mode != MODE_FIELD || !polygon || !primitive)
+    if (game_lighting != GAME_LIGHTING_ORIGINAL || getmode_cached()->driver_mode != MODE_FIELD || !polygon || !primitive)
         return false;
     for (size_t model_id = 0; model_id < facial_textures.size(); ++model_id)
     {
@@ -440,7 +440,6 @@ bool draw_field_facial_primitive(polygon_data *polygon, indexed_primitive *primi
                 if (light && (light->flags & 4))
                     current_state.psx_field_facial_filter = {light->color.r / 255.0f, light->color.g / 255.0f, light->color.b / 255.0f};
                 const auto kind = current_state.kawai_effect.kind;
-                const bool gpu_lighting = game_lighting != GAME_LIGHTING_ORIGINAL && (kind == kawai::Kind::none || kind == kawai::Kind::color_offset);
                 std::vector<nvertex> vertices(primitive->vertices, primitive->vertices + primitive->vertexcount);
                 for (size_t i = 0; i < vertices.size(); ++i)
                     vertices[i].color.color = (vertices[i].color.color & 0xFF000000) | (lighting.baked_colors[i] & 0xFFFFFF);
@@ -448,14 +447,7 @@ bool draw_field_facial_primitive(polygon_data *polygon, indexed_primitive *primi
                 facial.vertices = vertices.data();
                 if (kind != kawai::Kind::none && kind != kawai::Kind::color_offset && draw_kawai_model(polygon, &facial, lighting.normals, nullptr, clip, lighting.baked_colors))
                     return true;
-                light_data game_light{};
-                light_data *gpu_light = nullptr;
-                if (gpu_lighting && light)
-                {
-                    fill_light_data(&game_light, cache.facial_set);
-                    gpu_light = &game_light;
-                }
-                gl_draw_indexed_primitive(facial.primitivetype, facial.vertextype, facial.vertices, lighting.normals.data(), facial.vertexcount, facial.indices, facial.indexcount, nullptr, polygon->boundingboxdata, gpu_light, clip, true);
+                gl_draw_indexed_primitive(facial.primitivetype, facial.vertextype, facial.vertices, lighting.normals.data(), facial.vertexcount, facial.indices, facial.indexcount, nullptr, polygon->boundingboxdata, nullptr, clip, true);
                 return true;
             }
     }

@@ -17,8 +17,6 @@ Original field models retain their normal blinking behavior. Replacement models 
 
 Design expression textures to fit the target model's texture layout. Use a field-model editing tool to prepare replacement models and a texture tool that can export FF7 `.TEX` files. Renaming a PNG or DDS file to `.TEX` does not convert it.
 
-`game_lighting = 1` or `2` layers the model's GPU lighting over the PSX eye and mouth color/texture modulation, with or without advanced lighting. This applies to original and replacement facial textures without mod-specific detection or an opt-in. Mode `0` retains the PSX facial rendering.
-
 ## Enable the feature
 
 Set this option in `FFNx.toml`:

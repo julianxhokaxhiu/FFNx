@@ -247,7 +247,7 @@ static void transparency_light_polygon_set(ff7_light *light, ff7_polygon_set *po
 {
     // TRNSP bypasses the driver's lighting callback; GPU lighting must not inherit its CPU bake.
     if (game_lighting == GAME_LIGHTING_ORIGINAL)
-        native_transparency_lighting(light, polygon_set);
+        ff7_light_polygon_set(polygon_set, light);
 }
 
 static void field_draw_kawai_model(uint32_t frame, anim_header *animation, struc_110 *instance, hrc_data *model, ff7_game_obj *game)

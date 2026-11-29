@@ -73,7 +73,6 @@ void main()
     v_gameLight0 = vec3_splat(1.0);
 
     color.rgb = color.bgr;
-    if (WMFlags.z < 0.5 && !(isPSXFieldFacial)) color.rgb = toLinear(color.rgb);
 
     if (isTLVertex)
     {
@@ -113,17 +112,13 @@ void main()
         v_normal0 = mul(normalMatrix, vec4(nrm, 0.0)).xyz;
         pos = mul(mul(d3dViewport, d3dProjection), vec4(pos.xyz, 1.0));
 
-        if (gameLightingMode == GAME_LIGHTING_PER_VERTEX)
+        if (useGameLighting && gameLightingMode == GAME_LIGHTING_PER_VERTEX)
         {
-            vec3 worldNormal = mul(invViewMatrix, vec4(v_normal0, 0)).xyz;
-            vec3 lightAmbient = CalculateGameLightAmbient(worldNormal, toLinear(gameGlobalLightColor.rgb),
-                toLinear(gameLightColor1.rgb), toLinear(gameLightColor2.rgb), toLinear(gameLightColor3.rgb),
-                gameLightDir1.xyz, gameLightDir2.xyz, gameLightDir3.xyz);
-            if (isPSXFieldFacial)
-            {
-                if (useGameLighting) v_gameLight0 = gameGlobalLightColor.w * lightAmbient;
-            }
-            else color.rgb *= gameGlobalLightColor.w * toLinear(gameScriptedLightColor.rgb) * lightAmbient;
+            vec3 worldNormal = normalize(mul(invViewMatrix, vec4(normalize(v_normal0), 0)).xyz);
+            color.rgb = ApplyPSXGameLighting(color.rgb, worldNormal, gameGlobalLightColor.rgb,
+                gameLightColor1.rgb, gameLightColor2.rgb, gameLightColor3.rgb,
+                gameLightDir1.xyz, gameLightDir2.xyz, gameLightDir3.xyz, false);
+            color.rgb *= gameScriptedLightColor.rgb;
         }
 
         if (color.a > 0.5) color.a = 0.5;
@@ -141,6 +136,7 @@ void main()
 #endif
 
     gl_Position = pos;
+    if (WMFlags.z < 0.5 && !(isPSXFieldFacial)) color.rgb = toLinear(color.rgb);
     v_color0 = color;
     v_texcoord0 = coords;
 }

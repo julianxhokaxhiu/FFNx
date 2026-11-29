@@ -92,6 +92,8 @@ struct ModelLighting
     std::vector<uint32_t> colors;
     std::vector<vector3<float>> normals;
     ff7_light *light;
+    ff7_polygon_set *polygon_set;
+    uint32_t vertex_offset;
 };
 
 std::map<const indexed_primitive *, ModelLighting> model_lighting;
@@ -181,10 +183,12 @@ void prepare_model_lighting(hrc_data *model, anim_header *animation)
                     continue;
                 ModelLighting lighting;
                 lighting.light = light;
+                lighting.polygon_set = set;
                 lighting.normals.resize(primitive->vertexcount);
                 if (!polygon->normaldata)
                     gl_calculate_normals(&lighting.normals, primitive, polygon, nullptr);
                 const auto offset = polygon->groupdata[group].offvert;
+                lighting.vertex_offset = offset;
                 for (uint32_t i = 0; i < primitive->vertexcount; ++i)
                 {
                     const auto index = offset + i;
@@ -238,9 +242,35 @@ bool draw_model_with_psx_lighting(indexed_primitive *primitive, polygon_data *po
     if (found == model_lighting.end())
         return false;
     auto &lighting = found->second;
+    const bool gpu_lighting = lighting.light && game_lighting != GAME_LIGHTING_ORIGINAL;
+    light_data gpu_light;
+    const auto saved_effect = current_state.kawai_effect;
+    if (gpu_lighting)
+    {
+        if (!polygon->vertexcolordata || static_cast<uint64_t>(lighting.vertex_offset) + primitive->vertexcount > polygon->numvertcolors)
+        {
+            ffnx_error("PSX world GPU lighting: missing material colors\n");
+            return false;
+        }
+        fill_light_data(&gpu_light, lighting.polygon_set);
+        const auto offset = model_color_offsets.find(primitive);
+        if (offset != model_color_offsets.end())
+        {
+            current_state.kawai_effect = {};
+            current_state.kawai_effect.kind = field::kawai::Kind::color_offset;
+            current_state.kawai_effect.color_fade = true;
+            current_state.kawai_effect.color = offset->second;
+            const std::array tint = {gpu_light.scripted_light_color.r, gpu_light.scripted_light_color.g, gpu_light.scripted_light_color.b};
+            for (size_t i = 0; i < 3; ++i)
+                current_state.kawai_effect.color[i] *= tint[i];
+        }
+    }
     std::vector<nvertex> vertices(primitive->vertices, primitive->vertices + primitive->vertexcount);
+    if (gpu_lighting)
+        for (size_t i = 0; i < vertices.size(); ++i)
+            vertices[i].color.color = (vertices[i].color.color & 0xFF000000) | (polygon->vertexcolordata[lighting.vertex_offset + i] & 0xFFFFFF);
     // Static objects use their authored colors, including any native scripted changes.
-    if (lighting.light)
+    if (lighting.light && !gpu_lighting)
     {
         const auto tint = lighting.light->color;
         const auto offset = model_color_offsets.find(primitive);
@@ -266,7 +296,8 @@ bool draw_model_with_psx_lighting(indexed_primitive *primitive, polygon_data *po
     current_state.psx_world_radar = false;
     current_state.psx_world_meteor = false;
     current_state.psx_world_dither = is_sky_dithering_enabled() ? PSXWorldDitherMode::Native : PSXWorldDitherMode::Off;
-    gl_draw_indexed_primitive(primitive->primitivetype, primitive->vertextype, vertices.data(), lighting.normals.data(), primitive->vertexcount, primitive->indices, primitive->indexcount, nullptr, polygon->boundingboxdata, nullptr, clip, true);
+    gl_draw_indexed_primitive(primitive->primitivetype, primitive->vertextype, vertices.data(), lighting.normals.data(), primitive->vertexcount, primitive->indices, primitive->indexcount, nullptr, polygon->boundingboxdata, gpu_lighting ? &gpu_light : nullptr, clip, true);
+    current_state.kawai_effect = saved_effect;
     current_state.psx_world = saved_world;
     current_state.psx_world_radar = saved_radar;
     current_state.psx_world_meteor = saved_meteor;

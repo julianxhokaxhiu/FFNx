@@ -222,6 +222,19 @@ void ff7gl_field_78(struct ff7_polygon_set *polygon_set, struct ff7_game_obj *ga
         if (trace_all)
             ffnx_trace("group %i: %s, %s\n", group_counter, zsort ? "zsort" : "no zsort", defer ? "deferred" : "not deferred");
 
+        if (!zsort && ip && group_data && polygon_set->light && game_lighting != GAME_LIGHTING_ORIGINAL)
+        {
+            const auto *polygon = polygon_set->polygon_data;
+            const auto offset = group_data->offvert;
+            if (!polygon->vertexcolordata || static_cast<uint64_t>(offset) + ip->vertexcount > polygon->numvertcolors)
+            {
+                ffnx_error("PSX GPU lighting: missing material colors\n");
+                return;
+            }
+            for (uint32_t i = 0; i < ip->vertexcount; ++i)
+                vertices[i].color.color = (vertices[i].color.color & 0xFF000000) | (polygon->vertexcolordata[offset + i] & 0xFFFFFF);
+        }
+
         if (!defer)
             common_setrenderstate(hundred_data, (struct game_obj *)game_object);
 
@@ -819,7 +832,7 @@ void draw_3d_model(uint32_t current_frame, struct anim_header *anim_header, stru
                                 else
                                     ff7_externals.sub_69C69F(bone_matrix, light);
 
-                                common_externals.generic_light_polygon_set((struct polygon_set *)polygon_set, (struct light *)light);
+                                ff7_light_polygon_set(polygon_set, light);
                             }
                         }
 
@@ -1094,7 +1107,7 @@ void draw_3d_model_smooth_skinning(uint32_t current_frame, struct anim_header *a
                                 else
                                     ff7_externals.sub_69C69F(bone_matrix, light);
 
-                                common_externals.generic_light_polygon_set((struct polygon_set *)polygon_set, (struct light *)light);
+                                ff7_light_polygon_set(polygon_set, light);
                             }
                         }
                         if (polygon_set->polygon_data->field_48)

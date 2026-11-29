@@ -119,13 +119,13 @@ enable_lighting = false
 prefer_lighting_cpu_calculations = true
 
 #[GAME LIGHTING]
-# This flag sets the method used to calculate the original game lighting.
+# This flag selects where PSX-style game lighting is calculated.
 # Available choices are:
-# - 0: Original ( will inherit the default original CPU-based lighting of the PC version )
-# - 1: Per-Vertex ( will calculate lighting in the GPU per-vertex and closely match the look of the PSX version )
-# - 2: Per-Pixel ( same as above but calculates lighting per-pixel for a smoother result )
+# - 0: CPU ( uses PSX fixed-point NCCS in the native model-lighting lifecycle )
+# - 1: Per-Vertex ( uses PSX-style fixed-point lighting in the GPU )
+# - 2: Per-Pixel ( uses the same linear lighting model in the GPU for a smoother result )
 # This flag only works with FF7 and will be set automatically to Original mode for FF8.
-# This option is automatically set to Per-Vertex mode when advanced lighting is enabled.
+# Advanced lighting adds its own lighting and shadows after the game-lit material and automatically selects Per-Pixel mode (2).
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 game_lighting = 1
 

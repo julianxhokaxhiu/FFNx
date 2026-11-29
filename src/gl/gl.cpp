@@ -529,7 +529,7 @@ void gl_draw_indexed_primitive(uint32_t primitivetype, uint32_t vertextype, stru
     newRenderer.bindIndexBuffer(indices, count);
     newRenderer.setPrimitiveType(RendererPrimitiveType(primitivetype));
 
-    if (!ff8 && lightdata != nullptr && normals != nullptr && game_lighting != GAME_LIGHTING_ORIGINAL)
+    if (!ff8 && lightdata != nullptr && (normals != nullptr || game_lighting == GAME_LIGHTING_ORIGINAL))
     {
         newRenderer.setGameLightData(lightdata);
     }

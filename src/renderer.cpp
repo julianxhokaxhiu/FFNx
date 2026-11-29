@@ -150,9 +150,8 @@ void Renderer::setCommonUniforms()
 
     internalState.gameLightingFlags[0] = (float)game_lighting;
     internalState.gameLightingFlags[1] = !ff8 && current_state.psx_field_facial ? 1.0f : 0.0f;
-    internalState.gameLightingFlags[3] = 0;
     if (uniform_log)
-        ffnx_trace("%s: gameLightingFlags XYZW(game_lighting %f, psxFieldFacial %f, useGameLighting %f, NULL)\n", __func__, internalState.gameLightingFlags[0], internalState.gameLightingFlags[1], internalState.gameLightingFlags[2]);
+        ffnx_trace("%s: gameLightingFlags XYZW(game_lighting %f, psxFieldFacial %f, useGameLighting %f, psxGameMaterial %f)\n", __func__, internalState.gameLightingFlags[0], internalState.gameLightingFlags[1], internalState.gameLightingFlags[2], internalState.gameLightingFlags[3]);
 
     setUniform(RendererUniform::FS_ALPHA_FLAGS, internalState.FSAlphaFlags.data());
     setUniform(RendererUniform::FS_MISC_FLAGS, internalState.FSMiscFlags.data());
@@ -2554,19 +2553,20 @@ void Renderer::setGameLightData(light_data *lightdata)
     struct game_mode *mode = getmode_cached();
     internalState.kawaiColorOffset = ff7::field::kawai::post_lighting_color_uniform(current_state.kawai_effect, !ff8 && lightdata && game_lighting != GAME_LIGHTING_ORIGINAL);
 
-    bool useGameLighting = lightdata != nullptr;
+    bool useGameLighting = !ff8 && game_lighting != GAME_LIGHTING_ORIGINAL && lightdata != nullptr;
     if (enable_worldmap_external_mesh && mode->driver_mode == MODE_WORLDMAP)
     {
         useGameLighting = false;
     }
     internalState.gameLightingFlags[2] = useGameLighting ? 1.0f : 0.0f;
+    internalState.gameLightingFlags[3] = !ff8 && (lightdata || current_state.kawai_effect.kind != ff7::field::kawai::Kind::none) && !(enable_worldmap_external_mesh && mode->driver_mode == MODE_WORLDMAP) ? 1.0f : 0.0f;
 
     if (useGameLighting)
     {
         internalState.gameGlobalLightColor[0] = lightdata->global_light_color.r;
         internalState.gameGlobalLightColor[1] = lightdata->global_light_color.g;
         internalState.gameGlobalLightColor[2] = lightdata->global_light_color.b;
-        internalState.gameGlobalLightColor[3] = enable_lighting ? 2.5f : 1.0f;
+        internalState.gameGlobalLightColor[3] = 1.0f;
 
         internalState.gameLightColor1[0] = lightdata->light_color_1.r;
         internalState.gameLightColor1[1] = lightdata->light_color_1.g;
