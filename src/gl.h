@@ -78,6 +78,7 @@ struct driver_state
     ff7::field::kawai::Effect kawai_effect;
     struct matrix kawai_camera_matrix;
     bool psx_field_facial;
+    bool psx_field_facial_texture;
     ff7::field::kawai::Vector psx_field_facial_filter;
     bool psx_world;
     bool psx_world_radar;

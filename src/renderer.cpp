@@ -2564,6 +2564,9 @@ void Renderer::setGameLightData(light_data *lightdata)
     }
     internalState.gameLightingFlags[2] = useGameLighting ? 1.0f : 0.0f;
     internalState.gameLightingFlags[3] = !ff8 && (lightdata || current_state.kawai_effect.kind != ff7::field::kawai::Kind::none) && !(enable_worldmap_external_mesh && mode->driver_mode == MODE_WORLDMAP) ? 1.0f : 0.0f;
+    // Material value 2 identifies field eyes and mouths, including replacement textures.
+    if (!ff8 && current_state.psx_field_facial_texture)
+        internalState.gameLightingFlags[3] = 2.0f;
 
     if (useGameLighting)
     {

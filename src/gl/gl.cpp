@@ -182,6 +182,7 @@ void gl_load_state(struct driver_state *src, bool bind_textures)
     current_state.kawai_effect = src->kawai_effect;
     current_state.kawai_camera_matrix = src->kawai_camera_matrix;
     current_state.psx_field_facial = src->psx_field_facial;
+    current_state.psx_field_facial_texture = src->psx_field_facial_texture;
     current_state.psx_field_facial_filter = src->psx_field_facial_filter;
     current_state.psx_world = src->psx_world;
     current_state.psx_world_radar = src->psx_world_radar;
@@ -327,11 +328,13 @@ struct KawaiDrawScope
     ff7::field::kawai::Effect effect = current_state.kawai_effect;
     matrix camera = current_state.kawai_camera_matrix;
     bool facial = current_state.psx_field_facial;
+    bool facial_texture = current_state.psx_field_facial_texture;
     ff7::field::kawai::Vector facial_filter = current_state.psx_field_facial_filter;
 
     explicit KawaiDrawScope(polygon_data *polygon)
     {
         current_state.psx_field_facial = false;
+        current_state.psx_field_facial_texture = false;
         ff7::field::bind_kawai_effect(ff8 ? nullptr : polygon);
     }
 
@@ -340,6 +343,7 @@ struct KawaiDrawScope
         current_state.kawai_effect = effect;
         current_state.kawai_camera_matrix = camera;
         current_state.psx_field_facial = facial;
+        current_state.psx_field_facial_texture = facial_texture;
         current_state.psx_field_facial_filter = facial_filter;
     }
 };

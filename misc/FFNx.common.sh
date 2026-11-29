@@ -131,8 +131,8 @@ vec3 ApplyPSXWorldModulation(vec3 lightingColor, vec3 textureColor, float dither
 
 vec3 ApplyPSXFieldModulation(vec3 packetColor, vec3 textureColor, bool externalTexture)
 {
-	// Replacement artwork retains its precision; vanilla texels use the PSX's 5-bit product.
-	if (externalTexture) return toLinear(saturate(toGamma(textureColor) * packetColor * (255.0 / 128.0)));
+	// Boost replacement artwork before lighting so bright texels still receive shading.
+	if (externalTexture) return toLinear(saturate(toGamma(textureColor) * (255.0 / 128.0)) * packetColor);
 	return ApplyPSXWorldModulation(packetColor, textureColor, 0.0, 0.0, false);
 }
 

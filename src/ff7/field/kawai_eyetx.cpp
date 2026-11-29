@@ -421,7 +421,7 @@ void ff7_handle_KAWAI_reset()
 
 bool draw_field_facial_primitive(polygon_data *polygon, indexed_primitive *primitive, uint32_t clip)
 {
-    if (game_lighting != GAME_LIGHTING_ORIGINAL || getmode_cached()->driver_mode != MODE_FIELD || !polygon || !primitive)
+    if (getmode_cached()->driver_mode != MODE_FIELD || !polygon || !primitive)
         return false;
     for (size_t model_id = 0; model_id < facial_textures.size(); ++model_id)
     {
@@ -431,6 +431,9 @@ bool draw_field_facial_primitive(polygon_data *polygon, indexed_primitive *primi
             {
                 if (cache.facial_primitives[slot] != primitive)
                     continue;
+                current_state.psx_field_facial_texture = true;
+                if (game_lighting != GAME_LIGHTING_ORIGINAL)
+                    return false;
                 if (!prepare_facial_lighting(cache, slot, primitive, static_cast<int>(model_id)))
                     return true;
                 auto &lighting = cache.lighting[slot];
