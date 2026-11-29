@@ -85,9 +85,7 @@ struct facial_texture_cache
     {
         const indexed_primitive *primitive = nullptr;
         std::vector<vector3<float>> normals;
-        std::vector<uint32_t> colors;
         std::vector<uint32_t> baked_colors;
-        light_data light{};
     };
 
     bool initialized = false;
@@ -195,18 +193,6 @@ bool prepare_facial_lighting(facial_texture_cache &cache, size_t slot, indexed_p
             rotation.rotation[row][column] = fixed[row];
     }
     const auto directions = kawai::gte::compose({kawai::light_directions(lighting), {}}, rotation).rotation;
-    data.light.global_light_color = {object.b_ambient / 256.0f, object.g_ambient / 256.0f, object.r_ambient / 256.0f, 1};
-    const std::array light_colors = {&data.light.light_color_1, &data.light.light_color_2, &data.light.light_color_3};
-    const std::array light_directions = {&data.light.light_dir_1, &data.light.light_dir_2, &data.light.light_dir_3};
-    for (size_t i = 0; i < 3; ++i)
-    {
-        light_colors[i]->r = lighting.light_colors[i][0] / 256.0f;
-        light_colors[i]->g = lighting.light_colors[i][1] / 256.0f;
-        light_colors[i]->b = lighting.light_colors[i][2] / 256.0f;
-        // Renderer::setGameLightData negates the PC light directions.
-        *light_directions[i] = {-directions[i][0] / 4096.0f, -directions[i][1] / 4096.0f, -directions[i][2] / 4096.0f};
-    }
-    data.light.scripted_light_color = {1, 1, 1, 1};
     for (uint32_t i = 0; i < primitive->vertexcount; ++i)
     {
         const auto source = polygon->vertexcolordata[offset + i];
@@ -216,7 +202,6 @@ bool prepare_facial_lighting(facial_texture_cache &cache, size_t slot, indexed_p
             ffnx_error("Facial lighting: invalid vertex normal for model %d\n", model_id);
             return false;
         }
-        data.colors.push_back(source);
         data.baked_colors.push_back(kawai::light_color(source, lighting, kawai::fixed_normal({normal.x, normal.y, normal.z}), directions));
     }
     data.primitive = primitive;
@@ -456,26 +441,19 @@ bool draw_field_facial_primitive(polygon_data *polygon, indexed_primitive *primi
                     current_state.psx_field_facial_filter = {light->color.r / 255.0f, light->color.g / 255.0f, light->color.b / 255.0f};
                 const auto kind = current_state.kawai_effect.kind;
                 const bool gpu_lighting = game_lighting != GAME_LIGHTING_ORIGINAL && (kind == kawai::Kind::none || kind == kawai::Kind::color_offset);
-                const bool gpu_psx_lighting = enable_lighting && gpu_lighting;
                 std::vector<nvertex> vertices(primitive->vertices, primitive->vertices + primitive->vertexcount);
                 for (size_t i = 0; i < vertices.size(); ++i)
-                    vertices[i].color.color = (vertices[i].color.color & 0xFF000000) | ((gpu_psx_lighting ? lighting.colors[i] : lighting.baked_colors[i]) & 0xFFFFFF);
+                    vertices[i].color.color = (vertices[i].color.color & 0xFF000000) | (lighting.baked_colors[i] & 0xFFFFFF);
                 auto facial = *primitive;
                 facial.vertices = vertices.data();
                 if (kind != kawai::Kind::none && kind != kawai::Kind::color_offset && draw_kawai_model(polygon, &facial, lighting.normals, nullptr, clip, lighting.baked_colors))
                     return true;
                 light_data game_light{};
                 light_data *gpu_light = nullptr;
-                if (gpu_lighting)
+                if (gpu_lighting && light)
                 {
-                    if (enable_lighting)
-                        gpu_light = &lighting.light;
-                    else if (light)
-                    {
-                        // The regular GPU light is layered over the baked PSX facial material.
-                        fill_light_data(&game_light, cache.facial_set);
-                        gpu_light = &game_light;
-                    }
+                    fill_light_data(&game_light, cache.facial_set);
+                    gpu_light = &game_light;
                 }
                 gl_draw_indexed_primitive(facial.primitivetype, facial.vertextype, facial.vertices, lighting.normals.data(), facial.vertexcount, facial.indices, facial.indexcount, nullptr, polygon->boundingboxdata, gpu_light, clip, true);
                 return true;

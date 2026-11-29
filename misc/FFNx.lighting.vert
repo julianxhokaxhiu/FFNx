@@ -17,7 +17,7 @@
 // This shader is used for 3D elements when advanced lighting is enabled.
 
 $input a_position, a_color0, a_texcoord0, a_normal, a_indices, a_weight
-$output v_color0, v_texcoord0, v_position0, v_shadow0, v_normal0, v_normal1
+$output v_color0, v_texcoord0, v_position0, v_shadow0, v_normal0, v_gameLight0
 
 #include <bgfx/bgfx_shader.sh>
 #include "FFNx.common.sh"
@@ -70,6 +70,7 @@ void main()
     vec3 nrm = a_normal;
     vec4 color = a_color0;
     vec2 coords = a_texcoord0;
+    v_gameLight0 = vec3_splat(1.0);
 
     color.rgb = color.bgr;
     if (WMFlags.z < 0.5 && !(isPSXFieldFacial)) color.rgb = toLinear(color.rgb);
@@ -110,29 +111,19 @@ void main()
 
         v_shadow0 = mul(lightViewProjTexMatrix, v_position0);
         v_normal0 = mul(normalMatrix, vec4(nrm, 0.0)).xyz;
-        v_normal1 = nrm;
         pos = mul(mul(d3dViewport, d3dProjection), vec4(pos.xyz, 1.0));
 
-        if (isPSXFieldFacial && useGameLighting && gameLightingMode == GAME_LIGHTING_PER_VERTEX)
-        {
-            vec3 normal = sign(nrm) * floor(abs(nrm) * 4096.0 + vec3_splat(0.5)) / 4096.0;
-            color.rgb = ApplyPSXFieldLighting(color.rgb, normal, gameGlobalLightColor.rgb,
-                gameLightColor1.rgb, gameLightColor2.rgb, gameLightColor3.rgb,
-                gameLightDir1.xyz, gameLightDir2.xyz, gameLightDir3.xyz);
-        }
-        else if (!(isPSXFieldFacial) && gameLightingMode == GAME_LIGHTING_PER_VERTEX)
+        if (gameLightingMode == GAME_LIGHTING_PER_VERTEX)
         {
             vec3 worldNormal = mul(invViewMatrix, vec4(v_normal0, 0)).xyz;
-            float dotLight1 = saturate(dot(worldNormal, gameLightDir1.xyz));
-            float dotLight2 = saturate(dot(worldNormal, gameLightDir2.xyz));
-            float dotLight3 = saturate(dot(worldNormal, gameLightDir3.xyz));
-
-            vec3 light1Ambient = toLinear(gameLightColor1.rgb) * dotLight1 * dotLight1;
-            vec3 light2Ambient = toLinear(gameLightColor2.rgb) * dotLight2 * dotLight2;
-            vec3 light3Ambient = toLinear(gameLightColor3.rgb) * dotLight3 * dotLight3;
-            vec3 lightAmbient = toLinear(gameScriptedLightColor.rgb) * (toLinear(gameGlobalLightColor.rgb) + light1Ambient + light2Ambient + light3Ambient);
-
-            color.rgb *= gameGlobalLightColor.w * lightAmbient;
+            vec3 lightAmbient = CalculateGameLightAmbient(worldNormal, toLinear(gameGlobalLightColor.rgb),
+                toLinear(gameLightColor1.rgb), toLinear(gameLightColor2.rgb), toLinear(gameLightColor3.rgb),
+                gameLightDir1.xyz, gameLightDir2.xyz, gameLightDir3.xyz);
+            if (isPSXFieldFacial)
+            {
+                if (useGameLighting) v_gameLight0 = gameGlobalLightColor.w * lightAmbient;
+            }
+            else color.rgb *= gameGlobalLightColor.w * toLinear(gameScriptedLightColor.rgb) * lightAmbient;
         }
 
         if (color.a > 0.5) color.a = 0.5;
