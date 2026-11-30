@@ -490,14 +490,14 @@ void gl_draw_indexed_primitive(uint32_t primitivetype, uint32_t vertextype, stru
 
     bool isLightingEnabledTexture = true;
     bool framebufferColorKey = false;
+    bool isExternalTexture = false;
 
     // If we're attaching a texture, and it is an external one, then use a better blending that considers the alpha channel
     if (current_state.texture_set)
     {
         VOBJ(texture_set, texture_set, current_state.texture_set);
 
-        if (VREF(texture_set, ogl.external))
-            newRenderer.isExternalTexture(true);
+        isExternalTexture = VREF(texture_set, ogl.external) != 0;
 
         if (current_state.fb_texture)
         {
@@ -510,6 +510,7 @@ void gl_draw_indexed_primitive(uint32_t primitivetype, uint32_t vertextype, stru
             isLightingEnabledTexture = false;
         }
     }
+    newRenderer.isExternalTexture(isExternalTexture);
 
     // OpenGL treats texture filtering as a per-texture parameter, we need it
     // to be consistent with our global render state
