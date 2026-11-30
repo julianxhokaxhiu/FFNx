@@ -16,12 +16,12 @@ display_index = -1
 
 #[RENDERING BACKEND]
 # Available choices are:
-# - 0: Auto ( default, will pick the best rendering backend for your GPU )
-# - 1: OpenGL ( works fine on Intel/Nvidia, MAY break on AMD )
-# - 2: UNUSED ( used to be Direct3D9, no more supported )
-# - 3: Direct3D11 ( works fine under any GPU on Windows )
+# - 0: Auto (Default, attempts to pick the best option for your environment)
+# - 1: OpenGL (Best fallback for older GPUs)
+# - 2: UNUSED (Direct3D9 support removed by upstream library)
+# - 3: Direct3D11 (Best fallback for Windows)
 # - 4: Direct3D12
-# - 5: Vulkan
+# - 5: Vulkan (Best fallback for Linux)
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 renderer_backend = 0
 
@@ -119,13 +119,14 @@ enable_lighting = false
 prefer_lighting_cpu_calculations = true
 
 #[GAME LIGHTING]
-# This flag sets the method used to calculate the original game lighting.
+# This flag selects where PSX-style game lighting is calculated.
 # Available choices are:
-# - 0: Original ( will inherit the default original CPU-based lighting of the PC version )
-# - 1: Per-Vertex ( will calculate lighting in the GPU per-vertex and closely match the look of the PSX version )
-# - 2: Per-Pixel ( same as above but calculates lighting per-pixel for a smoother result )
+# - 0: CPU ( uses PSX fixed-point NCCS in the native model-lighting lifecycle )
+# - 1: Per-Vertex ( uses PSX-style fixed-point lighting in the GPU )
+# - 2: Per-Pixel ( uses the same linear lighting model in the GPU for a smoother result )
 # This flag only works with FF7 and will be set automatically to Original mode for FF8.
-# This option is automatically set to Per-Vertex mode when advanced lighting is enabled.
+# Advanced lighting adds its own lighting and shadows after the game-lit material and automatically selects Per-Pixel mode (2).
+# Original model textures retain PSX modulation; direct-file TEX replacements and external field textures use normal PC modulation.
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 game_lighting = 1
 
@@ -199,8 +200,11 @@ external_audio_number_of_channels = 2
 # This flag will set the sample rate you want to use.
 # The number MUST be one of the known sample rates values ( 44100, 48000, etc. )
 # NOTE: 0 = Autodetect. It will use the sample rate set in your audio card and/or inherited through audio software enhancements suites.
+# Native-rate output is recommended. Explicit rates remain supported and are resampled when needed.
+# Output buffering is negotiated automatically using miniaudio's low-latency profile.
+# The selected audio API, rates, and buffering are logged at startup; enable trace_sfx for detailed backend diagnostics.
 # WARNING: This flag WILL impact the OVERALL external audio layer ( Music, SFX, Voice, Ambient, etc.)!
-external_audio_sample_rate = 44100
+external_audio_sample_rate = 0
 
 #[USE EXTERNAL SFX]
 # This flag will enable/disable the support of an enhanced audio layer to reproduce sounds in-game.
@@ -768,6 +772,12 @@ save_path = "save"
 # Custom expression textures and missing-file lookups are cached until the field changes.
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ff7_advanced_blinking = false
+
+#[FF7 PSX MODE]
+# Render FF7 at 320x240 with nearest-neighbor upscaling to the configured window/fullscreen size.
+# See docs/ff7/psx_mode.md for setup, limitations and modding requirements.
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ff7_psx_mode = false
 
 ###############################################################################
 # OPTIONS ONLY FOR FF8

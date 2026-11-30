@@ -23,7 +23,7 @@
 // This shader is used for 3D elements when advanced lighting is disabled.
 
 $input a_position, a_color0, a_texcoord0, a_normal, a_indices, a_weight
-$output v_color0, v_texcoord0, v_position0, v_normal0
+$output v_color0, v_texcoord0, v_position0, v_normal0, v_normal1, v_gameLight0
 
 #include <bgfx/bgfx_shader.sh>
 #include "FFNx.common.sh"
@@ -60,6 +60,8 @@ uniform vec4 WMFlags;
 #define sphericaWorldRadiusScale  WMFlags.x
 
 #define gameLightingMode gameLightingFlags.x
+#define isPSXFieldFacial gameLightingFlags.y > 0.0
+#define useGameLighting gameLightingFlags.z > 0.0
 #define GAME_LIGHTING_PER_VERTEX 1
 
 void main()
@@ -68,6 +70,7 @@ void main()
     vec3 nrm = a_normal;
     vec4 color = a_color0;
     vec2 coords = a_texcoord0;
+    v_gameLight0 = vec3_splat(1.0);
 
     color.rgb = color.bgr;
 
@@ -106,19 +109,15 @@ void main()
 
         pos = mul(mul(d3dViewport, d3dProjection), vec4(pos.xyz, 1.0));
         v_normal0 = mul(normalMatrix, vec4(nrm, 0.0)).xyz;
+        v_normal1 = nrm;
 
-        // In this default shader, lighting is applied in gamma space so that it does better match the original lighting
-        if (gameLightingMode == GAME_LIGHTING_PER_VERTEX)
+        if (useGameLighting && gameLightingMode == GAME_LIGHTING_PER_VERTEX)
         {
-            vec3 worldNormal = mul(invViewMatrix, vec4(v_normal0, 0)).xyz;
-            float dotLight1 = saturate(dot(worldNormal, gameLightDir1.xyz));
-            float dotLight2 = saturate(dot(worldNormal, gameLightDir2.xyz));
-            float dotLight3 = saturate(dot(worldNormal, gameLightDir3.xyz));
-            vec3 light1Ambient = gameLightColor1.rgb * dotLight1 * dotLight1;
-            vec3 light2Ambient = gameLightColor2.rgb * dotLight2 * dotLight2;
-            vec3 light3Ambient = gameLightColor3.rgb * dotLight3 * dotLight3;
-            vec3 lightAmbient = gameScriptedLightColor.rgb * (gameGlobalLightColor.rgb + light1Ambient + light2Ambient + light3Ambient);
-            color.rgb *= gameGlobalLightColor.w * lightAmbient;
+            vec3 worldNormal = normalize(mul(invViewMatrix, vec4(normalize(v_normal0), 0)).xyz);
+            color.rgb = ApplyPSXGameLighting(color.rgb, worldNormal, gameGlobalLightColor.rgb,
+                gameLightColor1.rgb, gameLightColor2.rgb, gameLightColor3.rgb,
+                gameLightDir1.xyz, gameLightDir2.xyz, gameLightDir3.xyz, false);
+            color.rgb *= gameScriptedLightColor.rgb;
         }
 
         if (color.a > 0.5) color.a = 0.5;

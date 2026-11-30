@@ -19,6 +19,11 @@ executable and additionally applies JP-only menu layout/scaling that breaks non-
 `ff7_multibyte_font` installs only the shared pieces: the multi-sheet font loader, the per-character
 multibyte draw path, and the text-drawing hooks (field, menu, battle, battle top-bar).
 
+[PSX mode](psx_mode.md) uses a separate native-resolution font path on the detected
+Japanese PC edition. The sheets and runtime metrics described below do not replace that
+font. Keep PSX mode disabled for a general-purpose multibyte translation unless the pack
+explicitly supports native rendering.
+
 ## How text is encoded
 
 Text bytes are interpreted like the Japanese edition interprets them:
