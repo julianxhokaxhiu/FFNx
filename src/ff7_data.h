@@ -300,6 +300,17 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
     ff7_externals.party_member_to_char_map = (uint32_t *)get_absolute_value(ff7_externals.menu_draw_party_member_stats, 0x14);
 
     ff7_externals.menu_start = get_absolute_value(main_loop, 0x627);
+    if (ff7_psx_mode)
+    {
+        ff7_externals.psx_menu_exit = get_absolute_value(main_loop, 0x643);
+        ff7_externals.psx_menu_enter_callbacks[0] = main_loop + 0x80A;
+        ff7_externals.psx_menu_exit_callbacks[0] = main_loop + 0x826;
+        ff7_externals.psx_menu_enter_callbacks[1] = ff7_externals.world_loop_74BE49 + 0x30D;
+        ff7_externals.psx_menu_exit_callbacks[1] = ff7_externals.world_loop_74BE49 + 0x317;
+        ff7_externals.psx_menu_exit_callbacks[2] = main_loop + 0x643;
+        ff7_externals.psx_menu_update_calls[0] = menu_main_loop + 0x112;
+        ff7_externals.psx_menu_update_calls[1] = menu_main_loop + 0x1A6;
+    }
     ff7_externals.menu_sub_6CB56A = get_relative_call(ff7_externals.menu_sub_6CDA83, 0xDE);
     ff7_externals.menu_subs_call_table = (uint32_t *)get_absolute_value(ff7_externals.menu_sub_6CB56A, 0x2EC);
     ff7_externals.menu_tutorial_sub_6C49FD = (int (*)())get_relative_call(ff7_externals.menu_sub_6CB56A, 0x2B7);
@@ -1823,8 +1834,7 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
         ff7_externals.psx_japanese_font_draw_calls[7] = (uint32_t)ff7_externals.battle_draw_call_42908C + 0xED;
         const uint32_t chocobo_font_flush = get_relative_call(chocobo_sub_77B2CA, 0x115);
         ff7_externals.psx_japanese_font_draw_calls[8] = chocobo_font_flush + 0x5C;
-        const uint32_t menu_exit = get_absolute_value(main_loop, 0x643);
-        ff7_externals.psx_japanese_font_reset_call = get_relative_call(menu_exit, 0x73) + 0xBC;
+        ff7_externals.psx_japanese_font_reset_call = get_relative_call(ff7_externals.psx_menu_exit, 0x73) + 0xBC;
     }
 
     ff7_externals.text_box_window_data_array_CFF5B8 = (text_box_data *)get_absolute_value((uint32_t)ff7_externals.field_text_box_window_create_631586, 0x135);

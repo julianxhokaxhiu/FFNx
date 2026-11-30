@@ -461,6 +461,8 @@ void Renderer::resetState()
 void Renderer::renderFrame()
 {
     bgfx::TextureHandle frameTexture = bgfx::getTexture(backendFrameBuffer);
+    const uint16_t displayWidth = framebufferDisplayWidth ? framebufferDisplayWidth * scalingFactor : framebufferWidth;
+    float rightU = static_cast<float>(displayWidth) / getFramebufferTextureWidth();
 
     // Do staged down-sampling for high-quality super-sampling
     if (!downsampleTargets.empty())
@@ -473,8 +475,8 @@ void Renderer::renderFrame()
         struct nvertex downsampleVertices[] = {
             {0.0f, 0.0f, 1.0f, 1.0f, 0xff000000, 0, 0.0f, bottomV},
             {0.0f, fullHeight, 1.0f, 1.0f, 0xff000000, 0, 0.0f, topV},
-            {fullWidth, 0.0f, 1.0f, 1.0f, 0xff000000, 0, 1.0f, bottomV},
-            {fullWidth, fullHeight, 1.0f, 1.0f, 0xff000000, 0, 1.0f, topV},
+            {fullWidth, 0.0f, 1.0f, 1.0f, 0xff000000, 0, rightU, bottomV},
+            {fullWidth, fullHeight, 1.0f, 1.0f, 0xff000000, 0, rightU, topV},
         };
         WORD downsampleIndices[] = {0, 1, 2, 1, 3, 2};
 
@@ -495,7 +497,9 @@ void Renderer::renderFrame()
             bindIndexBuffer(downsampleIndices, 6);
             draw(false, true, false, target.frameBuffer, target.width, target.height);
             frameTexture = bgfx::getTexture(target.frameBuffer);
+            downsampleVertices[2].u = downsampleVertices[3].u = 1.0f;
         }
+        rightU = 1.0f;
     }
 
     /*  y0    y2
@@ -526,7 +530,7 @@ void Renderer::renderFrame()
     if (aspect_ratio == AR_STRETCH)
         x2 = x0 + game_width;
     float y2 = y0;
-    float u2 = 1.0f;
+    float u2 = rightU;
     float v2 = v0;
     // 3
     float x3 = x2;
@@ -554,6 +558,19 @@ void Renderer::renderFrame()
 
         setBlendMode(RendererBlendMode::BLEND_DISABLED);
         setPrimitiveType();
+
+        float postprocessingUV[4]{};
+        if (stableFramebufferSampling)
+        {
+            const float projectionWidth = widescreen_enabled ? wide_game_width : game_width;
+            const float projectionHeight = widescreen_enabled ? wide_game_height : game_height;
+            const float heightScale = projectionHeight / game_height;
+            postprocessingUV[0] = rightU * projectionWidth / ((x2 - x0) * window_size_x);
+            postprocessingUV[1] = heightScale / window_size_y;
+            postprocessingUV[2] = -rightU * x0 / (x2 - x0);
+            postprocessingUV[3] = getCaps()->originBottomLeft ? 1.0f - heightScale : 0.0f;
+        }
+        setUniform(RendererUniform::POSTPROCESSING_UV, postprocessingUV);
 
         draw();
 
@@ -691,7 +708,7 @@ void Renderer::recalcInternals()
 void Renderer::calcBackendProjMatrix()
 {
     // Used by the game
-    bx::mtxOrtho(internalState.backendProjMatrix, widescreen_enabled ? wide_viewport_x : 0.0f, widescreen_enabled ? wide_viewport_width + wide_viewport_x : game_width, widescreen_enabled ? wide_game_height : game_height, 0.0f, getCaps()->homogeneousDepth ? -1.0f : 0.0f, 1.0f, 0.0, getCaps()->homogeneousDepth);
+    bx::mtxOrtho(internalState.backendProjMatrix, widescreen_enabled ? wide_viewport_x : 0.0f, widescreen_enabled ? wide_viewport_width + wide_viewport_x : getGameViewportWidth(), widescreen_enabled ? wide_game_height : game_height, 0.0f, getCaps()->homogeneousDepth ? -1.0f : 0.0f, 1.0f, 0.0, getCaps()->homogeneousDepth);
 
     // Used by postprocessing ( rendering the game framebuffer on screen)
     bx::mtxOrtho(internalState.postprocessingProjMatrix, 0.0f, widescreen_enabled ? wide_game_width : game_width, widescreen_enabled ? wide_game_height : game_height, 0.0f, getCaps()->homogeneousDepth ? -1.0f : 0.0f, 1.0f, 0.0, getCaps()->homogeneousDepth);
@@ -724,9 +741,10 @@ void Renderer::prepareFramebuffer()
             fbFlags = BGFX_TEXTURE_RT_MSAA_X16;
     }
 
-    backendFrameBufferRT[0] = bgfx::createTexture2D(framebufferWidth, framebufferHeight, false, 1, internalState.bIsHDR ? bgfx::TextureFormat::RGB10A2 : bgfx::TextureFormat::RGBA16, fbFlags | BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP);
+    const uint16_t textureWidth = getFramebufferTextureWidth();
+    backendFrameBufferRT[0] = bgfx::createTexture2D(textureWidth, framebufferHeight, false, 1, internalState.bIsHDR ? bgfx::TextureFormat::RGB10A2 : bgfx::TextureFormat::RGBA16, fbFlags | BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP);
 
-    backendFrameBufferRT[1] = bgfx::createTexture2D(framebufferWidth, framebufferHeight, false, 1, bgfx::TextureFormat::D32F, fbFlags | BGFX_TEXTURE_RT_WRITE_ONLY);
+    backendFrameBufferRT[1] = bgfx::createTexture2D(textureWidth, framebufferHeight, false, 1, bgfx::TextureFormat::D32F, fbFlags | BGFX_TEXTURE_RT_WRITE_ONLY);
 
     backendFrameBuffer = bgfx::createFrameBuffer(backendFrameBufferRT.size(), backendFrameBufferRT.data(), true);
 
@@ -1042,6 +1060,7 @@ void Renderer::init()
     bgfxUniformHandles[RendererUniform::FS_ALPHA_FLAGS] = createUniform("FSAlphaFlags", bgfx::UniformType::Vec4);
     bgfxUniformHandles[RendererUniform::FS_MISC_FLAGS] = createUniform("FSMiscFlags", bgfx::UniformType::Vec4);
     bgfxUniformHandles[RendererUniform::FS_HDR_FLAGS] = createUniform("FSHDRFlags", bgfx::UniformType::Vec4);
+    bgfxUniformHandles[RendererUniform::POSTPROCESSING_UV] = createUniform("postprocessingUV", bgfx::UniformType::Vec4);
     bgfxUniformHandles[RendererUniform::FS_TEX_FLAGS] = createUniform("FSTexFlags", bgfx::UniformType::Vec4);
     bgfxUniformHandles[RendererUniform::FS_MOVIE_FLAGS] = createUniform("FSMovieFlags", bgfx::UniformType::Vec4);
     bgfxUniformHandles[RendererUniform::FS_MORE_MOVIE_FLAGS] = createUniform("FSMoreMovieFlags", bgfx::UniformType::Vec4);
@@ -1320,7 +1339,7 @@ void Renderer::draw(bool uniformsAlreadyAttached, bool texturesAlreadyAttached, 
         // Set view to render in the framebuffer
         bgfx::setViewFrameBuffer(backendViewId, backendFrameBuffer);
 
-        bgfx::setViewRect(backendViewId, 0, 0, framebufferWidth, framebufferHeight);
+        bgfx::setViewRect(backendViewId, 0, 0, getFramebufferDrawWidth(), framebufferHeight);
 
         if (internalState.bDoScissorTest)
             bgfx::setScissor(scissorOffsetX, scissorOffsetY, scissorWidth, scissorHeight);
@@ -1503,7 +1522,7 @@ void Renderer::show()
     if (presentFrame && !internalState.bHasDrawBeenDone)
     {
         bgfx::setViewFrameBuffer(backendViewId, backendFrameBuffer);
-        bgfx::setViewRect(backendViewId, 0, 0, framebufferWidth, framebufferHeight);
+        bgfx::setViewRect(backendViewId, 0, 0, getFramebufferDrawWidth(), framebufferHeight);
     }
 
     if (presentFrame)
@@ -1619,6 +1638,38 @@ void Renderer::bindIndexBuffer(WORD *inIndex, uint32_t inCount)
 
     bgfx::setIndexBuffer(indexBufferHandle, currentOffset, inCount);
 };
+
+void Renderer::reserveFramebufferWidth(uint16_t width)
+{
+    reservedFramebufferWidth = width;
+}
+
+void Renderer::setFramebufferRegion(uint16_t drawWidth, uint16_t displayWidth)
+{
+    framebufferDrawWidth = drawWidth;
+    framebufferDisplayWidth = displayWidth;
+    calcBackendProjMatrix();
+}
+
+void Renderer::setStableFramebufferSampling(bool enabled)
+{
+    stableFramebufferSampling = enabled;
+}
+
+uint32_t Renderer::getGameViewportWidth() const
+{
+    return framebufferDrawWidth ? framebufferDrawWidth : game_width;
+}
+
+uint16_t Renderer::getFramebufferTextureWidth() const
+{
+    return std::max<uint16_t>(framebufferWidth, reservedFramebufferWidth * scalingFactor);
+}
+
+uint16_t Renderer::getFramebufferDrawWidth() const
+{
+    return framebufferDrawWidth ? framebufferDrawWidth * scalingFactor : framebufferWidth;
+}
 
 void Renderer::setScissor(uint16_t x, uint16_t y, uint16_t width, uint16_t height)
 {
@@ -2198,7 +2249,7 @@ void Renderer::clearDepthBuffer()
 {
     backendViewId++;
     bgfx::setViewMode(backendViewId, bgfx::ViewMode::Sequential);
-    bgfx::setViewRect(backendViewId, 0, 0, framebufferWidth, framebufferHeight);
+    bgfx::setViewRect(backendViewId, 0, 0, getFramebufferDrawWidth(), framebufferHeight);
     bgfx::setViewFrameBuffer(backendViewId, backendFrameBuffer);
     bgfx::setViewClear(backendViewId, BGFX_CLEAR_DEPTH);
     bgfx::touch(backendViewId);

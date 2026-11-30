@@ -28,6 +28,7 @@
 #include "ff7/universal_buttons.h"
 #include "ff7/psx_japanese_font.h"
 #include "ff7/psx_japanese_text.h"
+#include "ff7/psx_menu.h"
 #include "ff7/multilanguage.h"
 #include "ff7_data.h"
 #include "ff7/widescreen.h"
@@ -486,6 +487,11 @@ void ff7_init_hooks(struct game_obj *_game_object)
         memset_code(ff7_externals.handle_actor_ready + 0xA8, 0x90, 29);
     }
 
+    if (enable_steam_achievements)
+        replace_call_function(ff7_externals.menu_sub_6CDA83 + 0x20, ff7_menu_battle_end_sub_6C9543);
+    if (ff7_psx_mode)
+        ff7_init_psx_menu();
+
     // ###########################
     // japanese text
     // ###########################
@@ -511,7 +517,8 @@ void ff7_init_hooks(struct game_obj *_game_object)
         replace_function((uint32_t)ff7_externals.menu_sub_6FAC38, psx_japanese_draw_small_character);
 
         // Move the entire Equipment stat block without moving the window.
-        patch_code_byte(ff7_externals.menu_sub_705D16 + 0xF38, 13 + 3);
+        if (!ff7_psx_equipment_layout_enabled())
+            patch_code_byte(ff7_externals.menu_sub_705D16 + 0xF38, 13 + 3);
         name_input_jp_install();
     }
     else if (ff7_japanese_edition || ff7_multibyte_font)
@@ -675,7 +682,6 @@ void ff7_init_hooks(struct game_obj *_game_object)
 
         // GIL, MASTER MATERIA, BATTLE WON
         replace_call_function(ff7_externals.battle_enemy_killed_sub_433BD2 + 0x2AF, ff7::battle::battle_sub_5C7F94);
-        replace_call_function(ff7_externals.menu_sub_6CDA83 + 0x20, ff7_menu_battle_end_sub_6C9543);
         if (version == VERSION_FF7_102_US)
         {
             replace_call_function(ff7_externals.menu_shop_loop + 0x327B, ff7_get_materia_gil);

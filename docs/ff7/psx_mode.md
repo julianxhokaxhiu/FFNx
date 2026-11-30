@@ -1,57 +1,75 @@
 # Modding FF7 in PSX mode
 
-PSX mode renders the PC game at **320×240, 4:3** and enlarges the finished image
-with nearest-neighbor scaling. A larger window doesn't give your UI more room.
-This is not PlayStation emulation: PC assets, file formats, and menu layouts
-still apply.
+Enable `ff7_psx_mode = true` in [FFNx.toml](../../misc/FFNx.toml) and restart
+the game before dumping assets or testing your mod. Keep PC asset formats and
+text encoding; enabling this mode does not make the game load PSX assets.
 
-To test your mod, set `ff7_psx_mode = true` in [FFNx.toml](../../misc/FFNx.toml)
-and restart the game.
+## UI layouts
 
-## Textures and layouts
+Design and position UI in game pixels, not output-window pixels:
 
-- **Models, backgrounds, audio, and movies** use the usual mod formats.
-  [External texture replacements](../mods/external_textures.md) still work, but
-  larger textures don't increase the game's render resolution.
-- **Menus, fonts, and window frames** can use different textures from normal
-  mode. Dump textures with PSX mode enabled to find the assets you need to
-  replace. Keep normal-mode replacements if your mod supports both modes.
-- **Custom UI** should fit the 320×240 game area, not the output window or the
-  usual 640×480 layout. If your mod patches menu or text drawing code, check the
-  native-resolution path separately.
-- **Field layouts** already use native coordinates; don't halve them.
-  By default, `ff7_field_center` centers the 320×224 field area with an 8-pixel
-  margin above and below. Don't bake that offset into your assets.
+| Screen | Layout area |
+| --- | --- |
+| Fields, battle HUD, title screen | 320x240 |
+| System menus, shops, name entry, save/load, battle results | 364x240 |
+
+Both areas are displayed at 4:3. A larger output window does not provide more
+layout space. Do not apply a blanket conversion from 640x480 coordinates;
+check the drawing path for each screen your mod changes.
+
+Field backgrounds and dialogue already use native coordinates. With
+`ff7_field_center` enabled, FFNx adds the 8-pixel vertical inset for the
+320x224 field area. Do not bake that inset into replacement assets.
+
+## Textures and window frames
+
+Use the normal [external texture workflow](../mods/external_textures.md),
+but dump textures with PSX mode enabled. Menus, fonts and window frames can
+use different textures from normal mode.
+
+- Preserve the dumped texture's UV layout and palette variants.
+- Higher-resolution replacements do not increase the UI's layout area.
+- Replace window frames separately from font archives.
+- If supporting both modes, retain and test the replacements used by each.
 
 ## Japanese text and fonts
 
-FFNx automatically uses its bundled Japanese PSX font on the detected Japanese
-PC edition (`ff7_ja.exe`) when PSX mode is on. No `game_language` override is
-needed. This changes rendering, not the game's text encoding.
+The Japanese PC edition automatically uses the bundled Japanese PSX font in
+PSX mode. Do not change `game_language` to select it.
 
-- **Dialogue:** Keep control codes and multibyte characters intact. Allow for
-  12×12 glyphs, 16-pixel line spacing, and 16×16 button prompts. Test wrapping
-  and page breaks in the game. If your mod relies on `ff7_field_autosize_text_box`,
-  it uses the native font metrics (`1` resizes width; `2` resizes both dimensions).
-- **Menu text:** Check long labels at native resolution. The PC layout stays in
-  place, and the UI uses both 8×8 and 12×12 glyphs.
-- **Button prompts:** Use the existing [button atlas format](universal_buttons.md).
-  Check keyboard and controller artwork at 16×16 game pixels in native Japanese
-  text.
+When editing text:
+
+- Preserve control codes and multibyte character sequences.
+- Allow for both 8x8 and 12x12 menu fonts; check each label where it appears.
+- Lay out dialogue for 12x12 glyphs, 16-pixel line spacing and 16x16 button
+  prompts. Check wrapping and page breaks in-game.
+- If using `ff7_field_autosize_text_box`, size `1` adjusts width and size `2`
+  adjusts both dimensions using the native font metrics.
+- Use the existing [button atlas format](universal_buttons.md) for replacement
+  prompts, and check keyboard and controller artwork at native size.
 
 ### Replacing the Japanese font
 
-Install a complete **Japanese International-compatible** PSX font archive at
-`data\lang-ja\kernel\window_psx.bin`, relative to the game installation. Preserve
-the three indexed TIMs, their palettes, the character mapping, and the packed
-spacing table. The first TIM also contains the 8×8 font and fallback button art;
-the other two supply the 12×12 glyphs.
+Install a complete Japanese International-compatible PSX font archive at
+`data\lang-ja\kernel\window_psx.bin`, relative to the game installation.
+Preserve all three indexed TIMs, their palettes, the character mapping and the
+packed spacing table. The first TIM contains the 8x8 font and fallback button
+art; the other two contain the 12x12 glyphs.
 
-Don't overwrite `window.bin`. Normal-mode `jafont_*` textures and
-`FFNx.multibyte.toml` metrics don't affect this font. Replace window frames
-separately through the usual texture workflow. If an override fails to load,
-check `FFNx.log`; remove it and restart to restore the bundled font.
+Do not overwrite `window.bin`. Normal-mode `jafont_*` replacements and
+`FFNx.multibyte.toml` metrics do not change this font.
 
-Before calling your mod PSX-mode compatible, test the screens it changes with
-the mode on. If you also ship normal-mode support, test those screens again
-with it off.
+Restart after replacing the archive. Check `FFNx.log` if it does not load;
+remove the override and restart to return to the bundled font.
+
+## Compatibility checks
+
+Before distributing your mod:
+
+- Test every screen it changes with PSX mode enabled, including submenus and
+  transitions.
+- Check long labels, large numbers, selection cursors and text wrapping in
+  each supported language.
+- If your mod patches UI drawing code, verify the native-resolution path
+  rather than relying on normal-mode coordinates or font metrics.
+- If you also support normal mode, repeat these checks with PSX mode disabled.

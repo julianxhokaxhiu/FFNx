@@ -114,6 +114,7 @@ enum RendererUniform
     FS_ALPHA_FLAGS,
     FS_MISC_FLAGS,
     FS_HDR_FLAGS,
+    POSTPROCESSING_UV,
     FS_TEX_FLAGS,
     FS_MOVIE_FLAGS,
     FS_MORE_MOVIE_FLAGS,
@@ -465,6 +466,10 @@ class Renderer
 
     uint16_t framebufferWidth = 0;
     uint16_t framebufferHeight = 0;
+    uint16_t reservedFramebufferWidth = 0;
+    uint16_t framebufferDrawWidth = 0;
+    uint16_t framebufferDisplayWidth = 0;
+    bool stableFramebufferSampling = false;
 
     uint16_t scissorOffsetX = 0;
     uint16_t scissorOffsetY = 0;
@@ -476,6 +481,8 @@ class Renderer
 
     uint16_t scalingFactor = 0;
 
+    uint16_t getFramebufferTextureWidth() const;
+    uint16_t getFramebufferDrawWidth() const;
     uint32_t createBGRA(uint8_t r, uint8_t g, uint8_t b, uint8_t a);
     bgfx::RendererType::Enum getUserChosenRenderer();
     void updateRendererShaderPaths();
@@ -553,6 +560,10 @@ class Renderer
     void bindTextures();
 
     void setScissor(uint16_t x, uint16_t y, uint16_t width, uint16_t height);
+    void reserveFramebufferWidth(uint16_t width);
+    void setFramebufferRegion(uint16_t drawWidth, uint16_t displayWidth);
+    void setStableFramebufferSampling(bool enabled);
+    uint32_t getGameViewportWidth() const;
     void setClearFlags(bool doClearColor = false, bool doClearDepth = false);
     void setBackgroundColor(float r = 0.0f, float g = 0.0f, float b = 0.0f, float a = 0.0f);
 

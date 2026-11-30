@@ -24,6 +24,7 @@
 #include "universal_buttons.h"
 #include "psx_japanese_font.h"
 #include "psx_japanese_text.h"
+#include "psx_menu.h"
 #include <algorithm>
 #include <charconv>
 #include <string.h>
@@ -3410,9 +3411,16 @@ static int jp_name_draw_menu(int16_t x, int16_t y, byte *buffer, byte n_shapes, 
         n_shapes = 6;
     if (use_psx_japanese_font())
     {
+        const bool psx_layout = ff7_psx_naming_layout_enabled();
         for (int row = 0; row < 7; ++row)
             if (buffer == jp_name_menu_table[row])
-                y = int16_t(jp_name_menu_y[row] / 2);
+            {
+                y = int16_t(jp_name_menu_y[row] / 2 - (psx_layout ? 9 : 0));
+                if (psx_layout)
+                    x = 304;
+            }
+        if (psx_layout)
+            return psx_japanese_draw_small_text(x, y, buffer, n_shapes, z_value);
         return psx_japanese_draw_text(x, y, buffer, n_shapes, z_value);
     }
     return common_submit_draw_text_from_buffer_jp(x, y, buffer, n_shapes, z_value);

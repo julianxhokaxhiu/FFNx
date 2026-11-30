@@ -9,6 +9,7 @@
 #include "../renderer.h"
 #include "defs.h"
 #include "psx_japanese_font.h"
+#include "psx_menu.h"
 #include "universal_buttons.h"
 
 #include <algorithm>
@@ -157,7 +158,7 @@ static bool submit_quad(ff7_graphics_object *object, float x, float y, float z, 
     return true;
 }
 
-static int draw_glyph(uint16_t letter, int x, int y, int color, float z, bool fixed = false, bool render = true, bool small = false, bool proportional = false)
+static int draw_glyph(uint16_t letter, int x, int y, int color, float z, bool fixed = false, bool render = true, bool small = false)
 {
     const auto *window = get_psx_japanese_window();
     if (!window)
@@ -169,7 +170,7 @@ static int draw_glyph(uint16_t letter, int x, int y, int color, float z, bool fi
         return x;
     }
     const int bearing = fixed || small ? 0 : glyph->bearing;
-    const int advance = small ? (proportional ? glyph->advance * 2 / 3 : 8) : fixed ? 13 : glyph->advance;
+    const int advance = small ? 8 : fixed ? 13 : glyph->advance;
     const int size = small ? 8 : 12;
     color &= 7;
     if (render && !submit_quad(psx_fonts[glyph->page].object, float(x + bearing), float(y), z, size, size, float(12 * (glyph->character % 21)) / 256, float(256 * color + 12 * (glyph->character / 21)) / 2048, 12.0f / 256, 12.0f / 2048, byte(2 * color)))
@@ -277,7 +278,7 @@ static int draw_control(byte control, int x, int y, int color, float z, bool fie
     return draw_glyph(0xFD33, x, y, color, z, false, true, small);
 }
 
-static int draw_text(int x, int y, byte *text, byte color, float z, int limit, bool small = false, bool proportional = false)
+static int draw_text(int x, int y, byte *text, byte color, float z, int limit, bool small = false)
 {
     if (!text || !ff7_externals.g_get_do_render_menu_6CDBF2())
         return x;
@@ -295,13 +296,13 @@ static int draw_text(int x, int y, byte *text, byte color, float z, int limit, b
             x = draw_control(byte(letter), x, y, color, z, false, small);
             continue;
         }
-        if (small && !proportional && letter <= 0xFF)
+        if (small && letter <= 0xFF)
         {
             draw_small_glyph(x, y, byte(letter), color, z);
             x += 8;
         }
         else
-            x = draw_glyph(letter, x, y, color, z, false, true, small, proportional);
+            x = draw_glyph(letter, x, y, color, z, false, true, small);
     }
     return x - origin;
 }
@@ -316,17 +317,17 @@ int psx_japanese_draw_small_text(int x, int y, byte *text, byte color, float z)
     return draw_text(x, y, text, color, z, *ff7_externals.psx_japanese_menu_text_length, true);
 }
 
-static int draw_level_up_text(int x, int y, byte *text, byte color, float z)
-{
-    return draw_text(x, y, text, color, z, *ff7_externals.psx_japanese_menu_text_length, true, true);
-}
-
-static int draw_equipment_label(int x, int y, byte *text, byte color, float z)
+int psx_japanese_draw_equipment_label(int x, int y, byte *text, byte color, float z)
 {
     static byte weapon[] = {0x05, 0x3F, 0x4D, 0xD5, 0xFF};
     if (text && text[0] == 0x05 && text[1] == 0x4D && text[2] == 0xD5 && text[3] == 0xFF)
         text = weapon;
-    return psx_japanese_draw_small_text(x, y + 1, text, color, z);
+    return psx_japanese_draw_small_text(x, y, text, color, z);
+}
+
+static int draw_equipment_label(int x, int y, byte *text, byte color, float z)
+{
+    return psx_japanese_draw_equipment_label(ff7_psx_equipment_layout_enabled() ? 150 : x, y + 1, text, color, z);
 }
 
 static int text_width(byte *text, int limit, bool small = false)
@@ -371,7 +372,7 @@ static int text_width(byte *text, int limit, bool small = false)
     return width;
 }
 
-static int psx_japanese_small_text_width(byte *text)
+int psx_japanese_small_text_width(byte *text)
 {
     if (!text)
     {
@@ -432,7 +433,7 @@ static void install_psx_japanese_small_menus()
         for (uint32_t offset : group.text_offsets)
         {
             const uint32_t call = group.base + offset;
-            if (*(byte *)call != 0xE8 || (get_relative_call(call, 0) != ff7_externals.psx_japanese_menu_text && get_relative_call(call, 0) != small_text && !(call == binding_call && get_relative_call(call, 0) == binding_renderer)))
+            if (*(byte *)call != 0xE8 || (get_relative_call(call, 0) != ff7_externals.psx_japanese_menu_text && get_relative_call(call, 0) != small_text && !(call == binding_call && get_relative_call(call, 0) == binding_renderer) && !ff7_psx_menu_handles_small_text(call)))
             {
                 ffnx_warning("Could not adapt modified Japanese PSX small-menu text at %08X\n", call);
                 valid = false;
@@ -456,7 +457,8 @@ static void install_psx_japanese_small_menus()
             for (uint32_t offset : {0xFACu, 0xFE3u, 0x1033u})
             {
                 const uint32_t call = equipment + offset;
-                if (*(byte *)call != 0xE8 || get_relative_call(call, 0) != ff7_externals.psx_japanese_menu_text || *(byte *)(call - 5) != 0x68 || *(uint32_t *)(call - 4) != 152)
+                const uint32_t expected_x = ff7_psx_equipment_layout_enabled() ? (offset == 0x1033 ? 198 : 182) : 152;
+                if (*(byte *)call != 0xE8 || get_relative_call(call, 0) != ff7_externals.psx_japanese_menu_text || *(byte *)(call - 5) != 0x68 || *(uint32_t *)(call - 4) != expected_x)
                 {
                     ffnx_warning("Could not adapt the modified Japanese PSX equipment name column at %08X\n", call);
                     valid = false;
@@ -469,6 +471,11 @@ static void install_psx_japanese_small_menus()
         for (uint32_t offset : group.text_offsets)
         {
             const uint32_t call = group.base + offset;
+            if (ff7_psx_menu_handles_small_text(call))
+            {
+                ++call_count;
+                continue;
+            }
             if (call == binding_call && get_relative_call(call, 0) == binding_renderer)
                 continue;
             if (call == equipment + 0xF23)
@@ -479,7 +486,7 @@ static void install_psx_japanese_small_menus()
         }
         for (uint32_t offset : group.width_offsets)
             replace_call_function(group.base + offset, psx_japanese_small_text_width);
-        if (group.base == equipment)
+        if (group.base == equipment && !ff7_psx_equipment_layout_enabled())
         {
             patch_code_dword(equipment + 0xFAC - 4, 125 + 4 * 8);
             patch_code_dword(equipment + 0xFE3 - 4, 125 + 4 * 8);
@@ -515,7 +522,14 @@ static void install_psx_japanese_save_menu()
         ffnx_warning("Could not adapt the modified Japanese PSX title-load selector\n");
         return;
     }
-    for (uint32_t offset : {0x1A5u, 0x1C7u, 0x1E9u, 0x20Bu})
+    const byte clock_number_y = *(byte *)(card + 0x127);
+    const byte clock_separator_y = *(byte *)(card + 0xF8);
+    if (get_relative_call(card, 0x101) != (uint32_t)ff7_externals.menu_sub_6FAC38 || *(uint32_t *)(card + 0xEF) != 0xD5 || *(byte *)(card + 0x156) != clock_number_y || !((clock_number_y == 8 && clock_separator_y == 9) || (clock_number_y == 7 && clock_separator_y == 6)))
+    {
+        ffnx_warning("Could not align the modified Japanese PSX save-clock separator\n");
+        return;
+    }
+    for (uint32_t offset : {0x1A5u, 0x1E9u, 0x20Bu})
     {
         if (get_relative_call(card, offset) != ff7_externals.psx_japanese_menu_text)
         {
@@ -528,8 +542,11 @@ static void install_psx_japanese_save_menu()
     replace_call_function(menu + 0x7FE, psx_japanese_save_column_width);
     replace_call_function(title + 0x6B1, psx_japanese_save_column_width);
     replace_call_function(card + 0xD1, psx_japanese_small_text_width);
-    for (uint32_t offset : {0x1A5u, 0x1C7u, 0x1E9u, 0x20Bu})
+    for (uint32_t offset : {0x1A5u, 0x1E9u, 0x20Bu})
         replace_call_function(card + offset, reinterpret_cast<void *>(small_text));
+    // SAVEMENU draws the colon one pixel below the digits, before font insets.
+    patch_code_byte(card + 0xF8, clock_number_y + 1 - small_text_vertical_inset);
+    ffnx_info("Japanese PSX save clock ready: separator baseline %u, digits %u\n", clock_number_y + 1, clock_number_y);
     installed = true;
     ffnx_info("Japanese PSX save text ready: PC 5x2 layout with native 8x8 labels\n");
 }
@@ -542,7 +559,9 @@ static void install_psx_japanese_main_menu()
     const uint32_t menu = ff7_externals.timer_menu_sub;
     const uint32_t small_text = get_relative_call(ff7_externals.menu_sub_7212FB, 0xA42);
     const uint32_t text_calls[] = {menu + 0xDC8, menu + 0xE10, menu + 0x10D1, menu + 0x10F5};
-    if (small_text == ff7_externals.psx_japanese_menu_text || get_relative_call(small_text, 0x78) != (uint32_t)ff7_externals.menu_sub_6FAC38 || *(byte *)(small_text + 0x8E) != 8 || *(byte *)(menu + 0x1131) != 0x05 || *(uint32_t *)(menu + 0x1132) != 217)
+    const uint32_t limit_label_x = get_absolute_value(menu, 0x10F0);
+    const uint32_t limit_number_x = limit_label_x + 7 * 8 + 8;
+    if (small_text == ff7_externals.psx_japanese_menu_text || get_relative_call(small_text, 0x78) != (uint32_t)ff7_externals.menu_sub_6FAC38 || *(byte *)(small_text + 0x8E) != 8 || *(byte *)(menu + 0x10EF) != 0x05 || *(byte *)(menu + 0x1131) != 0x05 || (get_absolute_value(menu, 0x1132) != 217 && get_absolute_value(menu, 0x1132) != limit_number_x))
     {
         ffnx_warning("Could not adapt the modified Japanese PSX main-menu labels\n");
         return;
@@ -556,7 +575,7 @@ static void install_psx_japanese_main_menu()
     for (uint32_t call : text_calls)
         replace_call_function(call, reinterpret_cast<void *>(small_text));
     // Seven 8-pixel glyphs, followed by the PSX's 8-pixel gap.
-    patch_code_dword(menu + 0x1132, 164 + 7 * 8 + 8);
+    patch_code_dword(menu + 0x1132, limit_number_x);
     const uint32_t clock_separators[] = {menu + 0xD27, menu + 0xD77};
     bool clock_valid = true;
     for (uint32_t call : clock_separators)
@@ -663,16 +682,23 @@ static void install_psx_japanese_reward_text()
             ffnx_warning("Could not adapt Japanese PSX reward label call at %08X\n", call);
             return;
         }
-    if (*(byte *)level_up_call != 0xE8 || get_relative_call(level_up_call, 0) != ff7_externals.psx_japanese_menu_text || *(byte *)(level_up + 0x27) != 0x6A || *(byte *)(level_up + 0x28) != 64)
+    if (*(byte *)level_up_call != 0xE8 || get_relative_call(level_up_call, 0) != ff7_externals.psx_japanese_menu_text || *(byte *)(level_up + 0x14) != 7 || *(byte *)(level_up + 0x1B) != 7 || *(uint16_t *)(level_up + 0x25) != 0x166A || *(uint16_t *)(level_up + 0x27) != 0x406A || *(uint16_t *)(native_result + 0x44F) != 0xC183 || *(byte *)(native_result + 0x451) != 32 || *(uint16_t *)(native_result + 0x453) != 0x1D6A)
     {
         ffnx_warning("Could not adapt the modified Japanese PSX LEVEL UP label\n");
         return;
     }
     for (uint32_t call : text_calls)
         replace_call_function(call, reinterpret_cast<void *>(small_text));
-    replace_call_function(level_up_call, draw_level_up_text);
+    // The small-text renderer adds two pixels to the native text baseline.
+    patch_code_byte(level_up + 0x14, 4);
+    patch_code_byte(level_up + 0x1B, 8);
+    patch_code_byte(level_up + 0x26, 20);
+    patch_code_byte(level_up + 0x28, 80);
+    patch_code_byte(native_result + 0x451, 30);
+    patch_code_byte(native_result + 0x454, 36);
+    replace_call_function(level_up_call, psx_japanese_draw_small_text);
     installed = true;
-    ffnx_info("Japanese PSX reward labels ready: native 8x8 labels and proportional LEVEL UP text\n");
+    ffnx_info("Japanese PSX reward labels ready: native 8x8 labels and LEVEL UP banner\n");
 }
 
 int psx_japanese_text_width(byte *text)

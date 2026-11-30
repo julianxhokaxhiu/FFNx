@@ -1438,13 +1438,14 @@ void common_setviewport(uint32_t _x, uint32_t _y, uint32_t _w, uint32_t _h, stru
     newRenderer.setScissor(_x, _y, _w, _h);
 
     // emulate the transformation applied by an equivalent Direct3D viewport
-    d3dviewport_matrix._11 = (float)_w / (float)game_width;
+    const float viewportWidth = static_cast<float>(newRenderer.getGameViewportWidth());
+    d3dviewport_matrix._11 = (float)_w / viewportWidth;
     // no idea why this is necessary
     if (!ff8 && mode == MODE_BATTLE)
         d3dviewport_matrix._22 = 1.0f;
     else
         d3dviewport_matrix._22 = (float)_h / (float)game_height;
-    d3dviewport_matrix._41 = (((float)_x + (float)_w / 2.0f) - (float)game_width / 2.0f) / ((float)game_width / 2.0f);
+    d3dviewport_matrix._41 = (((float)_x + (float)_w / 2.0f) - viewportWidth / 2.0f) / (viewportWidth / 2.0f);
     d3dviewport_matrix._42 = -(((float)_y + (float)_h / 2.0f) - (float)game_height / 2.0f) / ((float)game_height / 2.0f);
 }
 
