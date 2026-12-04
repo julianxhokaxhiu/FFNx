@@ -10,6 +10,7 @@
 #include "../patch.h"
 #include "../renderer.h"
 
+#include <algorithm>
 #include <cstring>
 #include <initializer_list>
 #include <iterator>
@@ -2942,6 +2943,59 @@ void install_naming_layout()
     naming_layout_enabled = true;
 }
 
+struct CondorTexture
+{
+    ff7_graphics_object *object;
+    uint32_t queued;
+    uint32_t blend;
+};
+
+const CondorTexture *condor_textures;
+int (*draw_condor_quad)(int, int, int, int, int, int, int, int, uint32_t, uint32_t, float, float, ff7_graphics_object *);
+
+int draw_condor_ui_quad(int x, int y, int width, int height, int u, int v, int u_size, int v_size, uint32_t color, uint32_t flags, float depth, float rhw, ff7_graphics_object *object)
+{
+    if (object == condor_textures[6].object)
+    {
+        if (width == 8 && u >= 128 && ((height == 8 && v == 16) || (height == 7 && v == 25)))
+            y += 2;
+        else if (height == 16 && ((width == 64 && v >= 32 && v <= 112) || (width == 8 && u >= 128 && v == 0)))
+        {
+            // The following atlas row begins inside the native 16-pixel rectangle.
+            --height;
+            --v_size;
+        }
+    }
+    else if (object == condor_textures[5].object && width == 40 && height == 16 && v == 224 && (u == 0 || u == 40))
+        y += 2;
+    else if (object == condor_textures[8].object && width == 80 && height == 32)
+        ++y;
+
+    return draw_condor_quad(x, y, width, height, u, v, u_size, v_size, color, flags, depth, rhw, object);
+}
+
+void install_condor_layout()
+{
+    if (!use_psx_japanese_font())
+        return;
+
+    const uint32_t update = call_target(ff7_externals.sub_5F5042 + 0xC0);
+    const uint32_t active = update ? call_target(update + 0x1F) : 0;
+    const uint32_t ui = active ? call_target(active + 0x160) : 0;
+    const uint32_t sprite = ui ? call_target(ui + 0x16C) : 0;
+    const uint32_t resources = call_target(ff7_externals.sub_5F342C + 0xA6B);
+    const uint32_t quad = sprite ? call_target(sprite + 0x9C4) : 0;
+    if (!quad || !resources || call_target(sprite + 0x91B) != quad || *reinterpret_cast<const byte *>(resources + 0x9) != 0xA3 || *reinterpret_cast<const uint16_t *>(sprite + 0x94F) != 0x888B || get_absolute_value(resources, 0xA) != get_absolute_value(sprite, 0x951))
+    {
+        ffnx_error("FF7 PSX Fort Condor: native sprite layout does not match executable version %u.\n", version);
+        return;
+    }
+
+    condor_textures = reinterpret_cast<const CondorTexture *>(get_absolute_value(resources, 0xA));
+    draw_condor_quad = reinterpret_cast<decltype(draw_condor_quad)>(quad);
+    replace_call_function(sprite + 0x9C4, draw_condor_ui_quad);
+}
+
 void install_battle_window_layout()
 {
     const uint32_t battle_init = call_target(ff7_externals.battle_enter + 0x261);
@@ -3021,9 +3075,59 @@ bool ff7_psx_menu_handles_small_text(uint32_t call)
     return target == reinterpret_cast<uint32_t>(draw_config_atb_option) || target == reinterpret_cast<uint32_t>(draw_config_atb_wait) || target == reinterpret_cast<uint32_t>(draw_config_fast_label) || target == reinterpret_cast<uint32_t>(draw_config_magic_order_label);
 }
 
+void ff7_psx_restore_condor_palette(ff7_tex_header *header, file_context *context)
+{
+    if (!ff7_psx_mode || !ff7_japanese_edition || _stricmp(header->file.pc_name, "condor/eunit01") || ff7_is_replacement_texture(reinterpret_cast<const tex_header *>(header)))
+        return;
+
+    auto &format = header->tex_format;
+    if (!format.use_palette || !format.palette_data || header->palettes != 1 || header->palette_entries != 16 || format.palette_size != 16 || header->use_palette_colorkey)
+    {
+        if (trace_all || trace_loaders)
+            ffnx_trace("FF7 PSX Fort Condor: preserving custom eunit01 palette layout.\n");
+        return;
+    }
+
+    char source_name[] = "eunit01a.tex";
+    auto *source = load_tex_file(context, source_name);
+    if (!source)
+    {
+        ffnx_error("FF7 PSX Fort Condor: cannot load %s for the missing cursor palettes.\n", source_name);
+        return;
+    }
+
+    const auto &source_format = source->tex_format;
+    if (!source_format.use_palette || !source_format.palette_data || source->palettes != 16 || source->palette_entries != 16 || source_format.palette_size != 256)
+    {
+        ffnx_error("FF7 PSX Fort Condor: %s has an incompatible palette layout.\n", source_name);
+        destroy_tex_header(source);
+        return;
+    }
+
+    // The low-resolution export truncates the CLUT and stores its colors as RGB555 << 3.
+    for (uint32_t i = 0; i < 16; ++i)
+        if (format.palette_data[i] != (0xFF000000u | (source_format.palette_data[i] & 0x00F8F8F8u)))
+        {
+            if (trace_all || trace_loaders)
+                ffnx_trace("FF7 PSX Fort Condor: preserving custom eunit01 colors.\n");
+            destroy_tex_header(source);
+            return;
+        }
+
+    auto *palettes = static_cast<uint32_t *>(external_malloc(source_format.palette_size * sizeof(uint32_t)));
+    std::copy_n(source_format.palette_data, source_format.palette_size, palettes);
+    std::copy_n(format.palette_data, format.palette_size, palettes);
+    external_free(format.palette_data);
+    format.palette_data = palettes;
+    format.palette_size = source_format.palette_size;
+    header->palettes = source->palettes;
+    destroy_tex_header(source);
+}
+
 void ff7_init_psx_menu()
 {
     newRenderer.setStableFramebufferSampling(true);
+    install_condor_layout();
     install_title_layout();
     install_battle_command_layout();
     install_battle_item_layout();

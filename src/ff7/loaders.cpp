@@ -26,6 +26,7 @@
 #include "defs.h"
 
 #include "external_mesh.h"
+#include "psx_menu.h"
 
 #include <unordered_set>
 
@@ -388,6 +389,7 @@ struct ff7_tex_header *load_tex_file(struct file_context *file_context, char *fi
     if (ff7_is_direct_file(*file))
         replacement_tex_headers.insert(reinterpret_cast<const tex_header *>(ret));
 
+    ff7_psx_restore_condor_palette(ret, file_context);
     close_file(file);
     return ret;
 

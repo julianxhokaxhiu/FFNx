@@ -32,6 +32,10 @@ use different textures from normal mode.
 - Replace window frames separately from font archives.
 - If supporting both modes, retain and test the replacements used by each.
 
+Japanese Fort Condor's low-resolution `eunit01` sheet uses the additional cursor
+palettes from `eunit01a`. Preserve those palette variants when replacing its
+cursors; direct TEX replacements retain their own palettes.
+
 ## Japanese text and fonts
 
 The Japanese PC edition automatically uses the bundled Japanese PSX font in
