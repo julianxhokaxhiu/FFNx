@@ -568,82 +568,44 @@ void install_item_layout(uint32_t portrait, uint32_t identity)
     constexpr short pc_rects[][4] = {{0, 0, 320, 26}, {0, 26, 320, 26}, {0, 47, 320, 193}, {110, 13, 73, 114}};
     const short psx_rects[][4] = {{0, 5, 364, 24}, {0, 29, 364, 24}, {0, 49, 364, 172}, {132, 17, ff7_japanese_edition ? short(55) : short(87), 106}};
     const LayoutOperand page_bytes[] = {
-        {0xA66, 60, 56},
-        {0xA69, 81, 75},
-        {0xA81, 60, 56},
-        {0xA84, 81, 75},
-        {0xAA7, 19, 16},
-        {0xAAA, 55, 60},
-        {0xB00, 13, 12},
-        {0xB09, tab_pitch, 56},
-        {0xB0C, 7, 8},
-        {0xB2B, 13, 12},
-        {0xB34, tab_pitch, 56},
-        {0xB37, 7, 8},
-        {0xB4E, 19, 16},
-        {0xB51, 55, 60},
-        {0xBAC, 32, 35},
-        {0xBAE, 14, 16},
-        {0xBC9, 13, 12},
-        {0xBD1, tab_pitch, 56},
-        {0xBD4, 7, 8},
-        {0xC2A, 32, 35},
-        {0xC2C, 14, 16},
-        {0xC47, 13, 12},
-        {0xC50, tab_pitch, 56},
-        {0xC53, 7, 8},
-        {0xC67, 18, 16},
-        {0xC6A, 65, 60},
-        {0xCD2, 32, 35},
-        {0xCD4, 14, 16},
-        {0xCEF, 13, 12},
-        {0xCF8, tab_pitch, 56},
-        {0xCFB, 7, 8},
-        {0xD18, 13, 12},
-        {0xD1C, 9, 8},
-        {0xD2A, 15, 18},
-        {0xD72, 13, 12},
-        {0xD76, 7, 6},
-        {0xD83, 7, 8},
-        {0xDB5, 13, 12},
-        {0xDBE, tab_pitch, 56},
-        {0xDC1, 7, 8},
-        {0xE17, 32, 35},
-        {0xE19, 14, 16},
-        {0xE71, 60, 56},
-        {0xE74, 63, 59},
-        {0xE77, 67, 80},
-        {0xE8E, 60, 56},
-        {0xE91, 58, 54},
-        {0xE94, 19, 22},
-        {0xEAA, 48, 50},
-        {0xEF7, 9, ff7_japanese_edition ? 11u : 13u},
-        {0xEFD, tab_pitch, 56},
-        {0xF00, version == VERSION_FF7_102_DE ? 28u : 29u, 34},
-        {0xF17, 51, 53},
-        {0xF57, 19, 16},
-        {0xF5F, 19, 16},
-        {0xF6A, 5, 4},
-        {0xF6E, 251, 0},
-        {0xF75, 237, 244},
-        {0xF88, 57, 56},
-        {0xFA4, 19, 16},
-        {0xFA7, 57, 60},
-        {0x10E4, 19, 16},
-        {0x10F3, 5, 4},
-        {0x10F7, 55, 58},
-        {0x11AE, 19, 16},
-        {0x11BD, 5, 4},
-        {0x11C1, 53, 56},
-        {0x11E3, 19, 16},
-        {0x11F2, 5, 4},
-        {0x11F6, 57, 60},
-        {0x1219, 19, 16},
-        {0x1228, 5, 4},
-        {0x122C, 56, ff7_japanese_edition ? 61u : 59u},
-        {0x132E, 18, 16},
-        {0x1337, 5, 4},
-        {0x133B, 62, 58},
+        {0xA66, 60, 56},        {0xA69, 81, 75},
+        {0xA81, 60, 56},        {0xA84, 81, 75},
+        {0xAA7, 19, 16},        {0xAAA, 55, 60},
+        {0xB00, 13, 12},        {0xB09, tab_pitch, 56},
+        {0xB0C, 7, 8},          {0xB2B, 13, 12},
+        {0xB34, tab_pitch, 56}, {0xB37, 7, 8},
+        {0xB4E, 19, 16},        {0xB51, 55, 60},
+        {0xBAC, 32, 35},        {0xBAE, 14, 16},
+        {0xBC9, 13, 12},        {0xBD1, tab_pitch, 56},
+        {0xBD4, 7, 8},          {0xC2A, 32, 35},
+        {0xC2C, 14, 16},        {0xC47, 13, 12},
+        {0xC50, tab_pitch, 56}, {0xC53, 7, 8},
+        {0xC67, 18, 16},        {0xC6A, 65, 60},
+        {0xCD2, 32, 35},        {0xCD4, 14, 16},
+        {0xCEF, 13, 12},        {0xCF8, tab_pitch, 56},
+        {0xCFB, 7, 8},          {0xD18, 13, 12},
+        {0xD1C, 9, 8},          {0xD2A, 15, 18},
+        {0xD72, 13, 12},        {0xD76, 7, 6},
+        {0xD83, 7, 8},          {0xDB5, 13, 12},
+        {0xDBE, tab_pitch, 56}, {0xDC1, 7, 8},
+        {0xE17, 32, 35},        {0xE19, 14, 16},
+        {0xE71, 60, 56},        {0xE74, 63, 59},
+        {0xE77, 67, 80},        {0xE8E, 60, 56},
+        {0xE91, 58, 54},        {0xE94, 19, 22},
+        {0xEAA, 48, 50},        {0xEF7, 9, ff7_japanese_edition ? 11u : 13u},
+        {0xEFD, tab_pitch, 56}, {0xF00, version == VERSION_FF7_102_DE ? 28u : 29u, 34},
+        {0xF17, 51, 53},        {0xF57, 19, 16},
+        {0xF5F, 19, 16},        {0xF6A, 5, 4},
+        {0xF6E, 251, 0},        {0xF75, 237, 244},
+        {0xF88, 57, 56},        {0xFA4, 19, 16},
+        {0xFA7, 57, 60},        {0x10E4, 19, 16},
+        {0x10F3, 5, 4},         {0x10F7, 55, 58},
+        {0x11AE, 19, 16},       {0x11BD, 5, 4},
+        {0x11C1, 53, 56},       {0x11E3, 19, 16},
+        {0x11F2, 5, 4},         {0x11F6, 57, ff7_japanese_edition ? 58u : 60u},
+        {0x1219, 19, 16},       {0x1228, 5, 4},
+        {0x122C, 56, 59},       {0x132E, 18, 16},
+        {0x1337, 5, 4},         {0x133B, 62, 58},
         {0x1348, 27, 32},
     };
     constexpr LayoutOperand page_dwords[] = {
@@ -688,7 +650,7 @@ int draw_materia_ap(int x, int y, uint32_t value, char slots, char color, int de
 
 int draw_materia_master(int x, int y, byte *text, byte color, float depth)
 {
-    return draw_small_menu_text(150, y, text, color, depth);
+    return draw_small_menu_text(150, use_psx_japanese_font() ? y - 2 : y, text, color, depth);
 }
 
 bool materia_dynamic_support = false;
@@ -890,7 +852,7 @@ void install_materia_layout(uint32_t portrait, uint32_t identity)
              {0x826, 13, 12},
          },
          {{0x858, 20, 24}, {0x85E, 152, 143}, {0x864, 150, 180}, {0x86A, 81, 73}}},
-        {effects, {{0x112, 100, 120}}, {{0x6B, 165, japanese ? 152u : 154u}, {0x71, 150, 180}, {0x99, 165, japanese ? 152u : 154u}, {0x9F, 150, 180}, {0xDC, 165, 154}, {0xE2, 157, 188}, {0x10C, 163, 152}, {0x135, 164, japanese ? 152u : 154u}, {0x13B, 169, 202}}, {}},
+        {effects, {{0x68, 12, japanese ? 11u : 12u}, {0x97, 12, japanese ? 11u : 12u}, {0xD9, 12, japanese ? 11u : 12u}, {0x109, 12, japanese ? 11u : 12u}, {0x112, 100, 120}, {0x132, 12, japanese ? 11u : 12u}}, {{0x6B, 165, japanese ? 152u : 154u}, {0x71, 150, 180}, {0x99, 165, japanese ? 152u : 154u}, {0x9F, 150, 180}, {0xDC, 165, 154}, {0xE2, 157, 188}, {0x10C, 163, 152}, {0x135, 164, japanese ? 152u : 154u}, {0x13B, 169, 202}}, {}},
         {exchange,
          {
              {0xA8, 13, 12}, {0xB7, 46, 42}, {0xBB, 67, 68}, {0xCF, 14, 16}, {0xD2, 34, 41}, {0x101, 13, 12}, {0x110, 47, 42}, {0x114, 60, 56}, {0x122, 6, 7}, {0x166, 13, 12}, {0x16F, 47, 42}, {0x17C, 14, 16}, {0x17F, 36, 43}, {0x1E6, 32, 35}, {0x1E8, 8, 16}, {0x200, 7, 11}, {0x202, 14, 16}, {0x246, 32, 35}, {0x248, 8, 16}, {0x25F, 7, 11}, {0x261, 14, 16}, {0x288, 18, 16}, {0x28C, 9, 8}, {0x29A, 9, 11}, {0x2E6, 32, 35}, {0x2E8, 8, 16}, {0x305, 7, 11}, {0x307, 14, 16}, {0x322, 13, 12}, {0x32A, 47, 42}, {0x32E, 57, 58}, {0x331, 8, 10}, {0x3E1, 47, 42}, {0x3EE, 52, 53}, {0x450, 16, 15}, {0x457, 56, 70}, {0x4A8, 29, 27}, {0x4AF, 56, 70}, {0x4DD, 5, 4}, {0x4E4, 28, 33}, {0x4FF, 17, japanese ? 18u : 16u}, {0x506, 28, 33}, {0x521, 30, japanese ? 30u : 28u}, {0x528, 28, 33}, {0x533, 47, 42}, {0x59F, 5, 6},
@@ -1029,7 +991,6 @@ void install_materia_layout(uint32_t portrait, uint32_t identity)
         replace_call_function(details + offset, draw_materia_ap);
     replace_call_function(details + 0x1D8, draw_materia_master);
     replace_call_function(effects + 0x113, draw_small_menu_text);
-    replace_call_function(commands + 0xF8, draw_small_menu_text);
     replace_call_function(mp + 0xA8, draw_materia_mp_label);
     replace_call_function(mp + 0x12E, draw_materia_mp_label);
     replace_call_function(page + 0x337, draw_materia_cursors);
@@ -1398,7 +1359,7 @@ void install_party_layout(uint32_t identity)
         {0xA, 87, 84}, {0x49, 213, 273}, {0x73, 211, 272}, {0x9D, 292, 346}, {0xC7, 292, 346}, {0xF8, 207, 250}, {0x129, 207, 250}, {0x158, label_right, 243}, {shifted_labels ? 0x1A3u : 0x1A0u, label_right, 243},
     };
     constexpr LayoutOperand preview_bytes[] = {
-        {0xB, 15, 18}, {0x84, 15, 18}, {0x23B, 14, 12}, {0x25C, 2, 4}, {0x27B, 15, 18}, {0x295, 26, 24}, {0x2E1, 15, 18}, {0x31E, 44, 50}, {0x338, 37, 35}, {0x384, 15, 18}, {0x3C0, 44, 50}, {0x3EB, 40, 46}, {0x416, 40, 46},
+        {0xB, 15, 18}, {0x15, 33, 32}, {0x84, 15, 18}, {0x8E, 44, 42}, {0x23B, 14, 12}, {0x25C, 2, 4}, {0x27B, 15, 18}, {0x295, 26, 23}, {0x2DA, 25, 24}, {0x2E1, 15, 18}, {0x317, 25, 24}, {0x31E, 44, 50}, {0x338, 37, 33}, {0x37D, 36, 34}, {0x384, 15, 18}, {0x3B9, 36, 34}, {0x3C0, 44, 50}, {0x3E4, 36, 34}, {0x3EB, 40, 46}, {0x40F, 25, 24}, {0x416, 40, 46},
     };
     constexpr LayoutOperand preview_words[] = {{0x1E, 53, 60}, {0x97, 53, 60}};
     constexpr uint32_t preview_number_calls[] = {0x27D, 0x2E3, 0x320, 0x386, 0x3C2};
@@ -2333,7 +2294,7 @@ void install_shop_layout()
          version == VERSION_FF7_102_FR ? 111u
          : localized                   ? 86u
                                        : 94u,
-         113, 1},
+         ff7_japanese_edition ? 111u : 113u, 1},
         {0x1DEC, 7, 6, 1},
         {0x1DFA, version == VERSION_FF7_102_DE || version == VERSION_FF7_102_SP ? 19u : 32u, 38, 1},
         {0x1E19, 3, 3, 1},
@@ -2463,11 +2424,11 @@ void install_shop_layout()
         {0x2D96, 21, ff7_japanese_edition ? 30u : 26u, 1},
         {0x2DB3, 18, 16, 1},
         {0x2DBC, 5, 4, 1},
-        {0x2DC0, 65, 60, 1},
+        {0x2DC0, 65, ff7_japanese_edition ? 58u : 60u, 1},
         {0x2DC7, 146, 166, 4},
         {0x2DEB, 18, 16, 1},
         {0x2DF4, 5, 4, 1},
-        {0x2DF8, 64, ff7_japanese_edition ? 61u : 59u, 1},
+        {0x2DF8, 64, 59, 1},
         {0x2DFF, 147, 166, 4},
     };
     // Materia details: all types, master/AP, spell/command lists, stat effects,
@@ -2572,7 +2533,7 @@ void install_shop_layout()
     {
         uint32_t call, target, replacement;
     } hooks[] = {
-        {entry + 0x84, loop, reinterpret_cast<uint32_t>(shop_draw_loop)}, {shop_site(loop, 0x1D62, true), number, reinterpret_cast<uint32_t>(shop_number_offset<23>)}, {shop_site(loop, 0x219D, true), text, reinterpret_cast<uint32_t>(shop_text_offset<24>)}, {shop_site(loop, 0x2E07, true), number, ff7_japanese_edition ? reinterpret_cast<uint32_t>(shop_number_offset<16>) : reinterpret_cast<uint32_t>(shop_number_offset<20>)}, {shop_site(loop, 0x2DCF, true), glyph, reinterpret_cast<uint32_t>(shop_glyph_offset)}, {detail + 0x18E, number, reinterpret_cast<uint32_t>(shop_number_offset<25>)}, {detail + 0x1BE, number, reinterpret_cast<uint32_t>(shop_number_offset<24>)}, {detail + 0x1D8, text, reinterpret_cast<uint32_t>(shop_text_offset<25>)},
+        {entry + 0x84, loop, reinterpret_cast<uint32_t>(shop_draw_loop)}, {shop_site(loop, 0x1D62, true), number, ff7_japanese_edition ? reinterpret_cast<uint32_t>(shop_number_offset<21>) : reinterpret_cast<uint32_t>(shop_number_offset<23>)}, {shop_site(loop, 0x219D, true), text, reinterpret_cast<uint32_t>(shop_text_offset<24>)}, {shop_site(loop, 0x2E07, true), number, ff7_japanese_edition ? reinterpret_cast<uint32_t>(shop_number_offset<16>) : reinterpret_cast<uint32_t>(shop_number_offset<20>)}, {shop_site(loop, 0x2DCF, true), glyph, reinterpret_cast<uint32_t>(shop_glyph_offset)}, {detail + 0x18E, number, reinterpret_cast<uint32_t>(shop_number_offset<25>)}, {detail + 0x1BE, number, reinterpret_cast<uint32_t>(shop_number_offset<24>)}, {detail + 0x1D8, text, reinterpret_cast<uint32_t>(shop_text_offset<25>)},
     };
     for (const auto &hook : hooks)
         compatible &= call_target(hook.call) == hook.target;
@@ -2697,14 +2658,16 @@ void install_battle_item_layout()
         return;
 
     const uint32_t items = call_target(ff7_externals.display_battle_menu_6D797C + 0x292);
+    constexpr byte colon_y_instruction[] = {0x8D, 0x84, 0x11, 0xB6, 0, 0, 0};
     constexpr byte quantity_y_instruction[] = {0x8D, 0x8C, 0x02, 0xB6, 0, 0, 0};
-    if (!items || std::memcmp(reinterpret_cast<const void *>(items + 0x1DD), quantity_y_instruction, sizeof(quantity_y_instruction)) != 0 || !call_target(items + 0x1EA))
+    if (!items || std::memcmp(reinterpret_cast<const void *>(items + 0x1A2), colon_y_instruction, sizeof(colon_y_instruction)) != 0 || std::memcmp(reinterpret_cast<const void *>(items + 0x1DD), quantity_y_instruction, sizeof(quantity_y_instruction)) != 0 || !call_target(items + 0x1AF) || !call_target(items + 0x1EA))
     {
         ffnx_error("FF7 PSX battle items: native quantity baseline does not match executable version %u.\n", version);
         return;
     }
 
-    patch_code_uint(items + 0x1E0, 184);
+    patch_code_uint(items + 0x1A5, 180);
+    patch_code_uint(items + 0x1E0, 181);
 }
 
 void install_battle_gil_layout()
@@ -2720,7 +2683,7 @@ void install_battle_gil_layout()
         return;
     }
 
-    patch_code_uint(gil + 0x49, 205);
+    patch_code_uint(gil + 0x49, 207);
 }
 
 // NAMEMENU.MNU: JP draw 801D092C, US draw 801D099C. Keep native input,
