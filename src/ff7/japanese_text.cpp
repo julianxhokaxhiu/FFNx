@@ -24,7 +24,6 @@
 #include "universal_buttons.h"
 #include "psx_japanese_font.h"
 #include "psx_japanese_text.h"
-#include "psx_menu.h"
 #include <algorithm>
 #include <charconv>
 #include <string.h>
@@ -3405,37 +3404,16 @@ static const uint8_t jp_name_menu_table[7][8] = {
 static const int32_t jp_name_menu_y[7] = {210, 238, 266, 322, 350, 406, 434};
 static int jp_name_current_mode = 0;
 
-static int jp_name_draw_menu(int16_t x, int16_t y, byte *buffer, byte n_shapes, float z_value)
+int jp_name_draw_menu(int16_t x, int16_t y, byte *buffer, byte n_shapes, float z_value)
 {
     if (buffer == jp_name_menu_table[jp_name_current_mode])
         n_shapes = 6;
     if (use_psx_japanese_font())
-    {
-        const bool psx_layout = ff7_psx_naming_layout_enabled();
-        for (int row = 0; row < 7; ++row)
-            if (buffer == jp_name_menu_table[row])
-            {
-                y = int16_t(jp_name_menu_y[row] / 2 - (psx_layout ? 9 : 0));
-                if (psx_layout)
-                    x = 304;
-            }
-        if (psx_layout)
-            return psx_japanese_draw_small_text(x, y, buffer, n_shapes, z_value);
-        return psx_japanese_draw_text(x, y, buffer, n_shapes, z_value);
-    }
+        return psx_japanese_draw_small_text(x, y, buffer, n_shapes, z_value);
     return common_submit_draw_text_from_buffer_jp(x, y, buffer, n_shapes, z_value);
 }
 
-static ff7_graphics_object *(*jp_name_native_cursor)(int, int, float);
 static std::array<uint32_t, 7> jp_name_native_actions;
-
-static ff7_graphics_object *jp_name_draw_native_cursor(int x, int y, float z)
-{
-    const uint32_t row = *(uint32_t *)(ff7_externals.name_menu_pane_cursor_rows_DD453C + 0x38);
-    if (row < 7)
-        y = jp_name_menu_y[row] / 2 + 1;
-    return jp_name_native_cursor(x, y, z);
-}
 
 static void jp_name_install_native()
 {
@@ -3450,7 +3428,6 @@ static void jp_name_install_native()
     patch_code_byte(menu + 0x94F, 6);
     patch_code_byte(menu + 0xB23, 7);
     patch_code_dword(menu + 0xB33, (DWORD)(uintptr_t)&jp_name_menu_table[0][0]);
-    replace_call_function(menu + 0xB4A, jp_name_draw_menu);
 
     patch_code_dword(menu + 0xAE7, (DWORD)(uintptr_t)jp_name_current_grid);
     patch_code_dword(ff7_externals.menu_sub_718B9A + 0x5C, (DWORD)(uintptr_t)jp_name_current_grid);
@@ -3459,8 +3436,6 @@ static void jp_name_install_native()
     patch_code_byte(menu + 0xAD1, 9);
     patch_code_byte(menu + 0xAF3, 14);
     patch_code_byte(menu + 0x7E2, 14);
-    jp_name_native_cursor = (ff7_graphics_object * (*)(int, int, float)) get_relative_call(menu, 0x7FD);
-    replace_call_function(menu + 0x8D8, jp_name_draw_native_cursor);
 
     // Keep the preview and its underlines on the same 13-pixel character stride.
     for (uint32_t offset : {0xBA3, 0xBAD, 0xBC8, 0xBD2, 0xC28, 0xC32, 0xC4D, 0xC57, 0xCAC})

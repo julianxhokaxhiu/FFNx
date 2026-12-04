@@ -490,7 +490,11 @@ void ff7_init_hooks(struct game_obj *_game_object)
     if (enable_steam_achievements)
         replace_call_function(ff7_externals.menu_sub_6CDA83 + 0x20, ff7_menu_battle_end_sub_6C9543);
     if (ff7_psx_mode)
+    {
+        if (use_psx_japanese_font())
+            name_input_jp_install();
         ff7_init_psx_menu();
+    }
 
     // ###########################
     // japanese text
@@ -515,11 +519,6 @@ void ff7_init_hooks(struct game_obj *_game_object)
         const uint32_t small_text = get_relative_call(ff7_externals.menu_sub_7212FB, 0xA42);
         patch_code_byte(small_text + 0x8E, 8);
         replace_function((uint32_t)ff7_externals.menu_sub_6FAC38, psx_japanese_draw_small_character);
-
-        // Move the entire Equipment stat block without moving the window.
-        if (!ff7_psx_equipment_layout_enabled())
-            patch_code_byte(ff7_externals.menu_sub_705D16 + 0xF38, 13 + 3);
-        name_input_jp_install();
     }
     else if (ff7_japanese_edition || ff7_multibyte_font)
     {

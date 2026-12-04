@@ -42,7 +42,6 @@ constexpr MenuViewport legacy_viewport{(display_width - legacy_width) / 2, 0, le
 bool menu_active = false;
 bool results_active = false;
 bool title_load_active = false;
-bool equipment_layout_enabled = false;
 bool config_layout_enabled = false;
 bool materia_layout_enabled = false;
 bool party_layout_enabled = false;
@@ -214,6 +213,8 @@ int draw_status_limit_level(int x, int y, uint32_t level, char slots, char color
 
 int draw_equipment_heading(int x, int y, byte *text, byte color, float depth)
 {
+    if (use_psx_japanese_font())
+        return psx_japanese_draw_equipment_label(x + 25, y + 1, text, color, depth);
     return draw_menu_text(x + 25, y, text, color, depth);
 }
 
@@ -504,6 +505,7 @@ void install_equipment_layout(uint32_t portrait, uint32_t identity)
     const uint32_t page = ff7_externals.menu_subs_call_table[4];
     const uint32_t stats = call_target(page + 0xF3C);
     const uint32_t slots = call_target(page + 0xC3C);
+    const uint32_t text = call_target(page + 0xF23);
     const bool japanese_font = use_psx_japanese_font();
     constexpr short pc_rects[][4] = {{0, 0, 320, 60}, {0, 60, 320, 26}, {0, 82, 200, 56}, {0, 128, 200, 112}, {197, 81, 123, 159}};
     constexpr short psx_rects[][4] = {{0, 5, 364, 56}, {0, 61, 364, 24}, {0, 81, 230, 52}, {0, 125, 230, 96}, {226, 81, 138, 140}};
@@ -520,12 +522,15 @@ void install_equipment_layout(uint32_t portrait, uint32_t identity)
     constexpr LayoutOperand slot_bytes[] = {{0x5A, 14, 16}, {0x87, 14, 16}, {0xFB, 14, 16}, {0x102, 249, 248}};
     constexpr LayoutOperand slot_words[] = {{0x124, 113, 128}, {0x12A, 12, 11}};
     constexpr uint32_t comparison_calls[] = {0x3B5, 0x403, 0x451, 0x49F, 0x4ED, 0x53B, 0x589};
-    bool compatible = stats && slots && page == ff7_externals.menu_sub_705D16 && *reinterpret_cast<const uint16_t *>(page - 0xC) == 0x05C7 && call_target(page + 0xF54) == identity && call_target(page + 0xF6B) == portrait && call_target(page + 0xC99) == slots && call_target(page + 0xE0A) == slots && call_target(page + 0xE59) == slots && layout_matches<byte>(page, page_bytes) && layout_matches<uint32_t>(page, page_dwords) && layout_matches<uint16_t>(page, page_words) && layout_matches<byte>(stats, stat_bytes) && layout_matches<byte>(slots, slot_bytes) && layout_matches<uint16_t>(slots, slot_words);
+    bool compatible = stats && slots && text && page == ff7_externals.menu_sub_705D16 && *reinterpret_cast<const uint16_t *>(page - 0xC) == 0x05C7 && *reinterpret_cast<const uint16_t *>(page + 0xF21) == 0x7D6A && call_target(page + 0xF54) == identity && call_target(page + 0xF6B) == portrait && call_target(page + 0xC99) == slots && call_target(page + 0xE0A) == slots && call_target(page + 0xE59) == slots && layout_matches<byte>(page, page_bytes) && layout_matches<uint32_t>(page, page_dwords) && layout_matches<uint16_t>(page, page_words) && layout_matches<byte>(stats, stat_bytes) && layout_matches<byte>(slots, slot_bytes) && layout_matches<uint16_t>(slots, slot_words);
+    if (compatible)
+        for (const uint32_t offset : {0xFACu, 0xFE3u, 0x1033u})
+            compatible &= call_target(page + offset) == text;
     if (compatible)
         for (const uint32_t offset : comparison_calls)
             compatible &= call_target(stats + offset) == reinterpret_cast<uint32_t>(draw_number);
     if (compatible && japanese_font)
-        compatible = call_target(stats + 0x97) == reinterpret_cast<uint32_t>(ff7_externals.menu_sub_6FAC38);
+        compatible = text == ff7_externals.psx_japanese_menu_text && call_target(stats + 0x97) == reinterpret_cast<uint32_t>(ff7_externals.menu_sub_6FAC38);
     if (!compatible)
     {
         ffnx_error("FF7 PSX Equipment menu: native layout sites do not match executable version %u.\n", version);
@@ -549,11 +554,9 @@ void install_equipment_layout(uint32_t portrait, uint32_t identity)
         replace_call_function(stats + offset, draw_equipment_comparison);
     if (japanese_font)
         replace_call_function(stats + 0x97, draw_aligned_small_character);
-    draw_menu_text = reinterpret_cast<decltype(draw_menu_text)>(call_target(page + 0xF23));
-    if (!japanese_font)
-        replace_call_function(page + 0xF23, draw_equipment_heading);
+    draw_menu_text = reinterpret_cast<decltype(draw_menu_text)>(text);
+    replace_call_function(page + 0xF23, draw_equipment_heading);
     memcpy_code(rects, psx_rects, sizeof(psx_rects));
-    equipment_layout_enabled = true;
     widen_system_page<4>(page);
 }
 
@@ -2722,7 +2725,7 @@ void install_battle_gil_layout()
 
 // NAMEMENU.MNU: JP draw 801D092C, US draw 801D099C. Keep native input,
 // name-length limits, character/Chocobo assets, confirmation and fade state.
-bool naming_layout_enabled = false;
+constexpr int japanese_naming_command_rows[] = {0, 1, 2, 4, 5, 7, 8};
 int (*naming_native_page)(int);
 int (*naming_character)(int, int, int, uint16_t, float);
 int (*naming_text)(int, int, byte *, byte, float);
@@ -2773,14 +2776,6 @@ int naming_grid_cursor(int x, int y, float depth)
 {
     if (menu_active)
     {
-        // jp_name_install_native captures this call target for its command
-        // cursor too. Preserve that chaining without confusing the two panes.
-        if (use_psx_japanese_font() && x >= 230)
-        {
-            constexpr int naming_command_rows[] = {0, 1, 2, 4, 5, 7, 8};
-            const int row = naming_grid_row[0x38 / sizeof(int)];
-            return naming_cursor(276, row >= 0 && row < 7 ? 100 + 14 * naming_command_rows[row] : y, depth);
-        }
         x = 20 + 20 * *naming_grid_column;
         y = 100 + (ff7_japanese_edition ? 14 : 16) * *naming_grid_row;
     }
@@ -2789,7 +2784,19 @@ int naming_grid_cursor(int x, int y, float depth)
 
 int naming_command_cursor(int x, int y, float depth)
 {
-    return naming_cursor(menu_active ? 276 : x, menu_active ? 156 + 16 * ((y - 166) / 17) : y, depth);
+    if (menu_active)
+    {
+        x = 276;
+        if (use_psx_japanese_font())
+        {
+            const int row = naming_grid_row[0x38 / sizeof(int)];
+            if (row >= 0 && static_cast<size_t>(row) < std::size(japanese_naming_command_rows))
+                y = 100 + 14 * japanese_naming_command_rows[row];
+        }
+        else
+            y = 156 + 16 * ((y - 166) / 17);
+    }
+    return naming_cursor(x, y, depth);
 }
 
 int naming_command_text(int x, int y, byte *text, byte color, float depth)
@@ -2797,9 +2804,10 @@ int naming_command_text(int x, int y, byte *text, byte color, float depth)
     if (menu_active)
     {
         x = 304;
-        y = 154 + 16 * ((text - naming_labels) / naming_label_stride);
+        const int row = (text - naming_labels) / naming_label_stride;
+        y = use_psx_japanese_font() ? 96 + 14 * japanese_naming_command_rows[row] : 154 + 16 * row;
     }
-    return naming_text(x, y, text, color, depth);
+    return use_psx_japanese_font() ? jp_name_draw_menu(x, y, text, color, depth) : naming_text(x, y, text, color, depth);
 }
 
 int naming_prompt(int x, int y, byte *text, byte color, float depth)
@@ -2880,7 +2888,7 @@ void install_naming_layout()
     {
         const uint32_t append = call_target(page + 0x962);
         const uint32_t erase = call_target(page + 0x96F);
-        compatible &= append && erase && layout_matches<byte>(page, naming_capacity_bytes);
+        compatible &= append && erase && layout_matches<byte>(page, naming_capacity_bytes) && *reinterpret_cast<const byte *>(page + 0xB23) == std::size(japanese_naming_command_rows);
         if (append && erase)
             compatible &= *reinterpret_cast<const uint16_t *>(append + 0x13) == 0xF883 && *reinterpret_cast<const byte *>(append + 0x15) == 5 && *reinterpret_cast<const uint16_t *>(append + 0x6B) == 0xFA83 && *reinterpret_cast<const byte *>(append + 0x6D) == 5 && *reinterpret_cast<const uint16_t *>(erase + 0x23) == 0xF983 && *reinterpret_cast<const byte *>(erase + 0x25) == 5 && *reinterpret_cast<const uint16_t *>(erase + 0x91) == 0xF883 && *reinterpret_cast<const byte *>(erase + 0x93) == 5;
     }
@@ -2901,7 +2909,7 @@ void install_naming_layout()
     compatible &= localized ? (*reinterpret_cast<const uint16_t *>(labels_load) == 0xC181 && *reinterpret_cast<const byte *>(labels_load - 1) == label_stride) : (*reinterpret_cast<const uint16_t *>(labels_load) == 0x048D && *reinterpret_cast<const byte *>(labels_load + 2) == 0xD5);
     compatible &= *reinterpret_cast<const byte *>(page + (localized ? 0xB01 : 0xB00)) == grid_x;
     if (compatible)
-        for (size_t index = 0; index < 4; ++index)
+        for (size_t index = 0; index < (use_psx_japanese_font() ? std::size(japanese_naming_command_rows) : 4); ++index)
             compatible &= std::memchr(reinterpret_cast<const void *>(labels + index * label_stride), 0xFF, label_stride) != nullptr;
     if (!compatible)
     {
@@ -2927,20 +2935,14 @@ void install_naming_layout()
     replace_call_function(naming_call(0xB02), naming_grid_character);
     replace_call_function(naming_call(0xCB1), naming_preview_character);
     replace_call_function(naming_call(0x7FD), naming_grid_cursor);
-    // The JP naming installer owns its seven command labels and cursor, and
-    // installs them later. Its rows must use PSX y=98,112,126,154,168,196,210.
-    if (!use_psx_japanese_font())
-    {
-        replace_call_function(naming_call(0x8D8), naming_command_cursor);
-        replace_call_function(naming_call(0xB4A), naming_command_text);
-    }
+    replace_call_function(naming_call(0x8D8), naming_command_cursor);
+    replace_call_function(naming_call(0xB4A), naming_command_text);
     replace_call_function(naming_call(0xCD5), naming_prompt);
     replace_call_function(naming_call(0xCF1), naming_draw_portrait);
     for (const uint32_t offset : {0xBB2u, 0xBD7u, 0xC37u, 0xC5Cu})
         replace_call_function(naming_call(offset), naming_preview_line);
     for (const uint32_t offset : {0xD08u, 0xD30u, 0xD5Bu, 0xD86u})
         replace_call_function(naming_call(offset), naming_window_rect);
-    naming_layout_enabled = true;
 }
 
 struct CondorTexture
@@ -3050,16 +3052,6 @@ void install_battle_window_layout()
         }
 }
 } // namespace
-
-bool ff7_psx_equipment_layout_enabled()
-{
-    return equipment_layout_enabled;
-}
-
-bool ff7_psx_naming_layout_enabled()
-{
-    return naming_layout_enabled;
-}
 
 bool ff7_psx_menu_handles_small_text(uint32_t call)
 {

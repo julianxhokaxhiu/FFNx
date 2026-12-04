@@ -341,11 +341,6 @@ int psx_japanese_draw_equipment_label(int x, int y, byte *text, byte color, floa
     return psx_japanese_draw_small_text(x, y, text, color, z);
 }
 
-static int draw_equipment_label(int x, int y, byte *text, byte color, float z)
-{
-    return psx_japanese_draw_equipment_label(ff7_psx_equipment_layout_enabled() ? 150 : x, y + 1, text, color, z);
-}
-
 static int text_width(byte *text, int limit, bool small = false)
 {
     const auto *window = get_psx_japanese_window();
@@ -406,7 +401,6 @@ static void install_psx_japanese_small_menus()
     const uint32_t small_text = get_relative_call(ff7_externals.menu_sub_7212FB, 0xA42);
     const uint32_t binding_renderer = (uint32_t)universal_buttons_draw_config_binding;
     const uint32_t binding_call = ff7_externals.menu_sub_6CDE72 + 0x4A1;
-    const uint32_t equipment = ff7_externals.menu_sub_705D16;
     const struct
     {
         uint32_t base;
@@ -425,7 +419,6 @@ static void install_psx_japanese_small_menus()
         {ff7_externals.menu_sub_704D34, {0x442, 0x5C6}},
         {ff7_externals.draw_status_limit_level_stats, {0x4B5, 0x4CD}, {0x4F7}},
         {ff7_externals.menu_sub_7059FB, {0x223}},
-        {ff7_externals.menu_sub_705D16, {0xF23}},
         {ff7_externals.menu_sub_707891, {0x61D}},
         {ff7_externals.menu_sub_7086BE, {0x251}},
         {ff7_externals.menu_sub_709FD8, {0xB09}},
@@ -463,25 +456,6 @@ static void install_psx_japanese_small_menus()
                 valid = false;
                 break;
             }
-        if (group.base == equipment)
-        {
-            if (*(byte *)(equipment + 0xF21) != 0x6A || *(byte *)(equipment + 0xF22) != 125)
-            {
-                ffnx_warning("Could not adapt the modified Japanese PSX equipment heading column\n");
-                valid = false;
-            }
-            for (uint32_t offset : {0xFACu, 0xFE3u, 0x1033u})
-            {
-                const uint32_t call = equipment + offset;
-                const uint32_t expected_x = ff7_psx_equipment_layout_enabled() ? (offset == 0x1033 ? 198 : 182) : 152;
-                if (*(byte *)call != 0xE8 || get_relative_call(call, 0) != ff7_externals.psx_japanese_menu_text || *(byte *)(call - 5) != 0x68 || *(uint32_t *)(call - 4) != expected_x)
-                {
-                    ffnx_warning("Could not adapt the modified Japanese PSX equipment name column at %08X\n", call);
-                    valid = false;
-                    break;
-                }
-            }
-        }
         if (!valid)
             continue;
         for (uint32_t offset : group.text_offsets)
@@ -494,20 +468,11 @@ static void install_psx_japanese_small_menus()
             }
             if (call == binding_call && get_relative_call(call, 0) == binding_renderer)
                 continue;
-            if (call == equipment + 0xF23)
-                replace_call_function(call, draw_equipment_label);
-            else
-                replace_call_function(call, psx_japanese_draw_small_text);
+            replace_call_function(call, psx_japanese_draw_small_text);
             ++call_count;
         }
         for (uint32_t offset : group.width_offsets)
             replace_call_function(group.base + offset, psx_japanese_small_text_width);
-        if (group.base == equipment && !ff7_psx_equipment_layout_enabled())
-        {
-            patch_code_dword(equipment + 0xFAC - 4, 125 + 4 * 8);
-            patch_code_dword(equipment + 0xFE3 - 4, 125 + 4 * 8);
-            patch_code_dword(equipment + 0x1033 - 4, 125 + 6 * 8);
-        }
     }
     installed = true;
     ffnx_info("Japanese PSX small menu text ready: %u native call sites\n", call_count);
