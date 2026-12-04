@@ -23,6 +23,7 @@
 
 #include "cfg.h"
 #include "ff7.h"
+#include "log.h"
 #include "patch.h"
 #include "ff7/defs.h"
 #include "ff7/universal_buttons.h"
@@ -555,6 +556,22 @@ void ff7_init_hooks(struct game_obj *_game_object)
         uint32_t submit_vanilla_prompt_address = ff7_externals.field_submit_draw_text_640x480_6E706D + 0x36E;
         memcpy_code(submit_vanilla_prompt_address, submit_vanilla_prompt_patch, sizeof(submit_vanilla_prompt_patch));
         replace_call(submit_vanilla_prompt_address + 0x6, universal_buttons_submit_vanilla_prompt);
+        if (ff7_psx_mode)
+        {
+            const uint32_t low_text = get_relative_call(ff7_externals.field_submit_and_draw_text_box_and_text_6EBF2C, 0x8DA);
+            const uint32_t submit = low_text + 0x372;
+            constexpr byte arguments[] = {0x52, 0x6A, 0x01, 0xE8};
+            constexpr byte cleanup[] = {0x83, 0xC4, 0x08};
+            if (!low_text || *(uint16_t *)submit != 0x158B || get_absolute_value(submit, 2) != reinterpret_cast<uint32_t>(ff7_externals.menu_win_blend_4_graphics_object_DC104C) || memcmp(reinterpret_cast<const void *>(submit + 6), arguments, sizeof(arguments)) != 0 || get_relative_call(submit, 9) != reinterpret_cast<uint32_t>(common_externals.draw_graphics_object) || memcmp(reinterpret_cast<const void *>(submit + 14), cleanup, sizeof(cleanup)) != 0)
+                ffnx_error("FF7 PSX field buttons: native submission site does not match executable version %u.\n", version);
+            else
+            {
+                byte patch[] = {0xFF, 0x35, 0, 0, 0, 0, 0x6A, 0x01, 0x55, 0xE8, 0, 0, 0, 0, 0x83, 0xC4, 0x0C};
+                memcpy(patch + 2, reinterpret_cast<const void *>(submit + 2), 4);
+                memcpy_code(submit, patch, sizeof(patch));
+                replace_call(submit + 9, universal_buttons_submit_vanilla_prompt);
+            }
+        }
         replace_call_function(ff7_externals.field_submit_and_draw_text_box_and_text_6EBF2C + 0xBD, universal_buttons_flush_vanilla_field);
         replace_call_function(ff7_externals.field_submit_and_draw_text_box_and_text_6EBF2C + 0x633, universal_buttons_flush_vanilla_field);
         replace_call_function(ff7_externals.field_draw_everything + 0x3A2, universal_buttons_flush_vanilla_field);

@@ -53,6 +53,7 @@ float portrait_width = pc_portrait_width;
 MenuViewport prior_menu_viewport;
 MenuViewport prior_game_viewport;
 const short *results_dispatch_mode;
+byte *results_level_up_text;
 void (*draw_results)();
 int (*draw_status)(int);
 uint32_t native_pages[11]{};
@@ -66,7 +67,9 @@ int (*measure_menu_text)(byte *);
 int (*draw_config_color_fill)(const short *, uint32_t, float);
 int (*set_menu_clip)(int, int, int, int);
 byte *config_atb_text;
+uint32_t config_atb_label_stride;
 short *(*set_window_rect)(short *, short, short, short, short);
+void prepare_save_selector();
 
 void set_game_viewport(const MenuViewport &viewport, ff7_game_obj *game)
 {
@@ -191,6 +194,8 @@ int draw_status_page(int frame)
 
 template <size_t Index> int draw_system_page(int frame)
 {
+    if constexpr (Index == 10)
+        prepare_save_selector();
     return draw_wide_page(reinterpret_cast<int (*)(int)>(native_pages[Index]), frame);
 }
 
@@ -298,7 +303,7 @@ int draw_config_atb_option(int x, int y, byte *text, byte color, float depth)
 
 int draw_config_atb_wait(int x, int y, byte *text, byte color, float depth)
 {
-    return draw_small_menu_text(use_psx_japanese_font() ? 295 : 185 + config_text_width(config_atb_text) + config_text_width(config_atb_text + 48), y, text, color, depth);
+    return draw_small_menu_text(use_psx_japanese_font() ? 295 : 185 + config_text_width(config_atb_text) + config_text_width(config_atb_text + config_atb_label_stride), y, text, color, depth);
 }
 
 int draw_config_fast_label(int x, int y, byte *text, byte color, float depth)
@@ -385,6 +390,12 @@ int draw_menu_number(int x, int y, uint32_t value, char slots, char color, int d
 int draw_results_level(int x, int y, uint32_t value, char slots, char color, int depth)
 {
     return draw_menu_number(145, y, value, slots, color, depth);
+}
+
+short *results_level_up_window(short *rect, short x, short y, short, short height)
+{
+    const short width = static_cast<short>(measure_menu_text(results_level_up_text) + 2 * 7);
+    return set_window_rect(rect, x, y, width, height);
 }
 
 short *sidebar_window(short *rect, short x, short y, short width, short height)
@@ -1181,6 +1192,7 @@ void install_config_layout()
     const uint32_t colors = call_target(low_page + 0x4B4);
     const uint32_t mapping = call_target(low_page + 0x4CC);
     const uint32_t mapping_shift = version == VERSION_FF7_102_FR ? 0x32 : version == VERSION_FF7_102_DE ? 0x2F : 0;
+    const uint32_t label_stride = body ? *reinterpret_cast<const byte *>(body + 0x211) : 0;
     const bool japanese = use_psx_japanese_font();
     const auto body_site = [](uint32_t offset) { return version == VERSION_FF7_102_SP && offset >= 0x2F4 ? offset - 3 : offset; };
     const uint32_t equipment = ff7_externals.menu_sub_705D16;
@@ -1265,7 +1277,7 @@ void install_config_layout()
     const uint32_t cursor = call_target(low_page + 0x473);
     const uint32_t width = call_target(equipment + 0xD03);
     const uint32_t color_fill = call_target(colors + 0x8CA);
-    if (!text || !cursor || !width || !color_fill || call_target(colors + 0x8A6) != reinterpret_cast<uint32_t>(set_window_rect) || call_target(colors + 0x8F9) != reinterpret_cast<uint32_t>(set_window_rect) || call_target(body + 0x22E) != text || call_target(body + 0x269) != text || call_target(body + body_site(0x41A)) != text || call_target(body + body_site(0x2F4)) != text || call_target(colors + 0x500) != cursor || call_target(colors + 0x54A) != cursor || call_target(colors + 0x836) != cursor || call_target(low_page + 0x4A8) != cursor || call_target(low_page + 0x501) != cursor || call_target(low_page + 0x71D) != cursor || call_target(mapping + 0x2FF + mapping_shift) != text)
+    if (!text || !cursor || !width || !color_fill || !label_stride || label_stride > 127 || *reinterpret_cast<const uint16_t *>(body + 0x20F) != 0xD26B || call_target(colors + 0x8A6) != reinterpret_cast<uint32_t>(set_window_rect) || call_target(colors + 0x8F9) != reinterpret_cast<uint32_t>(set_window_rect) || call_target(body + 0x22E) != text || call_target(body + 0x269) != text || call_target(body + body_site(0x41A)) != text || call_target(body + body_site(0x2F4)) != text || call_target(colors + 0x500) != cursor || call_target(colors + 0x54A) != cursor || call_target(colors + 0x836) != cursor || call_target(low_page + 0x4A8) != cursor || call_target(low_page + 0x501) != cursor || call_target(low_page + 0x71D) != cursor || call_target(mapping + 0x2FF + mapping_shift) != text)
     {
         ffnx_error("FF7 PSX Config menu: native draw helpers do not match executable version %u.\n", version);
         return;
@@ -1287,7 +1299,8 @@ void install_config_layout()
     draw_menu_cursor = reinterpret_cast<decltype(draw_menu_cursor)>(cursor);
     measure_menu_text = reinterpret_cast<decltype(measure_menu_text)>(width);
     draw_config_color_fill = reinterpret_cast<decltype(draw_config_color_fill)>(color_fill);
-    config_atb_text = reinterpret_cast<byte *>(get_absolute_value(body, 0x214) + 22 * 48);
+    config_atb_label_stride = label_stride;
+    config_atb_text = reinterpret_cast<byte *>(get_absolute_value(body, 0x214) + 22 * label_stride);
     patch_layout_bytes(low_page, page_bytes);
     patch_layout_dwords(low_page, page_dwords);
     for (const auto &operand : page_words)
@@ -1334,12 +1347,11 @@ void install_config_layout()
 
 void install_party_layout(uint32_t identity)
 {
-    const bool japanese = use_psx_japanese_font();
     const uint32_t page = ff7_externals.menu_subs_call_table[9];
     const uint32_t low_page = page - ((version == VERSION_FF7_102_FR || version == VERSION_FF7_102_DE || version == VERSION_FF7_102_SP) ? 10 : 0);
     const uint32_t equipment = call_target(low_page + 0xD05);
     const uint32_t gauges = call_target(low_page + 0xD11);
-    const uint32_t preview = japanese ? call_target(low_page + 0xBF4) : 0;
+    const uint32_t preview = call_target(low_page + 0xBF4);
     const uint32_t table_load = page - 0x168;
     constexpr short pc_rects[][4] = {{0, 0, 320, 26}, {0, 26, 153, 214}, {153, 26, 167, 60}, {153, 82, 167, 158}};
     constexpr short psx_rects[][4] = {{0, 5, 364, 24}, {0, 29, 174, 195}, {174, 29, 190, 56}, {174, 81, 190, 143}};
@@ -1365,7 +1377,7 @@ void install_party_layout(uint32_t identity)
     };
     constexpr LayoutOperand preview_words[] = {{0x1E, 53, 60}, {0x97, 53, 60}};
     constexpr uint32_t preview_number_calls[] = {0x27D, 0x2E3, 0x320, 0x386, 0x3C2};
-    if (page != ff7_externals.phs_menu_sub || !equipment || !gauges || call_target(ff7_externals.menu_sub_701EE4 + 0xE3) != page || *reinterpret_cast<const uint16_t *>(table_load) != 0x05C7 || call_target(low_page + 0xE2A) != identity || !layout_matches<byte>(low_page, page_bytes) || !layout_matches<uint32_t>(low_page, page_dwords) || !layout_matches<byte>(equipment, equipment_bytes) || !layout_matches<byte>(gauges, gauge_bytes) || !layout_matches<uint32_t>(gauges, gauge_dwords) || (shifted_labels && (*reinterpret_cast<const byte *>(gauges + 0x177) != 25 || *reinterpret_cast<const byte *>(gauges + 0x1C2) != 25)))
+    if (page != ff7_externals.phs_menu_sub || !equipment || !gauges || !preview || call_target(ff7_externals.menu_sub_701EE4 + 0xE3) != page || *reinterpret_cast<const uint16_t *>(table_load) != 0x05C7 || call_target(low_page + 0xE2A) != identity || !layout_matches<byte>(low_page, page_bytes) || !layout_matches<uint32_t>(low_page, page_dwords) || !layout_matches<byte>(equipment, equipment_bytes) || !layout_matches<byte>(gauges, gauge_bytes) || !layout_matches<uint32_t>(gauges, gauge_dwords) || (shifted_labels && (*reinterpret_cast<const byte *>(gauges + 0x177) != 25 || *reinterpret_cast<const byte *>(gauges + 0x1C2) != 25)))
     {
         ffnx_error("FF7 PSX PHS menu: native layout sites do not match executable version %u.\n", version);
         return;
@@ -1376,7 +1388,7 @@ void install_party_layout(uint32_t identity)
             ffnx_error("FF7 PSX PHS menu: native preview text does not match executable version %u.\n", version);
             return;
         }
-    if (japanese)
+    if (preview)
     {
         bool compatible = preview && call_target(low_page + 0xC86) == preview && layout_matches<byte>(preview, preview_bytes) && layout_matches<uint16_t>(preview, preview_words);
         for (uint32_t offset : preview_number_calls)
@@ -1401,7 +1413,7 @@ void install_party_layout(uint32_t identity)
     patch_layout_bytes(equipment, equipment_bytes);
     patch_layout_bytes(gauges, gauge_bytes);
     patch_layout_dwords(gauges, gauge_dwords);
-    if (japanese)
+    if (preview)
     {
         patch_layout_bytes(preview, preview_bytes);
         for (const auto &operand : preview_words)
@@ -1531,6 +1543,21 @@ void install_battle_results_layout(uint32_t portrait)
         return;
     }
 
+    if (!japanese)
+    {
+        const uint32_t level_up = call_target(experience + 0x3B2);
+        const bool localized = version == VERSION_FF7_102_FR || version == VERSION_FF7_102_DE || version == VERSION_FF7_102_SP;
+        const uint32_t text_offset = localized ? 0x10 : 0;
+        const uint32_t window_call = level_up + (localized ? 0x4A : 0x35);
+        if (!level_up || !measure_menu_text || *reinterpret_cast<const byte *>(level_up + text_offset + 0xA) != 0x68 || *reinterpret_cast<const uint16_t *>(level_up + text_offset + 0x19) != 0xC183 || *reinterpret_cast<const byte *>(level_up + text_offset + 0x1B) != 7 || call_target(level_up + text_offset + 0x1D) != reinterpret_cast<uint32_t>(draw_menu_text) || call_target(window_call) != reinterpret_cast<uint32_t>(set_window_rect))
+        {
+            ffnx_error("FF7 PSX battle results: native LEVEL UP window does not match executable version %u.\n", version);
+            return;
+        }
+        results_level_up_text = reinterpret_cast<byte *>(get_absolute_value(level_up + text_offset, 0xB));
+        replace_call_function(window_call, results_level_up_window);
+    }
+
     for (const auto &operand : experience_bytes)
         patch_code_byte(experience + operand.offset, static_cast<byte>(operand.psx));
     for (const auto &operand : experience_dwords)
@@ -1556,9 +1583,6 @@ void install_battle_results_layout(uint32_t portrait)
 
 void install_status_command_layout(uint32_t status, uint32_t text)
 {
-    if (!use_psx_japanese_font())
-        return;
-
     const uint32_t commands = call_target(status + 0x103);
     const uint32_t width_load = status - 0x313;
     const uint32_t rect_load = status - 0x309;
@@ -1594,7 +1618,52 @@ void install_status_command_layout(uint32_t status, uint32_t text)
 void install_status_affinity_layout(uint32_t status, uint32_t text)
 {
     if (!use_psx_japanese_font())
+    {
+        if (ff7_japanese_edition || ff7_multibyte_font)
+            return;
+
+        const uint32_t affinity = call_target(status + 0x13B);
+        const bool french = version == VERSION_FF7_102_FR;
+        const bool german = version == VERSION_FF7_102_DE;
+        const bool spanish = version == VERSION_FF7_102_SP;
+        const uint32_t element_inset = french ? 68 : german ? 74 : spanish ? 63 : 45;
+        const uint32_t effect_inset = german ? 68 : french ? 42 : spanish ? 41 : 35;
+        const uint32_t pc_element_inset = french ? 58 : german ? 64 : spanish ? 56 : 38;
+        const uint32_t pc_effect_inset = german ? 49 : 29;
+        const LayoutOperand affinity_bytes[] = {
+            {0x34, 17, 16},
+            {0x3B, 14, 16},
+            {0x72, 37, 34},
+            {0x91, 74, 68},
+            {0xB0, 111, 102},
+            {0xDF, pc_element_inset, element_inset},
+            {0x1CB, pc_element_inset, element_inset},
+            {0x1F1, 36, 34},
+            {0x1FC, 15, 14},
+            {0x22C, 9, 10},
+            {0x244, 14, 16},
+            {0x262, 15, 14},
+            {0x269, 12, 14},
+            {0x288, 9, 10},
+            {0x2A3, 77, 72},
+            {0x2AA, 9, 10},
+            {0x2D5, pc_effect_inset, effect_inset},
+            // Longer translations need the empty label column on continuation rows.
+            {0x388, pc_effect_inset, german || spanish ? 16u : effect_inset},
+            {0x3AE, 77, 72},
+            {0x3B9, 15, 14},
+            {french || spanish ? 0x3ECu : 0x3E9u, 5, 6},
+        };
+        const LayoutOperand affinity_dwords[] = {{0x1B7, 292, 351}, {0x374, german ? 304u : 292u, 351}};
+        if (!affinity || !layout_matches<byte>(affinity, affinity_bytes) || !layout_matches<uint32_t>(affinity, affinity_dwords))
+        {
+            ffnx_error("FF7 PSX Status affinities: native Western layout does not match executable version %u.\n", version);
+            return;
+        }
+        patch_layout_bytes(affinity, affinity_bytes);
+        patch_layout_dwords(affinity, affinity_dwords);
         return;
+    }
 
     const uint32_t affinity = call_target(status + 0x13B);
     if (!affinity)
@@ -1667,7 +1736,7 @@ void install_status_layout(uint32_t main_page, uint32_t portrait)
     constexpr uint32_t attribute_value_columns[] = {
         0x85, 0xB9, 0xEC, 0x120, 0x154, 0x187, 0x2EA, 0x30D, 0x330, 0x353, 0x376, 0x399, 0x3BC,
     };
-    const LayoutOperand attribute_bytes[] = {{0x196, 88, japanese ? 77u : 88u}};
+    const LayoutOperand attribute_bytes[] = {{0x196, 88, 77}};
     const LayoutOperand gauge_bytes[] = {
         {0xCC, 45, 51}, {0xF1, 45, 50}, {0x116, 7, 11}, {0x140, 21, 27}, {0x165, 21, 26}, {0x18A, 9, 13}, {0x1AF, 34, 38}, {0x1D7, 8, 13}, {0x1FF, 33, 38}, {0x224, 31, japanese ? 38u : 36u}, {0x23C, 45, japanese ? 50u : 48u},
     };
@@ -1692,10 +1761,10 @@ void install_status_layout(uint32_t main_page, uint32_t portrait)
         text_compatible &= call_target(gauges + offset) == text;
     for (const uint32_t offset : {0x1DDu, 0x205u})
         text_compatible &= call_target(gauges + offset) == reinterpret_cast<uint32_t>(draw_number);
+    for (const uint32_t offset : {0x54u, 0x1D8u})
+        text_compatible &= call_target(attributes + offset) == text;
     if (japanese_font)
     {
-        for (const uint32_t offset : {0x54u, 0x1D8u})
-            text_compatible &= call_target(attributes + offset) == text;
         for (const uint32_t offset : {0x10Du, 0x12Fu, 0x151u})
             text_compatible &= call_target(equipment + offset) == text;
     }
@@ -1738,10 +1807,10 @@ void install_status_layout(uint32_t main_page, uint32_t portrait)
     replace_call_function(gauges + 0x23F, draw_status_gauge_label);
     for (const uint32_t offset : {0x1DDu, 0x205u})
         replace_call_function(gauges + offset, draw_menu_number);
+    for (const uint32_t offset : {0x54u, 0x1D8u})
+        replace_call_function(attributes + offset, draw_status_attribute_label);
     if (japanese_font)
     {
-        for (const uint32_t offset : {0x54u, 0x1D8u})
-            replace_call_function(attributes + offset, draw_status_attribute_label);
         for (const uint32_t offset : {0x10Du, 0x12Fu, 0x151u})
             replace_call_function(equipment + offset, psx_japanese_draw_equipment_label);
     }
@@ -1753,9 +1822,64 @@ void install_status_layout(uint32_t main_page, uint32_t portrait)
 
 int (*save_clock_number)(int, int, uint32_t, byte, byte, int);
 int (*save_progress)(int, int, int, int, uint32_t, int);
+int (*save_selector_text_width)(byte *);
+const byte *save_selector_labels;
+size_t save_selector_label_stride;
+int save_selector_columns;
+int save_selector_pitch;
+short *save_selector_rects[2];
+uint32_t save_selector_pitch_operands[2];
+
+void prepare_save_selector()
+{
+    static bool ready = false;
+    if (ready || !save_selector_labels)
+        return;
+
+    int label_width = 0;
+    for (size_t index = 0; index < 10; ++index)
+    {
+        byte label[20];
+        const byte *text = save_selector_labels + index * save_selector_label_stride;
+        const auto *end = static_cast<const byte *>(std::memchr(text, 0xFF, save_selector_label_stride));
+        if (!end)
+        {
+            ffnx_error("FF7 PSX save menu: unterminated file label %zu.\n", index);
+            return;
+        }
+        while (end != text && end[-1] == 0)
+            --end;
+        const size_t length = end - text;
+        std::copy_n(text, length, label);
+        label[length] = 0xFF;
+        label_width = std::max(label_width, save_selector_text_width(label));
+    }
+
+    const int pitch = label_width + 9;
+    const int width = 20 + (save_selector_columns - 1) * pitch + label_width;
+    if (width > display_width || pitch > 127)
+    {
+        ffnx_error("FF7 PSX save menu: file labels need a %d-pixel selector, exceeding the native layout.\n", width);
+        return;
+    }
+    save_selector_pitch = pitch;
+    for (size_t index = 0; index < std::size(save_selector_rects); ++index)
+    {
+        patch_code_word(reinterpret_cast<uint32_t>(save_selector_rects[index]), (display_width - width) / 2);
+        patch_code_word(reinterpret_cast<uint32_t>(save_selector_rects[index] + 2), width);
+        patch_code_byte(save_selector_pitch_operands[index], static_cast<byte>(pitch));
+    }
+    ready = true;
+}
+
+int measure_save_selector_column(byte *)
+{
+    return save_selector_pitch - 9;
+}
 
 int draw_title_page()
 {
+    prepare_save_selector();
     auto *game = reinterpret_cast<ff7_game_obj *>(common_externals.get_game_object());
     if (*title_state != 7 && !menu_active && !title_load_active)
     {
@@ -1877,6 +2001,11 @@ void install_save_layout()
     const uint32_t title_selector_call = title + 0x6E6 + (localized ? 0x22 : 0);
     const uint32_t confirm_call = save + save_site(0x8F2);
     const uint32_t label_call = save + save_site(0xC4C);
+    const uint32_t save_column_width_call = save + save_site(0x7FE);
+    const uint32_t title_column_width_call = title + 0x6B1 + (localized ? 0x12 : 0);
+    const uint32_t save_pitch_operand = save + save_site(0x750);
+    const uint32_t title_pitch_operand = title + 0x60C + (localized ? 0x12 : 0);
+    const uint32_t column_width = call_target(save_column_width_call);
     const LayoutOperand save_bytes[] = {
         {localized ? 0x974u : 0x952u + spanish_shift, 69, 64}, {localized ? 0x977u : 0x955u + spanish_shift, 60, 56}, {localized ? 0x97Au : 0x958u + spanish_shift, 4, 8}, {localized ? 0x98Eu : 0x96Du + spanish_shift, 69, 64}, {localized ? 0x991u : 0x970u + spanish_shift, 60, 56}, {localized ? 0x994u : 0x973u + spanish_shift, 4, 8}, {localized ? 0xA02u : 0x9DEu + spanish_shift, 69, 64}, {localized ? 0xA0Bu : 0x9E8u + spanish_shift, 26, 29}, {localized ? 0xA2Fu : 0xA0Cu + spanish_shift, 69, 64}, {localized ? 0xA38u : 0xA16u + spanish_shift, version == VERSION_FF7_102_FR ? 87u : version == VERSION_FF7_102_DE ? 53u : 47u, 55}, {localized ? 0xA3Bu : 0xA19u + spanish_shift, 42, 50}, {localized ? 0xA5Fu : 0xA3Du + spanish_shift, 69, 64}, {localized ? 0xA69u : 0xA47u + spanish_shift, 26, 29},
     };
@@ -1898,6 +2027,10 @@ void install_save_layout()
         {246, 0, 74, 26},
     };
     bool compatible = save_init && title_init && card && *reinterpret_cast<const byte *>(title + 0x67) == 0xA1;
+    compatible &= column_width && call_target(title_column_width_call) == column_width;
+    compatible &= *reinterpret_cast<const uint16_t *>(save_pitch_operand - 2) == 0xD26B && *reinterpret_cast<const byte *>(save_pitch_operand) == (localized ? 65 : 43);
+    compatible &= *reinterpret_cast<const uint16_t *>(title_pitch_operand - 2) == 0xD26B && *reinterpret_cast<const byte *>(title_pitch_operand) == (localized ? 65 : 43);
+    compatible &= get_absolute_value(save, save_site(0x7C7)) == get_absolute_value(title, 0x67A + (localized ? 0x12 : 0));
     compatible &= call_target(title + 0x7BD + title_shift) == card;
     compatible &= layout_matches<byte>(save, save_bytes) && layout_matches<byte>(title + title_shift, title_bytes);
     compatible &= card && layout_matches<byte>(card, card_bytes) && layout_matches<uint32_t>(card, card_dwords);
@@ -1935,6 +2068,21 @@ void install_save_layout()
     {
         ffnx_error("FF7 PSX save menu: native window tables do not match executable version %u.\n", version);
         return;
+    }
+
+    if (!ff7_japanese_edition && !ff7_multibyte_font)
+    {
+        save_selector_text_width = reinterpret_cast<decltype(save_selector_text_width)>(column_width);
+        save_selector_labels = reinterpret_cast<const byte *>(get_absolute_value(save, save_site(0x7C7)));
+        save_selector_label_stride = localized ? 20 : 12;
+        save_selector_columns = localized ? 2 : 5;
+        save_selector_pitch = localized ? 65 : 43;
+        for (size_t index = 0; index < std::size(save_selector_rects); ++index)
+            save_selector_rects[index] = reinterpret_cast<short *>(get_absolute_value(selector_calls[index] - 4, 0));
+        save_selector_pitch_operands[0] = save_pitch_operand;
+        save_selector_pitch_operands[1] = title_pitch_operand;
+        replace_call_function(save_column_width_call, measure_save_selector_column);
+        replace_call_function(title_column_width_call, measure_save_selector_column);
     }
 
     patch_layout_bytes(save, save_bytes);
@@ -1992,6 +2140,7 @@ void install_title_layout()
         {0xA0A, 13, 12}, {0xA0E, 0xF9, 6}, {0xA19, 26, title_x(158) - title_x(132)}, {0xA37, 0xEA, 0xC2}, {0xA38, 7, 6}, {0xA6B, 6, 18},
     };
     bool compatible = buster && *reinterpret_cast<const uint16_t *>(title + 0xA10) == 0xBF0F && *reinterpret_cast<const byte *>(title + 0xA36) == 0x83;
+    compatible = compatible && *reinterpret_cast<const uint16_t *>(buster + 0x2C) == 0x45C7 && *reinterpret_cast<const byte *>(buster + 0x2E) == 0xEC && get_absolute_value(buster, 0x2F) == 0;
     const uint32_t anchor = compatible ? get_absolute_value(title, 0xA13) : 0;
     compatible = compatible && anchor && get_absolute_value(anchor, 0) == ((103u << 16) | 133u);
     for (const auto &operand : title_bytes)
@@ -2020,6 +2169,8 @@ void install_title_layout()
 
     // The title retains its 320-column viewport, including the native Continue flow.
     patch_code_uint(anchor, (93u << 16) | title_x(158));
+    // PSX ordering puts the sword behind the text, including wider Western glyphs.
+    patch_code_float(buster + 0x2F, 0.5f);
     for (const auto &operand : title_bytes)
         patch_code_byte(title + operand.offset, static_cast<byte>(operand.psx));
     patch_code_float(constants[0], static_cast<float>(title_x(111)));
@@ -2651,7 +2802,7 @@ void install_battle_command_layout()
     }
 
     for (const uint32_t offset : command_text_y)
-        patch_code_uint(commands + offset, use_psx_japanese_font() ? 175u : 177u);
+        patch_code_uint(commands + offset, 175);
 }
 
 void install_battle_item_layout()

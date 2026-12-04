@@ -43,6 +43,12 @@ void engine_load_menu_graphics_objects_6C1468(int a1)
     ff7_game_obj *game_object_676578;
     int v18;
 
+    const bool native_western_font = ff7_psx_mode && !ff7_japanese_edition && !ff7_multibyte_font;
+    const bool high_font = a1 && !native_western_font;
+    // PC menu entry enables narrow artwork and 5/6 advances even at native resolution.
+    if (native_western_font)
+        *ff7_externals.dword_DC12DC = 0;
+
     viewport_type_404D80 = ff7_externals.engine_get_viewport_type_404D80();
     game_object_676578 = ff7_externals.engine_get_game_object_676578();
     load_psx_japanese_window();
@@ -107,13 +113,13 @@ void engine_load_menu_graphics_objects_6C1468(int a1)
             ff7_externals.menu_jafont_6_graphics_object = ff7_externals._load_texture(1, 12, &a2, "jafont_6.tim", game_object_676578->dx_sfx_something);
             ff7_externals.engine_set_blendmode_674659(4, &a2);
         }
-        if (a1)
+        if (high_font)
             menu_font_a_texture_path = ff7_externals.aUsfont_a_h_tim;
         else
             menu_font_a_texture_path = ff7_externals.aUsfont_a_l_tim;
         *ff7_externals.menu_font_a_graphics_object_DC100C = ff7_externals._load_texture(1, 12, &a2, menu_font_a_texture_path, game_object_676578->dx_sfx_something);
         ff7_externals.engine_set_blendmode_674659(4, &a2);
-        if (a1)
+        if (high_font)
             menu_font_b_graphics_object = ff7_externals.aUsfont_b_h_tim;
         else
             menu_font_b_graphics_object = ff7_externals.aUsfont_b_l_tim;
@@ -167,7 +173,7 @@ void engine_load_menu_graphics_objects_6C1468(int a1)
     else
     {
         ff7_externals.engine_set_blendmode_674659(4, &a2);
-        if (a1)
+        if (high_font)
             menu_font_texture_path = ff7_externals.aUsfont_h_tim;
         else
             menu_font_texture_path = ff7_externals.aUsfont_l_tim;
@@ -851,7 +857,7 @@ int universal_buttons_draw_field_prompt(int button, int x, int y, float z)
     if (!sprite_for_button(current_prompt_atlas, button, &sprite))
         return x;
 
-    const bool native = use_psx_japanese_font();
+    const bool native = ff7_psx_mode;
     const int size = native ? 16 : prompt_size;
     if (!submit_prompt_quad(sprite, (float)x, (float)y - (native ? 2.0f : size / 4.0f), z, size, size))
     {
@@ -1117,6 +1123,8 @@ bool universal_buttons_parse_field_prompt(const byte *buffer, int *button, int *
 
 int universal_buttons_field_prompt_width(bool follows_prompt, bool precedes_prompt)
 {
+    if (ff7_psx_mode)
+        return 16;
     if (precedes_prompt)
         return prompt_size * 3 / 4;
     return follows_prompt ? prompt_size : prompt_size / 2;
@@ -1133,7 +1141,7 @@ int universal_buttons_submit_vanilla_prompt(void *caller_frame, int use_alpha, s
     int16_t &x = *(int16_t *)((byte *)caller_frame + 0x08);
     int16_t y = *(int16_t *)((byte *)caller_frame + 0x0C);
     float z = *(float *)((byte *)caller_frame + 0x18);
-    const int prompt_x = x - vanilla_prompt_x_offset;
+    const int prompt_x = ff7_psx_mode ? x : x - vanilla_prompt_x_offset;
     if (universal_buttons_draw_field_prompt(button, prompt_x, y, z) == prompt_x)
         return common_externals.draw_graphics_object(use_alpha, graphics_object);
 

@@ -8,9 +8,11 @@
 #include <zlib.h>
 
 #include "../cfg.h"
+#include "../ff7.h"
 #include "../globals.h"
 #include "../log.h"
 #include "../utils.h"
+#include "defs.h"
 
 CMRC_DECLARE(FFNx);
 
@@ -143,11 +145,11 @@ static bool validate_image(std::span<const uint8_t> data, size_t index)
     return data.size() == image_offset + 12 + 64 * image_height[index] * 2;
 }
 
-static std::optional<PsxJapaneseWindow> decode_window(std::span<const uint8_t> data, std::string &error)
+static std::optional<PsxJapaneseWindow> decode_window(std::span<const uint8_t> data, std::string &error, size_t image_count = 3)
 {
     PsxJapaneseWindow result;
     size_t offset = 0;
-    for (size_t section = 0; section < 4; ++section)
+    for (size_t section = 0; section <= image_count; ++section)
     {
         if (data.size() - offset < 6)
         {
@@ -158,7 +160,7 @@ static std::optional<PsxJapaneseWindow> decode_window(std::span<const uint8_t> d
         const uint16_t uncompressed_size = read_u16(data, offset + 2);
         const uint16_t type = read_u16(data, offset + 4);
         offset += 6;
-        if (!compressed_size || !uncompressed_size || compressed_size > data.size() - offset || type != (section == 3 ? 1 : 0))
+        if (!compressed_size || !uncompressed_size || compressed_size > data.size() - offset || type != (section == image_count ? 1 : 0))
         {
             error = "invalid section size or type";
             return std::nullopt;
@@ -186,11 +188,11 @@ static std::optional<PsxJapaneseWindow> decode_window(std::span<const uint8_t> d
         }
         offset += compressed_size;
 
-        if (section < 3)
+        if (section < image_count)
         {
             if (!validate_image(uncompressed, section))
             {
-                error = "invalid Japanese PSX TIM geometry or palette";
+                error = "invalid PSX TIM geometry or palette";
                 return std::nullopt;
             }
             result.images[section] = std::move(uncompressed);
@@ -199,7 +201,7 @@ static std::optional<PsxJapaneseWindow> decode_window(std::span<const uint8_t> d
         {
             if (uncompressed.size() != result.spacing.size())
             {
-                error = "invalid Japanese PSX glyph-spacing table";
+                error = "invalid PSX glyph-spacing table";
                 return std::nullopt;
             }
             std::copy(uncompressed.begin(), uncompressed.end(), result.spacing.begin());
@@ -242,6 +244,57 @@ static std::optional<PsxJapaneseWindow> load_psx_japanese_window(const char *ext
 } // namespace ff7
 
 static std::optional<ff7::PsxJapaneseWindow> psx_japanese_window;
+
+void restore_psx_western_font(ff7_tex_header *header)
+{
+    if (!ff7_psx_mode || ff7_japanese_edition || ff7_multibyte_font || _stricmp(header->file.pc_name, "menu/usfont_l"))
+        return;
+
+    const auto &format = header->tex_format;
+    if (!header->image_data || !format.use_palette || format.width != 256 || format.height != 256 || format.bytesperpixel != 1 || format.palette_size != 256 || header->palettes != 16 || header->palette_entries != 16)
+    {
+        ffnx_error("Could not restore Western PSX font: incompatible low-font texture\n");
+        return;
+    }
+
+    static const auto window = []() -> std::optional<ff7::PsxJapaneseWindow> {
+        std::string path = std::string(basedir) + R"(\data\kernel\WINDOW.BIN)";
+        file_context context = {};
+        context.mode = FF7_FMODE_READ;
+        auto *file = open_file(&context, path.data());
+        if (!file)
+            return std::nullopt;
+
+        const uint32_t size = get_filesize(file);
+        constexpr uint32_t max_size = 3 * (6 + UINT16_MAX) + 2;
+        if (!size || size > max_size)
+        {
+            ffnx_error("Could not restore Western PSX font: invalid window archive size\n");
+            close_file(file);
+            return std::nullopt;
+        }
+        std::vector<uint8_t> bytes(size);
+        const bool read = read_file(size, bytes.data(), file) != 0;
+        close_file(file);
+        if (!read)
+            return std::nullopt;
+
+        std::string error;
+        auto decoded = ff7::decode_window(bytes, error, 2);
+        if (!decoded)
+            ffnx_error("Could not restore Western PSX font: %s\n", error.c_str());
+        return decoded;
+    }();
+    if (!window)
+        return;
+
+    // The PC low font redrew some glyphs; retain its palette and the archive's native pixels.
+    const auto &image = window->images[1];
+    std::fill_n(header->image_data, 256 * 256, 0);
+    for (size_t y = 0; y < 252; ++y)
+        for (size_t x = 0; x < 256; ++x)
+            header->image_data[y * 256 + x] = (image[544 + y * 128 + x / 2] >> (4 * (x & 1))) & 15;
+}
 
 bool use_psx_japanese_font()
 {

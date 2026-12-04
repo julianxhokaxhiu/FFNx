@@ -1,91 +1,72 @@
 # Modding FF7 in PSX mode
 
-Enable `ff7_psx_mode = true` in [FFNx.toml](../../misc/FFNx.toml) and restart
-the game before dumping assets or testing your mod. Keep PC asset formats and
-text encoding; enabling this mode does not make the game load PSX assets.
+Enable `ff7_psx_mode = true` in [FFNx.toml](../../misc/FFNx.toml) and restart.
+Use **PC asset formats and text encoding**, except for the Japanese font
+archive described below.
 
-## UI layouts
+## What to replace
 
-Design and position UI in game pixels, not output-window pixels:
-
-| Screen | Layout area |
+| What you want to customize | What to replace |
 | --- | --- |
-| Fields, battle HUD, title screen | 320x240 |
-| System menus, shops, name entry, save/load, battle results | 364x240 |
+| Field, battle, world and other textures | The textures dumped in PSX mode, using the normal [external texture workflow](../mods/external_textures.md). |
+| Window frames | The dumped `menu/btl_win_*` textures. Dump both field and menu screens; their sheets can differ. These are separate from the font. |
+| Non-Japanese letters and symbols | The dumped `menu/usfont_l` texture and its palette variants. It is shared by field dialogue and menus. External images and direct `usfont_l.tex` replacements override the restored native glyph pixels. |
+| Japanese letters and symbols | `data\lang-ja\kernel\window_psx.bin`; see below. Normal-mode `jafont_*` textures do not replace this font. |
+| Japanese Fort Condor cursors | The dumped `eunit01` sheet, preserving the extra cursor palettes supplied by `eunit01a`. |
+| Dialogue and menu wording | The usual PC text resources. Preserve control codes, character encoding and fixed-size string allocations. |
 
-Both areas are displayed at 4:3. A larger output window does not provide more
-layout space. Do not apply a blanket conversion from 640x480 coordinates;
-check the drawing path for each screen your mod changes.
+### Installing texture replacements
 
-Field backgrounds and dialogue already use native coordinates. With
-`ff7_field_center` enabled, FFNx adds the 8-pixel vertical inset for the
-320x224 field area. Do not bake that inset into replacement assets.
+1. Enable `save_textures = true` and visit the screens you want to change.
+2. Edit the dumped images, keeping their sprite positions, proportions and
+   palette variants. Higher-resolution artwork is supported.
+3. Install DDS or PNG replacements under `mod_path` (default:
+   `mods\Textures`), keeping the dumped names and palette suffixes.
 
-## Textures and window frames
-
-Use the normal [external texture workflow](../mods/external_textures.md),
-but dump textures with PSX mode enabled. Menus, fonts and window frames can
-use different textures from normal mode.
-
-- Preserve the dumped texture's UV layout and palette variants.
-- Higher-resolution replacements do not increase the UI's layout area.
-- Replace window frames separately from font archives.
-- If supporting both modes, retain and test the replacements used by each.
-
-Japanese Fort Condor's low-resolution `eunit01` sheet uses the additional cursor
-palettes from `eunit01a`. Preserve those palette variants when replacing its
-cursors; direct TEX replacements retain their own palettes.
-FFNx also restores the stock sheet's merged red-X color indices. Modified pixel
-data is left unchanged.
-
-Fort Condor's unit-placement message restores the native O/X prompts in PSX mode
-for every language.
-
-Throughout the shared button-prompt system, PSX mode always uses bundled native
-PSX artwork, including keyboard input and both Config binding columns. External
-keyboard and controller button atlases are not loaded in this mode. Input
-bindings remain functional; only their displayed symbols change. Normal mode
-retains device-specific artwork.
-
-## Japanese text and fonts
-
-The Japanese PC edition automatically uses the bundled Japanese PSX font in
-PSX mode. Do not change `game_language` to select it.
-
-When editing text:
-
-- Preserve control codes and multibyte character sequences.
-- Allow for both 8x8 and 12x12 menu fonts; check each label where it appears.
-- Lay out dialogue for 12x12 glyphs, 16-pixel line spacing and 16x16 button
-  prompts. Text is clipped three pixels inside the dialogue window; check
-  wrapping, scrolling and page breaks in-game.
-- If using `ff7_field_autosize_text_box`, size `1` adjusts width and size `2`
-  adjusts both dimensions using the native font metrics.
-- Check [button prompts](universal_buttons.md) at native size. PSX mode ignores
-  external button atlases.
+Use `trace_loaders = true` and `show_missing_textures = true` to find the
+expected replacement paths in `FFNx.log`. Restart to test your changes.
 
 ### Replacing the Japanese font
 
-Install a complete Japanese International-compatible PSX font archive at
-`data\lang-ja\kernel\window_psx.bin`, relative to the game installation.
-Preserve all three indexed TIMs, their palettes, the character mapping and the
-packed spacing table. The first TIM contains the 8x8 font and native button
-art; the other two contain the 12x12 glyphs.
+Install a **complete Japanese International-compatible PSX window archive** at:
 
-Do not overwrite `window.bin`. Normal-mode `jafont_*` replacements and
-`FFNx.multibyte.toml` metrics do not change this font.
+```text
+<game installation>\data\lang-ja\kernel\window_psx.bin
+```
 
-Restart after replacing the archive. Check `FFNx.log` if it does not load;
-remove the override and restart to return to the bundled font.
+Keep all three indexed TIMs, palettes, character mappings and packed spacing
+data. The first TIM contains the 8x8 font and button art; the other two contain
+the 12x12 font.
 
-## Compatibility checks
+Do not overwrite `window.bin` or change `game_language`. `jafont_*` replacements
+and `FFNx.multibyte.toml` metrics do not affect this native Japanese font.
+Restart after replacing it; check `FFNx.log` for errors. Remove the override
+to return to the bundled font.
 
-Before distributing your mod:
+## Layout rules
 
-- Test every screen it changes with PSX mode enabled, including submenus and
-  transitions.
-- Check long labels, large numbers, selection cursors and text wrapping in
-  each supported language.
-- If your mod patches UI drawing code, verify the native-resolution path
-  rather than relying on normal-mode coordinates or font metrics.
-- If you also support normal mode, repeat these checks with PSX mode disabled.
+| Screen | Available game pixels |
+| --- | --- |
+| Fields, battle HUD, title | 320x240 |
+| System menus, shops, name entry, save/load, battle results | 364x240 |
+
+- Both areas display at 4:3. A larger output window or texture does not add
+  layout space. Do not blindly halve 640x480 UI coordinates.
+- Keep field assets in native coordinates. With `ff7_field_center` enabled,
+  FFNx adds the field's 8-pixel vertical inset; do not bake it into textures.
+- Field text uses 12x12 glyphs and 16-pixel lines. Japanese UI also uses 8x8
+  glyphs. Field button prompts use 16x16 cells in every language.
+  Preserve each screen's font size and spacing.
+- Test long translations, quantities, cursors, wrapping and scrolling.
+  French/German save-container selectors keep their two-column arrangement.
+
+## What PSX mode ignores
+
+- External [button atlases](universal_buttons.md), including keyboard atlases.
+  Shared prompts use native PSX symbols for every input device; bindings still work.
+- Narrow non-Japanese high-font replacements (`usfont_h`) on the native UI path.
+  Customize the low font instead. Explicit multibyte font configurations retain
+  their own handling.
+
+If your mod also supports normal mode, test it separately: that mode can use
+different fonts, window textures and UI coordinates.
