@@ -48,6 +48,38 @@ std::optional<PsxJapaneseGlyph> psx_japanese_glyph(const PsxJapaneseWindow &wind
     return PsxJapaneseGlyph{uint8_t(page), character, uint8_t(metric >> 5), uint8_t(metric & 31)};
 }
 
+static std::vector<uint32_t> decode_psx_buttons(const PsxJapaneseWindow &window)
+{
+    static constexpr struct
+    {
+        int u, v, palette;
+    } sprites[] = {
+        {112, 64, 160}, {96, 64, 160}, {144, 64, 160}, {128, 64, 160}, {128, 80, 0}, {96, 80, 0}, {144, 80, 0}, {112, 80, 0}, {112, 96, 0}, {96, 96, 0},
+    };
+    const auto &ui = window.images[0];
+    const auto pixel = [&](int x, int y, int palette) {
+        const uint8_t packed = ui[544 + y * 128 + x / 2];
+        const int index = (packed >> (4 * (x & 1))) & 15;
+        return decode_color(read_u16(ui, 20 + 2 * (palette + index)));
+    };
+    std::vector<uint32_t> buttons(64 * 64);
+    for (size_t button = 0; button < std::size(sprites); ++button)
+        for (int y = 0; y < 16; ++y)
+            for (int x = 0; x < 16; ++x)
+                buttons[(16 * (button / 4) + y) * 64 + 16 * (button % 4) + x] = pixel(sprites[button].u + x, sprites[button].v + y, sprites[button].palette);
+    // Rotate the native right-arrow tile for the four directional prompts.
+    for (int direction = 0; direction < 4; ++direction)
+        for (int y = 0; y < 8; ++y)
+            for (int x = 0; x < 8; ++x)
+            {
+                const int source_x = direction == 0 ? 7 - y : direction == 1 ? y : direction == 2 ? 7 - x : x;
+                const int source_y = direction == 0 ? x : direction == 1 ? 7 - x : direction == 2 ? 7 - y : y;
+                const int button = 10 + direction;
+                buttons[(16 * (button / 4) + 4 + y) * 64 + 16 * (button % 4) + 4 + x] = pixel(128 + source_x, 8 + source_y, 0);
+            }
+    return buttons;
+}
+
 std::array<std::vector<uint32_t>, 6> decode_psx_japanese_font(const PsxJapaneseWindow &window)
 {
     std::array<std::vector<uint32_t>, 6> pages;
@@ -69,18 +101,10 @@ std::array<std::vector<uint32_t>, 6> decode_psx_japanese_font(const PsxJapaneseW
                 }
     }
     // The native face-button sprites occupy otherwise unused space in the first atlas.
-    static constexpr int button_u[] = {96, 144, 128, 112};
+    const auto buttons = decode_psx_buttons(window);
+    for (int y = 0; y < 16; ++y)
+        std::copy_n(buttons.data() + y * 64, 64, pages[0].data() + (7 * 256 + 224 + y) * 256);
     const auto &ui = window.images[0];
-    for (int button = 0; button < 4; ++button)
-        for (int y = 0; y < 16; ++y)
-            for (int x = 0; x < 16; ++x)
-            {
-                const int source_x = button_u[button] + x;
-                const uint8_t packed = ui[544 + (64 + y) * 128 + source_x / 2];
-                const int index = (packed >> (4 * (source_x & 1))) & 15;
-                const uint16_t rgb = read_u16(ui, 20 + 2 * (160 + index));
-                pages[0][(7 * 256 + 224 + y) * 256 + 16 * button + x] = decode_color(rgb);
-            }
     // The FE atlas has room below its 120-pixel glyph bank for the original 8x8 UI font.
     for (int color = 0; color < 8; ++color)
         for (int y = 0; y < 128; ++y)
@@ -227,6 +251,23 @@ bool use_psx_japanese_font()
 const ff7::PsxJapaneseWindow *get_psx_japanese_window()
 {
     return psx_japanese_window ? &*psx_japanese_window : nullptr;
+}
+
+std::vector<uint32_t> load_psx_button_atlas()
+{
+    if (const auto *window = get_psx_japanese_window())
+        return ff7::decode_psx_buttons(*window);
+
+    const auto embedded = cmrc::FFNx::get_filesystem().open("misc/psx/window_ja.bin");
+    const std::span<const uint8_t> bytes(reinterpret_cast<const uint8_t *>(embedded.begin()), embedded.size());
+    std::string error;
+    const auto window = ff7::decode_window(bytes, error);
+    if (!window)
+    {
+        ffnx_error("Could not load native PSX button artwork: %s\n", error.c_str());
+        return {};
+    }
+    return ff7::decode_psx_buttons(*window);
 }
 
 void load_psx_japanese_window()

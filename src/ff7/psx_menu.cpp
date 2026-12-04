@@ -2,6 +2,7 @@
 #include "psx_japanese_font.h"
 #include "psx_japanese_text.h"
 #include "defs.h"
+#include "universal_buttons.h"
 
 #include "../common.h"
 #include "../ff7.h"
@@ -2918,9 +2919,41 @@ struct CondorTexture
 
 const CondorTexture *condor_textures;
 int (*draw_condor_quad)(int, int, int, int, int, int, int, int, uint32_t, uint32_t, float, float, ff7_graphics_object *);
+int (*draw_condor_ui)();
+struct
+{
+    bool visible = false;
+    int x, y;
+    float depth;
+} condor_placement_buttons;
+
+int draw_condor_ui_with_buttons()
+{
+    condor_placement_buttons.visible = false;
+    return draw_condor_ui();
+}
+
+void flush_condor_buttons(ff7_game_obj *game_object)
+{
+    if (condor_placement_buttons.visible)
+    {
+        const auto &buttons = condor_placement_buttons;
+        universal_buttons_draw_psx_prompt(5, buttons.x, buttons.y, buttons.depth);
+        universal_buttons_draw_psx_prompt(6, buttons.x + 16, buttons.y, buttons.depth);
+    }
+    universal_buttons_draw(game_object);
+    universal_buttons_reset();
+    ff7_externals.chocobo_end_scene_660EEB(game_object);
+}
 
 int draw_condor_ui_quad(int x, int y, int width, int height, int u, int v, int u_size, int v_size, uint32_t color, uint32_t flags, float depth, float rhw, ff7_graphics_object *object)
 {
+    if (object == condor_textures[5].object && width == 256 && height == 16 && u == 0 && v == 192)
+        condor_placement_buttons = {true, x + (width - 48) / 2, y + 12, depth};
+
+    if (!use_psx_japanese_font())
+        return draw_condor_quad(x, y, width, height, u, v, u_size, v_size, color, flags, depth, rhw, object);
+
     if (object == condor_textures[6].object)
     {
         if (width == 8 && u >= 128 && ((height == 8 && v == 16) || (height == 7 && v == 25)))
@@ -2950,16 +2983,17 @@ int draw_condor_ui_quad(int x, int y, int width, int height, int u, int v, int u
 
 void install_condor_layout()
 {
-    if (!use_psx_japanese_font())
+    if (!ff7_psx_mode)
         return;
 
+    const uint32_t render = call_target(ff7_externals.sub_5F5042 + 0x15);
     const uint32_t update = call_target(ff7_externals.sub_5F5042 + 0xC0);
     const uint32_t active = update ? call_target(update + 0x1F) : 0;
     const uint32_t ui = active ? call_target(active + 0x160) : 0;
     const uint32_t sprite = ui ? call_target(ui + 0x16C) : 0;
     const uint32_t resources = call_target(ff7_externals.sub_5F342C + 0xA6B);
     const uint32_t quad = sprite ? call_target(sprite + 0x9C4) : 0;
-    if (!quad || !resources || call_target(sprite + 0x91B) != quad || *reinterpret_cast<const byte *>(resources + 0x9) != 0xA3 || *reinterpret_cast<const uint16_t *>(sprite + 0x94F) != 0x888B || get_absolute_value(resources, 0xA) != get_absolute_value(sprite, 0x951))
+    if (!quad || !resources || !render || call_target(render + 0x3C8) != reinterpret_cast<uint32_t>(ff7_externals.chocobo_end_scene_660EEB) || call_target(sprite + 0x91B) != quad || *reinterpret_cast<const byte *>(resources + 0x9) != 0xA3 || *reinterpret_cast<const uint16_t *>(sprite + 0x94F) != 0x888B || get_absolute_value(resources, 0xA) != get_absolute_value(sprite, 0x951))
     {
         ffnx_error("FF7 PSX Fort Condor: native sprite layout does not match executable version %u.\n", version);
         return;
@@ -2967,6 +3001,9 @@ void install_condor_layout()
 
     condor_textures = reinterpret_cast<const CondorTexture *>(get_absolute_value(resources, 0xA));
     draw_condor_quad = reinterpret_cast<decltype(draw_condor_quad)>(quad);
+    draw_condor_ui = reinterpret_cast<decltype(draw_condor_ui)>(ui);
+    replace_call_function(active + 0x160, draw_condor_ui_with_buttons);
+    replace_call_function(render + 0x3C8, flush_condor_buttons);
     replace_call_function(sprite + 0x9C4, draw_condor_ui_quad);
 }
 

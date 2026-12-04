@@ -38,6 +38,15 @@ cursors; direct TEX replacements retain their own palettes.
 FFNx also restores the stock sheet's merged red-X color indices. Modified pixel
 data is left unchanged.
 
+Fort Condor's unit-placement message restores the native O/X prompts in PSX mode
+for every language.
+
+Throughout the shared button-prompt system, PSX mode always uses bundled native
+PSX artwork, including keyboard input and both Config binding columns. External
+keyboard and controller button atlases are not loaded in this mode. Input
+bindings remain functional; only their displayed symbols change. Normal mode
+retains device-specific artwork.
+
 ## Japanese text and fonts
 
 The Japanese PC edition automatically uses the bundled Japanese PSX font in
@@ -52,15 +61,15 @@ When editing text:
   wrapping, scrolling and page breaks in-game.
 - If using `ff7_field_autosize_text_box`, size `1` adjusts width and size `2`
   adjusts both dimensions using the native font metrics.
-- Use the existing [button atlas format](universal_buttons.md) for replacement
-  prompts, and check keyboard and controller artwork at native size.
+- Check [button prompts](universal_buttons.md) at native size. PSX mode ignores
+  external button atlases.
 
 ### Replacing the Japanese font
 
 Install a complete Japanese International-compatible PSX font archive at
 `data\lang-ja\kernel\window_psx.bin`, relative to the game installation.
 Preserve all three indexed TIMs, their palettes, the character mapping and the
-packed spacing table. The first TIM contains the 8x8 font and fallback button
+packed spacing table. The first TIM contains the 8x8 font and native button
 art; the other two contain the 12x12 glyphs.
 
 Do not overwrite `window.bin`. Normal-mode `jafont_*` replacements and

@@ -201,6 +201,7 @@ enum class prompt_atlas
     playstation,
     xbox,
     switch_controller,
+    native_psx,
     count,
 };
 
@@ -227,11 +228,15 @@ static prompt_resource &resource_for(prompt_atlas atlas)
 
 static uint32_t atlas_reference_width(prompt_atlas atlas)
 {
+    if (atlas == prompt_atlas::native_psx)
+        return 64;
     return atlas == prompt_atlas::keyboard ? 1000 : 512;
 }
 
 static uint32_t atlas_reference_height(prompt_atlas atlas)
 {
+    if (atlas == prompt_atlas::native_psx)
+        return 64;
     return atlas == prompt_atlas::keyboard ? 1200 : 512;
 }
 
@@ -260,6 +265,9 @@ static bool resource_available(prompt_atlas atlas)
 
 static prompt_atlas select_prompt_atlas()
 {
+    if (ff7_psx_mode)
+        return prompt_atlas::native_psx;
+
     if (use_sdl_gamepad)
     {
         if (!sdlgamepad.CheckConnection())
@@ -310,7 +318,18 @@ static void load_prompt_atlas(prompt_atlas atlas, struc_3 *graphics_context, cha
     prompt_resource &resource = resource_for(atlas);
     const char *atlas_name = atlas == prompt_atlas::keyboard ? "buttons_pc_en" : atlas == prompt_atlas::xbox ? "buttons" : atlas == prompt_atlas::switch_controller ? "buttons_switch" : "buttons_ps4";
     const bool load_texture = !resource.texture_load_attempted;
-    if (load_texture)
+    if (load_texture && atlas == prompt_atlas::native_psx)
+    {
+        resource.texture_load_attempted = true;
+        auto pixels = load_psx_button_atlas();
+        if (pixels.empty())
+            return;
+        resource.texture_path = "Native PSX buttons";
+        resource.texture_width = 64;
+        resource.texture_height = 64;
+        resource.texture = newRenderer.createTexture(reinterpret_cast<uint8_t *>(pixels.data()), 64, 64, 0, RendererTextureType::BGRA, true, true, resource.texture_path.c_str());
+    }
+    else if (load_texture)
     {
         resource.texture_load_attempted = true;
         bool atlas_found = false;
@@ -377,7 +396,7 @@ static void load_prompt_atlas(prompt_atlas atlas, struc_3 *graphics_context, cha
     private_texture_set->texturehandle[7] = resource.texture;
     private_texture_set->ogl.gl_set = resource.polygon_original_texture_set->ogl.gl_set ? new gl_texture_set(*resource.polygon_original_texture_set->ogl.gl_set) : nullptr;
     if (private_texture_set->ogl.gl_set)
-        private_texture_set->ogl.gl_set->force_filter = true;
+        private_texture_set->ogl.gl_set->force_filter = atlas != prompt_atlas::native_psx;
     private_texture_set->ogl.external = true;
     private_texture_set->ogl.width = resource.texture_width;
     private_texture_set->ogl.height = resource.texture_height;
@@ -390,6 +409,13 @@ static void load_prompt_atlas(prompt_atlas atlas, struc_3 *graphics_context, cha
 void universal_buttons_load(struc_3 *graphics_context, char *template_path, ff7_game_obj *game_object)
 {
     current_prompt_atlas = select_prompt_atlas();
+    if (ff7_psx_mode)
+    {
+        load_prompt_atlas(prompt_atlas::native_psx, graphics_context, template_path, game_object);
+        if (!resource_available(prompt_atlas::native_psx))
+            ffnx_error("Could not initialize native PSX button prompts\n");
+        return;
+    }
     load_prompt_atlas(prompt_atlas::keyboard, graphics_context, template_path, game_object);
     load_prompt_atlas(prompt_atlas::playstation, graphics_context, template_path, game_object);
     load_prompt_atlas(prompt_atlas::xbox, graphics_context, template_path, game_object);
@@ -661,6 +687,17 @@ static bool sprite_for_button(prompt_atlas atlas, int button, prompt_sprite *spr
     if (!resource_available(atlas))
         return false;
 
+    if (atlas == prompt_atlas::native_psx)
+    {
+        // Match the normal PlayStation atlas IDs, not the native TIM sprite order.
+        static constexpr int cells[] = {6, 7, 4, 5, 2, 1, 0, 3, 9, -1, -1, 8, 10, 13, 11, 12};
+        if (button < 0 || button >= std::size(cells) || cells[button] < 0)
+            return false;
+        const int cell = cells[button];
+        *sprite = {resource.graphics_object, 16 * (cell % 4), 16 * (cell / 4), 16, 16, 64, 64};
+        return true;
+    }
+
     if (atlas == prompt_atlas::keyboard)
     {
         int cell = keyboard_atlas_cell((byte)button);
@@ -745,7 +782,7 @@ static bool submit_prompt_quad(const prompt_sprite &sprite, float x, float y, fl
 
     graphics_vertex *vertices = sprite.graphics_object->vertex_transform;
     vertices[0].position = {x, y, z, 1.0f};
-    vertices[0].color = {230, 230, 230, 255};
+    vertices[0].color = ff7_psx_mode ? bgra_byte{255, 255, 255, 255} : bgra_byte{230, 230, 230, 255};
     vertices[0].alpha_mask = -16777216;
     vertices[0].u = (float)sprite.u / sprite.texture_width;
     vertices[0].v = (float)sprite.v / sprite.texture_height;
@@ -837,7 +874,7 @@ int universal_buttons_submit_chocobo_quad(chocobo_ui_quad *quad)
         return ff7_externals.chocobo_submit_ui_quad(quad);
 
     prompt_atlas atlas = select_prompt_atlas();
-    if (!resource_available(atlas))
+    if (!ff7_psx_mode && !resource_available(atlas))
         atlas = prompt_atlas::playstation;
     prompt_sprite sprite;
     if (!sprite_for_button(atlas, button_for_action(atlas, left ? 2 : 3), &sprite))
@@ -864,6 +901,25 @@ void universal_buttons_flush_chocobo(ff7_game_obj *game_object)
     universal_buttons_draw(game_object);
     universal_buttons_reset();
     ff7_externals.chocobo_end_scene_660EEB(game_object);
+}
+
+int universal_buttons_draw_psx_prompt(int button, int x, int y, float z)
+{
+    if (!ff7_psx_mode)
+        return x;
+
+    prompt_sprite sprite;
+    if (!sprite_for_button(prompt_atlas::native_psx, button, &sprite))
+    {
+        ffnx_warning("Could not find PSX button prompt %d\n", button);
+        return x;
+    }
+    if (!submit_prompt_quad(sprite, float(x), float(y), z, 16, 16))
+    {
+        ffnx_warning("Could not submit PSX button prompt %d\n", button);
+        return x;
+    }
+    return x + 16;
 }
 
 int universal_buttons_draw_menu_prompt(int button, int x, int y, float z)
@@ -925,9 +981,14 @@ int universal_buttons_draw_config_binding(int x, int y, byte *buffer, byte color
 
     const int binding = ff7_externals.config_input_mapping[25 * column + binding_indices[row]];
     const prompt_atlas connected_atlas = select_prompt_atlas();
-    const prompt_atlas atlas = column == 0 ? prompt_atlas::keyboard : resource_available(connected_atlas) && connected_atlas != prompt_atlas::keyboard ? connected_atlas : prompt_atlas::playstation;
+    const prompt_atlas atlas = ff7_psx_mode ? prompt_atlas::native_psx : column == 0 ? prompt_atlas::keyboard : resource_available(connected_atlas) && connected_atlas != prompt_atlas::keyboard ? connected_atlas : prompt_atlas::playstation;
     int button = binding;
-    if (column == 1)
+    if (ff7_psx_mode)
+    {
+        static constexpr byte psx_buttons[] = {5, 6, 4, 7, 2, 3, 0, 1, 8, 11, 12, 14, 15, 13};
+        button = button_for_action(atlas, psx_buttons[row]);
+    }
+    else if (column == 1)
         button = controller_button_for_binding(binding);
     prompt_sprite sprite;
     if (!sprite_for_button(atlas, button, &sprite))

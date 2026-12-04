@@ -2,6 +2,14 @@
 
 FFNx can replace button symbols in Final Fantasy VII field dialogue with prompts that match the player's current input device. The feature works with every game language supported by FFNx.
 
+In [PSX mode](psx_mode.md), the shared prompt system always uses native PSX
+artwork, regardless of the input device. This also applies to menu prompts,
+both Config binding columns, Chocobo prompts and Fort Condor. External button
+atlases are not loaded in this mode; the device-selection and replacement rules
+below apply only with PSX mode disabled. Input bindings are not changed.
+Native PSX symbols follow the same physical-button mapping as normal-mode
+PlayStation prompts, including controller rebinding.
+
 The prompt atlas is selected automatically when the menu graphics are loaded:
 
 | Input device | Texture basename | Reference size |
@@ -45,7 +53,7 @@ Restart the game after replacing an atlas. The selected path is reported in `FFN
 - At the reference dimensions, every sprite occupies a 100 x 100 pixel cell. Scale the cells with the canvas.
 - Do not move a sprite into another cell; the cell position defines its key or button.
 - Keep artwork inside its cell to prevent neighboring prompts from bleeding into it.
-- Field prompts are rendered at 40 x 40 game-space units, or 16 x 16 in native Japanese [PSX mode](psx_mode.md); Chocobo prompts retain the original label rectangles. Use bold shapes and avoid very small details.
+- Field prompts are rendered at 40 x 40 game-space units; Chocobo prompts retain the original label rectangles. Use bold shapes and avoid very small details.
 - Unused cells should remain transparent.
 - Filtering is enabled, so a small transparent margin around each symbol helps avoid edge artifacts.
 

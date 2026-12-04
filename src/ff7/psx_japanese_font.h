@@ -28,3 +28,4 @@ std::array<std::vector<uint32_t>, 6> decode_psx_japanese_font(const PsxJapaneseW
 bool use_psx_japanese_font();
 const ff7::PsxJapaneseWindow *get_psx_japanese_window();
 void load_psx_japanese_window();
+std::vector<uint32_t> load_psx_button_atlas();
