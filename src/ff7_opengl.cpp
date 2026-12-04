@@ -506,7 +506,7 @@ void ff7_init_hooks(struct game_obj *_game_object)
         replace_function(ff7_externals.psx_japanese_menu_character, psx_japanese_draw_character);
         replace_function(ff7_externals.psx_japanese_menu_width, psx_japanese_text_width);
         for (uint32_t call : ff7_externals.psx_japanese_font_draw_calls)
-            replace_call_function(call, draw_psx_japanese_graphics);
+            replace_call_function(call, call == ff7_externals.psx_japanese_font_draw_calls[0] ? draw_psx_japanese_field_graphics : draw_psx_japanese_graphics);
         replace_call_function(ff7_externals.psx_japanese_font_reset_call, reset_psx_japanese_graphics);
         replace_function((uint32_t)ff7_externals.draw_text_top_display_6D1CC0, draw_text_top_display_6D1CC0_jp);
         replace_call_function(ff7_externals.chocobo_populate_race_data_call_77C448, chocobo_populate_race_data_jp);

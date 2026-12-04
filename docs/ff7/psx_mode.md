@@ -42,7 +42,8 @@ When editing text:
 - Preserve control codes and multibyte character sequences.
 - Allow for both 8x8 and 12x12 menu fonts; check each label where it appears.
 - Lay out dialogue for 12x12 glyphs, 16-pixel line spacing and 16x16 button
-  prompts. Check wrapping and page breaks in-game.
+  prompts. Text is clipped three pixels inside the dialogue window; check
+  wrapping, scrolling and page breaks in-game.
 - If using `ff7_field_autosize_text_box`, size `1` adjusts width and size `2`
   adjusts both dimensions using the native font metrics.
 - Use the existing [button atlas format](universal_buttons.md) for replacement

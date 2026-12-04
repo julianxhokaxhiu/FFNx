@@ -5,6 +5,7 @@
 void load_psx_japanese_graphics(struc_3 *context, char *template_path, ff7_game_obj *game_object);
 void unload_psx_japanese_graphics();
 void draw_psx_japanese_graphics(ff7_graphics_object *graphics_object, ff7_game_obj *game_object);
+void draw_psx_japanese_field_graphics(ff7_graphics_object *graphics_object, ff7_game_obj *game_object);
 void reset_psx_japanese_graphics(ff7_graphics_object *graphics_object);
 int psx_japanese_draw_character(int x, int y, int color, uint16_t letter, float z);
 ff7_graphics_object *psx_japanese_draw_small_character(int x, int y, byte character, byte color, float z);

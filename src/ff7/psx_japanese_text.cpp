@@ -134,6 +134,22 @@ void reset_psx_japanese_graphics(ff7_graphics_object *graphics_object)
     universal_buttons_reset();
 }
 
+void draw_psx_japanese_field_graphics(ff7_graphics_object *graphics_object, ff7_game_obj *game_object)
+{
+    const auto [x, y, width, height] = current_state.viewport;
+    // PSX dialogue clips to the window interior, including while its text scrolls.
+    constexpr uint32_t inset = 3;
+    if (width <= 2 * inset || height <= 2 * inset)
+    {
+        reset_psx_japanese_graphics(graphics_object);
+        return;
+    }
+
+    ff7_externals.engine_gfx_setviewport_sub_66067A(x + inset, y + inset, width - 2 * inset, height - 2 * inset, game_object);
+    draw_psx_japanese_graphics(graphics_object, game_object);
+    ff7_externals.engine_gfx_setviewport_sub_66067A(x, y, width, height, game_object);
+}
+
 static bool submit_quad(ff7_graphics_object *object, float x, float y, float z, float width, float height, float u, float v, float du, float dv, byte shape, bgra_byte color = {255, 255, 255, 255})
 {
     if (!object || !common_externals.draw_graphics_object(1, reinterpret_cast<graphics_object *>(object)))
