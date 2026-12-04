@@ -35,6 +35,8 @@ use different textures from normal mode.
 Japanese Fort Condor's low-resolution `eunit01` sheet uses the additional cursor
 palettes from `eunit01a`. Preserve those palette variants when replacing its
 cursors; direct TEX replacements retain their own palettes.
+FFNx also restores the stock sheet's merged red-X color indices. Modified pixel
+data is left unchanged.
 
 ## Japanese text and fonts
 

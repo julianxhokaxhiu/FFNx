@@ -9,6 +9,7 @@
 #include "../log.h"
 #include "../patch.h"
 #include "../renderer.h"
+#include "../utils.h"
 
 #include <algorithm>
 #include <cstring>
@@ -2931,8 +2932,16 @@ int draw_condor_ui_quad(int x, int y, int width, int height, int u, int v, int u
             --v_size;
         }
     }
-    else if (object == condor_textures[5].object && width == 40 && height == 16 && v == 224 && (u == 0 || u == 40))
-        y += 2;
+    else if (object == condor_textures[5].object)
+    {
+        if (width == 40 && height == 16 && v == 224 && (u == 0 || u == 40))
+            y += 2;
+        else if (width == 256 && height == 16 && u == 0 && v >= 0 && v <= 208 && v % 16 == 0)
+        {
+            --height;
+            --v_size;
+        }
+    }
     else if (object == condor_textures[8].object && width == 80 && height == 32)
         ++y;
 
@@ -3077,6 +3086,20 @@ void ff7_psx_restore_condor_palette(ff7_tex_header *header, file_context *contex
     format.palette_size = source_format.palette_size;
     header->palettes = source->palettes;
     destroy_tex_header(source);
+
+    // The stock export also merges cursor index 5 into the identical white index 1.
+    if (header->image_data && format.width == 256 && format.height == 256 && format.bytesperrow == 256 && format.bytesperpixel == 1 && md5_hash(header->image_data, 256 * 256) == "3c763e866df837359ded67cf35dd4f6a")
+    {
+        for (uint32_t y = 48; y < 80; ++y)
+            for (uint32_t x = 64; x < 96; ++x)
+            {
+                auto &index = header->image_data[y * format.bytesperrow + x];
+                if (index == 1)
+                    index = 5;
+            }
+    }
+    else if (trace_all || trace_loaders)
+        ffnx_trace("FF7 PSX Fort Condor: preserving custom eunit01 cursor indices.\n");
 }
 
 void ff7_init_psx_menu()
