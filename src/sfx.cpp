@@ -103,7 +103,11 @@ SoLoud::VGMStream *sfx_load_original(int id, bool loop)
     }
 
     char filename[MAX_PATH];
-    snprintf(filename, sizeof(filename), "%s\\data\\sound\\audio.dat", basedir);
+    // The Remastered edition keeps audio.dat in other.zzz
+    if (ff8_remastered_edition)
+        snprintf(filename, sizeof(filename), "zzz://data\\sound\\audio.dat");
+    else
+        snprintf(filename, sizeof(filename), "%s\\data\\sound\\audio.dat", basedir);
     auto stream = new SoLoud::VGMStream();
     stream->setLooping(loop);
     const auto result = stream->loadWavFromArchive(filename, offset, length, {reinterpret_cast<const uint8_t *>(format), sizeof(WAVEFORMATEX) + format->cbSize}, loopStart / bytesPerFrame, loopEnd / bytesPerFrame);
