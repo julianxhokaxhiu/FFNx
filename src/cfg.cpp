@@ -549,8 +549,6 @@ void read_cfg()
     // GAME LIGHTING
     if (ff8)
         game_lighting = GAME_LIGHTING_ORIGINAL;
-    else if (enable_lighting)
-        game_lighting = GAME_LIGHTING_PER_PIXEL;
 
     if (!ff8 && ff7_psx_mode)
     {
