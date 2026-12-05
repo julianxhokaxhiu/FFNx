@@ -24,6 +24,7 @@
 #include "ff7.h"
 #include <windows.h>
 #include <stdint.h>
+#include <vector>
 
 // kernel
 void kernel2_reset_counters();
@@ -32,6 +33,7 @@ char *kernel2_get_text(uint32_t section_base, uint32_t string_id, uint32_t secti
 void ff7_load_kernel2_wrapper(char *filename);
 
 // menu
+void ff7_init_menu_gauge_hooks();
 void ff7_menu_battle_end_sub_6C9543();
 void ff7_menu_sub_71AAA3(int param_1);
 int ff7_get_materia_gil(uint32_t materia);
@@ -48,8 +50,8 @@ void ff7_core_game_loop();
 uint32_t get_equipment_stats(uint32_t party_index, uint32_t type);
 void ff7_wm_activateapp(bool hasFocus);
 int ff7_get_gamepad();
-struct ff7_gamepad_status* ff7_update_gamepad_status();
-void* ff7_engine_exit_game_mode(ff7_game_obj* game_object);
+struct ff7_gamepad_status *ff7_update_gamepad_status();
+void *ff7_engine_exit_game_mode(ff7_game_obj *game_object);
 void ff7_on_gameover_enter();
 void ff7_on_gameover_exit();
 BYTE ff7_toggle_battle_field();
@@ -61,13 +63,13 @@ void ff7_limit_fps();
 void ff7_handle_ambient_playback();
 void ff7_handle_voice_playback();
 BOOL ff7_write_save_file(char slot);
-int ff7_field_load_models_atoi(const char* str);
+int ff7_field_load_models_atoi(const char *str);
 void ff7_chocobo_field_entity_60FA7D(WORD param1, short param2, short param3);
 void ff7_character_regularly_field_entity_60FA7D(WORD param1, short param2, short param3);
 int ff7_load_save_file(int param_1);
-void ff7_engine_switch_game_loop_sub_666CF2(void*, void*);
-void ff7_chocobo_switch_mode_76DB33(void* ff7_game_obj);
-void ff7_highway_exit_650340(void* ff7_game_obj);
+void ff7_engine_switch_game_loop_sub_666CF2(void *, void *);
+void ff7_chocobo_switch_mode_76DB33(void *ff7_game_obj);
+void ff7_highway_exit_650340(void *ff7_game_obj);
 
 // file
 FILE *open_lgp_file(char *filename, uint32_t mode);
@@ -81,6 +83,7 @@ uint32_t lgp_read_file(struct lgp_file *file, uint32_t lgp_num, char *dest, uint
 uint32_t lgp_get_filesize(struct lgp_file *file, uint32_t lgp_num);
 void close_file(struct ff7_file *file);
 struct ff7_file *open_file(struct file_context *file_context, char *filename);
+bool ff7_is_direct_file(const ff7_file &file);
 uint32_t __read_file(uint32_t count, void *buffer, struct ff7_file *file);
 uint32_t read_file(uint32_t count, void *buffer, struct ff7_file *file);
 uint32_t __read(FILE *file, char *buffer, uint32_t count);
@@ -89,7 +92,7 @@ uint32_t get_filesize(struct ff7_file *file);
 uint32_t tell_file(struct ff7_file *file);
 void seek_file(struct ff7_file *file, uint32_t offset);
 char *make_pc_name(struct file_context *file_context, struct ff7_file *file, char *filename);
-int ff7_read_field_file(char* path);
+int ff7_read_field_file(char *path);
 
 // graphics
 void destroy_d3d2_indexed_primitive(struct indexed_primitive *ip);
@@ -99,8 +102,10 @@ void draw_single_triangle(struct nvertex *vertices);
 void sub_6B2720(struct indexed_primitive *ip);
 void draw_3d_model(uint32_t current_frame, struct anim_header *anim_header, struct struc_110 *struc_110, struct hrc_data *hrc_data, struct ff7_game_obj *game_object);
 void draw_3d_model_smooth_skinning(uint32_t current_frame, struct anim_header *anim_header, struct struc_110 *struc_110, struct hrc_data *hrc_data, struct ff7_game_obj *game_object);
+bool get_model_initial_pose(hrc_data *model, anim_header *animation, std::vector<matrix> &pose);
 int battle_sub_684CC6(hrc_data *a1, ff7_game_obj *game_object);
-void fill_light_data(struct light_data* pOutLightData, struct ff7_polygon_set *polygon_set);
+void fill_light_data(struct light_data *pOutLightData, struct ff7_polygon_set *polygon_set);
+void ff7_light_polygon_set(struct ff7_polygon_set *polygon_set, struct ff7_light *light);
 void ff7_get_field_view_matrix(struct matrix *outViewMatrix);
 void update_view_matrix(struct ff7_game_obj *game_object);
 
@@ -108,6 +113,7 @@ void update_view_matrix(struct ff7_game_obj *game_object);
 struct anim_header *load_animation(struct file_context *file_context, char *filename);
 struct battle_hrc_header *read_battle_hrc(uint32_t use_file_context, struct file_context *file_context, char *filename);
 struct polygon_data *load_p_file(struct file_context *file_context, uint32_t create_lists, char *filename);
+bool ff7_is_replacement_texture(const tex_header *header);
 void free_polygon_data(struct polygon_data *ret);
 void destroy_tex_header(struct ff7_tex_header *tex_header);
 struct ff7_tex_header *load_tex_file(struct file_context *file_context, char *filename);
@@ -119,36 +125,37 @@ int ff7_dsound_createsoundbuffer(const WAVEFORMATEX *waveFormatEx);
 
 // minigames
 void ff7_condor_fix_unit_texture_load(uint32_t unk, struc_3 *struc_3);
-void __fastcall ff7_snowboard_parse_model_vertices(snowboard_this* _this, void* edx, const matrix *matrix, int current_obj, int obj_type, int unk);
+void __fastcall ff7_snowboard_parse_model_vertices(snowboard_this *_this, void *edx, const matrix *matrix, int current_obj, int obj_type, int unk);
 
 // japanese
 //__int16 field_submit_draw_text_640x480_6E706D(__int16 character_x, __int16 character_y, __int16 text_box_right_position, byte *buffer_text, float z_value);
 __int16 field_submit_draw_text_640x480_6E706D_jp(__int16 character_x, __int16 character_y, __int16 text_box_right_position, byte *buffer_text, float z_value);
 void field_draw_text_boxes_and_text_graphics_object_6ECA68_jp();
-void field_draw_graphics_object_full_viewport(ff7_graphics_object* graphics_object, ff7_game_obj* game_object);
-//int common_submit_draw_char_from_buffer_6F564E(int x, int vertex_y, int n_shapes, unsigned __int16 letter, float z_value);
+void field_draw_graphics_object_full_viewport(ff7_graphics_object *graphics_object, ff7_game_obj *game_object);
+// int common_submit_draw_char_from_buffer_6F564E(int x, int vertex_y, int n_shapes, unsigned __int16 letter, float z_value);
 int common_submit_draw_char_from_buffer_6F564E_jp(int x, int vertex_y, int n_shapes, unsigned __int16 letter, float z_value);
 int common_submit_draw_char_from_buffer_large_6F564E_jp(int x, int vertex_y, int n_shapes, unsigned __int16 letter, float z_value);
-int common_submit_draw_text_from_buffer_jp(int16_t x, int16_t y, byte* buffer, byte n_shapes, float z_value);
-int common_submit_draw_text_from_buffer_large_jp(int16_t x, int16_t y, byte* buffer, byte n_shapes, float z_value);
+int common_submit_draw_text_from_buffer_jp(int16_t x, int16_t y, byte *buffer, byte n_shapes, float z_value);
+int common_submit_draw_text_from_buffer_large_jp(int16_t x, int16_t y, byte *buffer, byte n_shapes, float z_value);
 void chocobo_populate_race_data_jp();
 void menu_draw_everything_6CC9D3_jp();
-ff7_game_obj* menu_draw_with_viewport_6FA12F_jp(unsigned int x, unsigned int y, unsigned int width, unsigned int height);
-ff7_game_obj* menu_draw_640x480_6FA347_jp();
+ff7_game_obj *menu_draw_with_viewport_6FA12F_jp(unsigned int x, unsigned int y, unsigned int width, unsigned int height);
+ff7_game_obj *menu_draw_640x480_6FA347_jp();
 void battle_draw_menu_everything_6CEE84_jp();
-void battle_draw_graphics_object_and_jafonts(ff7_graphics_object* graphics_object, ff7_game_obj* game_object);
-void battle_reset_graphics_object_and_jafonts(ff7_graphics_object* graphics_object);
-int chocobo_draw_text_up(byte* buffer, int color, int x, int y);
-void chocobo_end_scene_with_jafonts(ff7_game_obj* game_object);
+void battle_draw_graphics_object_and_jafonts(ff7_graphics_object *graphics_object, ff7_game_obj *game_object);
+void battle_reset_graphics_object_and_jafonts(ff7_graphics_object *graphics_object);
+int chocobo_draw_text_up(byte *buffer, int color, int x, int y);
+void chocobo_end_scene_with_jafonts(ff7_game_obj *game_object);
 void draw_text_top_display_6D1CC0(int a1, __int16 menu_box_idx, char a3, unsigned __int16 a4);
 void draw_text_top_display_6D1CC0_jp(int a1, __int16 menu_box_idx, char a3, unsigned __int16 a4);
 void main_menu_draw_everything_maybe_6C0B91_jp();
 void field_text_box_window_paging_631945_jp(short);
-void auto_resize_text_box(int16_t WINDOW_ID, int16_t* pOutW, int16_t* pOutH);
-void auto_resize_text_box(int16_t WINDOW_ID, byte* buffer_text, int16_t* pOutW, int16_t* pOutH);
+void auto_resize_text_box(int16_t WINDOW_ID, int16_t *pOutW, int16_t *pOutH);
+void auto_resize_text_box(int16_t WINDOW_ID, byte *buffer_text, int16_t *pOutW, int16_t *pOutH);
 void field_autosize_window_geometry_changed(short WINDOW_ID, short W, short H);
 void field_text_box_window_opening_6317A9_autosize(short);
 void world_text_box_window_opening_autosize(short WINDOW_ID);
 int sub_6F54A2_jp(byte *a1);
-int battle_command_text_width_jp(byte* buffer);
+int battle_command_text_width_jp(byte *buffer);
 void name_input_jp_install();
+int jp_name_draw_menu(int16_t x, int16_t y, byte *buffer, byte n_shapes, float z_value);

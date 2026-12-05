@@ -35,46 +35,66 @@
 #include "cgltf.h"
 
 // A number from a glTF "extras" JSON object (e.g. {"spring_drag": 0.4}); value is left alone when absent
-static bool readExtrasFloat(const std::string& extras, const char* key, float& value)
+static bool readExtrasFloat(const std::string &extras, const char *key, float &value)
 {
     size_t position = extras.find(std::string("\"") + key + "\"");
-    if (position == std::string::npos) return false;
+    if (position == std::string::npos)
+        return false;
 
     position = extras.find(':', position);
-    if (position == std::string::npos) return false;
+    if (position == std::string::npos)
+        return false;
 
-    const char* start = extras.c_str() + position + 1;
-    char* end = nullptr;
+    const char *start = extras.c_str() + position + 1;
+    char *end = nullptr;
     float number = std::strtof(start, &end);
-    if (end == start) return false;
+    if (end == start)
+        return false;
 
     value = number;
     return true;
 }
 
 // Spring settings from a model config table (stiffness, drag, gravity, radius); values it lacks are left alone
-static bool readConfigSpringSettings(toml::node_view<toml::node> table, Joint& joint)
+static bool readConfigSpringSettings(toml::node_view<toml::node> table, Joint &joint)
 {
     bool found = false;
-    if (auto value = table["stiffness"].value<double>()) { joint.springStiffness = static_cast<float>(*value); found = true; }
-    if (auto value = table["drag"].value<double>()) { joint.springDrag = static_cast<float>(*value); found = true; }
-    if (auto value = table["gravity"].value<double>()) { joint.springGravity = static_cast<float>(*value); found = true; }
-    if (auto value = table["radius"].value<double>()) { joint.springRadius = static_cast<float>(*value); found = true; }
+    if (auto value = table["stiffness"].value<double>())
+    {
+        joint.springStiffness = static_cast<float>(*value);
+        found = true;
+    }
+    if (auto value = table["drag"].value<double>())
+    {
+        joint.springDrag = static_cast<float>(*value);
+        found = true;
+    }
+    if (auto value = table["gravity"].value<double>())
+    {
+        joint.springGravity = static_cast<float>(*value);
+        found = true;
+    }
+    if (auto value = table["radius"].value<double>())
+    {
+        joint.springRadius = static_cast<float>(*value);
+        found = true;
+    }
     return found;
 }
 
 // Name used to find an image's DDS files: its file name without extension
 // (e.g. "textures/cloud_0.png" -> "cloud_0"), or its name when it has no file
-static std::string getImageTextureName(const cgltf_image* image)
+static std::string getImageTextureName(const cgltf_image *image)
 {
-    if (image == nullptr) return "";
+    if (image == nullptr)
+        return "";
 
     std::string path = image->uri != nullptr ? image->uri : (image->name != nullptr ? image->name : "");
     std::string filename = path.substr(path.find_last_of("/") + 1);
     return filename.substr(0, filename.find_last_of("."));
 }
 
-void createJointHierarchy(Skin* pSkin, int parentIndex, cgltf_node* pJointNode, int* curIndex)
+void createJointHierarchy(Skin *pSkin, int parentIndex, cgltf_node *pJointNode, int *curIndex)
 {
     Joint outJoint;
 
@@ -99,51 +119,52 @@ void createJointHierarchy(Skin* pSkin, int parentIndex, cgltf_node* pJointNode, 
     for (int i = 0; i < pJointNode->children_count; ++i)
     {
         createJointHierarchy(pSkin, newParentIndex, pJointNode->children[i], curIndex);
-    }    
+    }
 }
 
-bool ExternalMesh::importExternalMeshGltfFile(char* file_path, char* tex_path, bool isZUp)
+bool ExternalMesh::importExternalMeshGltfFile(char *file_path, char *tex_path, bool isZUp)
 {
-	cgltf_options options = {0};
-	cgltf_data* data = NULL;
-	cgltf_result result = cgltf_parse_file(&options, file_path, &data);
-	if (result != cgltf_result_success)
-	{
-		ffnx_error("External mesh: could not parse %s (cgltf error %d)\n", file_path, result);
-		return false;
-	}
+    cgltf_options options = {0};
+    cgltf_data *data = NULL;
+    cgltf_result result = cgltf_parse_file(&options, file_path, &data);
+    if (result != cgltf_result_success)
+    {
+        ffnx_error("External mesh: could not parse %s (cgltf error %d)\n", file_path, result);
+        return false;
+    }
 
-	result = cgltf_load_buffers(&options, data, file_path);
-	if (result != cgltf_result_success)
-	{
-		ffnx_error("External mesh: could not load buffers for %s (cgltf error %d)\n", file_path, result);
-		cgltf_free(data);
-		return false;
-	}
+    result = cgltf_load_buffers(&options, data, file_path);
+    if (result != cgltf_result_success)
+    {
+        ffnx_error("External mesh: could not load buffers for %s (cgltf error %d)\n", file_path, result);
+        cgltf_free(data);
+        return false;
+    }
 
     std::string modelPath = file_path;
     std::string modelFolder = modelPath.substr(0, modelPath.find_last_of("/") + 1);
-    std::string modelFilename =  modelPath.substr(modelPath.find_last_of("/") + 1);
-    std::string modelFilenameWithoutExt =  modelFilename.substr(0, modelFilename.find_last_of("."));
+    std::string modelFilename = modelPath.substr(modelPath.find_last_of("/") + 1);
+    std::string modelFilenameWithoutExt = modelFilename.substr(0, modelFilename.find_last_of("."));
     std::string configPath = modelFolder + modelFilenameWithoutExt + "_config.toml";
     loadConfig(configPath);
 
-	for (size_t i = 0; i < data->textures_count; i++)
-	{
-		auto texture = data->textures[i];
-		std::string name = getImageTextureName(texture.image);
-		if (name.empty()) continue;
+    for (size_t i = 0; i < data->textures_count; i++)
+    {
+        auto texture = data->textures[i];
+        std::string name = getImageTextureName(texture.image);
+        if (name.empty())
+            continue;
 
-		std::string texFullPath = tex_path + name + ".dds";
+        std::string texFullPath = tex_path + name + ".dds";
 
         std::string modPath = !override_mod_path.empty() ? override_mod_path : mod_path;
 
         Material candidateMaterial;
 
         auto pair = materials.emplace(name, candidateMaterial);
-        if(pair.second)
+        if (pair.second)
         {
-            auto& material = (*pair.first).second;
+            auto &material = (*pair.first).second;
             uint32_t width, height, mipCount = 0;
 
             char full_tex_path[512];
@@ -169,10 +190,11 @@ bool ExternalMesh::importExternalMeshGltfFile(char* file_path, char* tex_path, b
                         _snprintf(full_tex_path, sizeof(full_tex_path), "%s/%s/world/%s.dds", basedir, modPath.c_str(), name.data());
 
                     textureHandle = newRenderer.createTextureHandle(texFullPath.data(), &width, &height, &mipCount);
-                    if (!textureHandle.idx) textureHandle = BGFX_INVALID_HANDLE;
+                    if (!textureHandle.idx)
+                        textureHandle = BGFX_INVALID_HANDLE;
                 }
 
-                if(bgfx::isValid(textureHandle))
+                if (bgfx::isValid(textureHandle))
                 {
                     material.baseColorTexHandles.push_back(textureHandle);
                 }
@@ -180,95 +202,98 @@ bool ExternalMesh::importExternalMeshGltfFile(char* file_path, char* tex_path, b
 
             std::string nmlTexFullPath = tex_path + name + "_nml.dds";
             auto nmlTextureHandle = newRenderer.createTextureHandle(nmlTexFullPath.data(), &width, &height, &mipCount, false);
-            if (!nmlTextureHandle.idx) nmlTextureHandle = BGFX_INVALID_HANDLE;
-            if(bgfx::isValid(nmlTextureHandle))
+            if (!nmlTextureHandle.idx)
+                nmlTextureHandle = BGFX_INVALID_HANDLE;
+            if (bgfx::isValid(nmlTextureHandle))
             {
                 material.normalTexHandles.push_back(nmlTextureHandle);
             }
 
             std::string pbrTexFullPath = tex_path + name + "_pbr.dds";
             auto pbrTextureHandle = newRenderer.createTextureHandle(pbrTexFullPath.data(), &width, &height, &mipCount, false);
-            if (!pbrTextureHandle.idx) pbrTextureHandle = BGFX_INVALID_HANDLE;
-            if(bgfx::isValid(pbrTextureHandle))
+            if (!pbrTextureHandle.idx)
+                pbrTextureHandle = BGFX_INVALID_HANDLE;
+            if (bgfx::isValid(pbrTextureHandle))
             {
                 material.pbrTexHandles.push_back(pbrTextureHandle);
             }
         }
-	}
+    }
 
-	for (size_t i = 0; i < data->meshes_count; i++)
-	{
-		cgltf_mesh mesh = data->meshes[i];
+    for (size_t i = 0; i < data->meshes_count; i++)
+    {
+        cgltf_mesh mesh = data->meshes[i];
 
-		for (size_t j = 0; j < mesh.primitives_count; j++)
-		{
-			Shape outShape;
+        for (size_t j = 0; j < mesh.primitives_count; j++)
+        {
+            Shape outShape;
 
-			cgltf_primitive primitive = mesh.primitives[j];
-			auto indexCount = primitive.indices->count;
-			auto vertexCount = 0;
+            cgltf_primitive primitive = mesh.primitives[j];
+            auto indexCount = primitive.indices->count;
+            auto vertexCount = 0;
 
-			float* posBuffer = nullptr;
-			float* normalBuffer = nullptr;
-			float* uvBuffer = nullptr;
-			float* colorBuffer = nullptr;
-            byte* jointsBuffer = nullptr;
-            float * weightsBuffer = nullptr;
-			for (size_t k = 0; k < primitive.attributes_count; k++)
-			{
-				cgltf_attribute attr = primitive.attributes[k];
+            float *posBuffer = nullptr;
+            float *normalBuffer = nullptr;
+            float *uvBuffer = nullptr;
+            float *colorBuffer = nullptr;
+            byte *jointsBuffer = nullptr;
+            float *weightsBuffer = nullptr;
+            for (size_t k = 0; k < primitive.attributes_count; k++)
+            {
+                cgltf_attribute attr = primitive.attributes[k];
 
-				if(strcmp(attr.name, "POSITION") == 0)
-				{
-					vertexCount = attr.data->count;
-					posBuffer = (float*)((char*)attr.data->buffer_view->buffer->data + attr.data->buffer_view->offset);
-					outShape.min.x = attr.data->min[0];
-					outShape.min.y = attr.data->min[1];
-					outShape.min.z = attr.data->min[2];
-					outShape.max.x = attr.data->max[0];
-					outShape.max.y = attr.data->max[1];
-					outShape.max.z = attr.data->max[2];
-				}
-				else if(strcmp(attr.name, "NORMAL") == 0)
-				{
-					normalBuffer = (float*)((char*)attr.data->buffer_view->buffer->data + attr.data->buffer_view->offset);
-				}
-				else if(strcmp(attr.name, "TEXCOORD_0") == 0)
-				{
-					uvBuffer = (float*)((char*)attr.data->buffer_view->buffer->data + attr.data->buffer_view->offset);
-				}
-				else if(strcmp(attr.name, "COLOR_0") == 0)
-				{
-					colorBuffer = (float*)((char*)attr.data->buffer_view->buffer->data + attr.data->buffer_view->offset);
-				}
-                else if(strcmp(attr.name, "JOINTS_0") == 0)
-				{
-					jointsBuffer = (byte*)((char*)attr.data->buffer_view->buffer->data + attr.data->buffer_view->offset);
-				}
-                else if(strcmp(attr.name, "WEIGHTS_0") == 0)
-				{
-					weightsBuffer = (float*)((char*)attr.data->buffer_view->buffer->data + attr.data->buffer_view->offset);
-				}
-			}
+                if (strcmp(attr.name, "POSITION") == 0)
+                {
+                    vertexCount = attr.data->count;
+                    posBuffer = (float *)((char *)attr.data->buffer_view->buffer->data + attr.data->buffer_view->offset);
+                    outShape.min.x = attr.data->min[0];
+                    outShape.min.y = attr.data->min[1];
+                    outShape.min.z = attr.data->min[2];
+                    outShape.max.x = attr.data->max[0];
+                    outShape.max.y = attr.data->max[1];
+                    outShape.max.z = attr.data->max[2];
+                }
+                else if (strcmp(attr.name, "NORMAL") == 0)
+                {
+                    normalBuffer = (float *)((char *)attr.data->buffer_view->buffer->data + attr.data->buffer_view->offset);
+                }
+                else if (strcmp(attr.name, "TEXCOORD_0") == 0)
+                {
+                    uvBuffer = (float *)((char *)attr.data->buffer_view->buffer->data + attr.data->buffer_view->offset);
+                }
+                else if (strcmp(attr.name, "COLOR_0") == 0)
+                {
+                    colorBuffer = (float *)((char *)attr.data->buffer_view->buffer->data + attr.data->buffer_view->offset);
+                }
+                else if (strcmp(attr.name, "JOINTS_0") == 0)
+                {
+                    jointsBuffer = (byte *)((char *)attr.data->buffer_view->buffer->data + attr.data->buffer_view->offset);
+                }
+                else if (strcmp(attr.name, "WEIGHTS_0") == 0)
+                {
+                    weightsBuffer = (float *)((char *)attr.data->buffer_view->buffer->data + attr.data->buffer_view->offset);
+                }
+            }
 
             auto material = primitive.material;
             outShape.isDoubleSided = material != nullptr && material->double_sided;
 
-			// Look the texture up by the same name its DDS files were loaded under
-			auto texture = material != nullptr ? material->pbr_metallic_roughness.base_color_texture.texture : nullptr;
-			if(texture != nullptr)
-			{
-				std::string texName = getImageTextureName(texture->image);
-				if(materials.contains(texName)) outShape.pMaterial = &materials[texName];
-			}
+            // Look the texture up by the same name its DDS files were loaded under
+            auto texture = material != nullptr ? material->pbr_metallic_roughness.base_color_texture.texture : nullptr;
+            if (texture != nullptr)
+            {
+                std::string texName = getImageTextureName(texture->image);
+                if (materials.contains(texName))
+                    outShape.pMaterial = &materials[texName];
+            }
 
-			// Parts without a material are drawn white
-			const cgltf_float defaultBaseColorFactor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
-			const cgltf_float* baseColorFactor = material != nullptr ? material->pbr_metallic_roughness.base_color_factor : defaultBaseColorFactor;
-			for (int vertexIndex = 0; vertexIndex < vertexCount; vertexIndex++)
-			{
-				struct nvertex vertex;
-				vertex._.x = posBuffer[3 * vertexIndex];
+            // Parts without a material are drawn white
+            const cgltf_float defaultBaseColorFactor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+            const cgltf_float *baseColorFactor = material != nullptr ? material->pbr_metallic_roughness.base_color_factor : defaultBaseColorFactor;
+            for (int vertexIndex = 0; vertexIndex < vertexCount; vertexIndex++)
+            {
+                struct nvertex vertex;
+                vertex._.x = posBuffer[3 * vertexIndex];
                 if (isZUp)
                 {
                     vertex._.y = posBuffer[3 * vertexIndex + 1];
@@ -280,45 +305,45 @@ bool ExternalMesh::importExternalMeshGltfFile(char* file_path, char* tex_path, b
                     vertex._.z = posBuffer[3 * vertexIndex + 1];
                 }
 
-				vertex.color.w = 1.0f;
-				vertex.color.r = static_cast<char>(baseColorFactor[0] * 255);
-				vertex.color.g = static_cast<char>(baseColorFactor[1] * 255);
-				vertex.color.b = static_cast<char>(baseColorFactor[2] * 255);
-				vertex.color.a = static_cast<char>(baseColorFactor[3] * 255);
+                vertex.color.w = 1.0f;
+                vertex.color.r = static_cast<char>(baseColorFactor[0] * 255);
+                vertex.color.g = static_cast<char>(baseColorFactor[1] * 255);
+                vertex.color.b = static_cast<char>(baseColorFactor[2] * 255);
+                vertex.color.a = static_cast<char>(baseColorFactor[3] * 255);
 
                 if (uvBuffer != nullptr)
                 {
-				    vertex.u = uvBuffer[2 * vertexIndex];
-				    vertex.v = uvBuffer[2 * vertexIndex + 1];
+                    vertex.u = uvBuffer[2 * vertexIndex];
+                    vertex.v = uvBuffer[2 * vertexIndex + 1];
                 }
                 else
                 {
                     vertex.u = 0.0f;
-				    vertex.v = 0.0f;
+                    vertex.v = 0.0f;
                 }
 
-				outShape.vertices.push_back(vertex);
+                outShape.vertices.push_back(vertex);
 
-				struct vector3<float> normal;
+                struct vector3<float> normal;
 
-				normal.x = normalBuffer[3 * vertexIndex];
+                normal.x = normalBuffer[3 * vertexIndex];
                 if (isZUp)
                 {
                     normal.y = normalBuffer[3 * vertexIndex + 1];
-				    normal.z = normalBuffer[3 * vertexIndex + 2];
+                    normal.z = normalBuffer[3 * vertexIndex + 2];
                 }
                 else
                 {
                     normal.y = normalBuffer[3 * vertexIndex + 2];
-				    normal.z = normalBuffer[3 * vertexIndex + 1];
+                    normal.z = normalBuffer[3 * vertexIndex + 1];
                 }
 
-				outShape.normals.push_back(normal);
+                outShape.normals.push_back(normal);
 
                 if (jointsBuffer != nullptr)
                 {
                     struct vector4<float> joints;
-         
+
                     joints.x = jointsBuffer[4 * vertexIndex];
                     joints.y = jointsBuffer[4 * vertexIndex + 1];
                     joints.z = jointsBuffer[4 * vertexIndex + 2];
@@ -338,34 +363,35 @@ bool ExternalMesh::importExternalMeshGltfFile(char* file_path, char* tex_path, b
 
                     outShape.weights.push_back(weights);
                 }
-			}
+            }
 
-			if(primitive.indices->component_type == cgltf_component_type_r_16u)
-			{
-				auto indexBuffer = (unsigned short*)((char*)primitive.indices->buffer_view->buffer->data + primitive.indices->buffer_view->offset);
+            if (primitive.indices->component_type == cgltf_component_type_r_16u)
+            {
+                auto indexBuffer = (unsigned short *)((char *)primitive.indices->buffer_view->buffer->data + primitive.indices->buffer_view->offset);
 
-				for (int id = 0; id < indexCount; ++id)
-				{
-					outShape.indices.push_back(indexBuffer[id]);
-				}
-			}else if(primitive.indices->component_type == cgltf_component_type_r_32u)
-			{
-				auto indexBuffer = (unsigned int*)((char*)primitive.indices->buffer_view->buffer->data + primitive.indices->buffer_view->offset);
-				for (int id = 0; id < indexCount; ++id)
-				{
-					outShape.indices.push_back(indexBuffer[id]);
-				}
-			}
+                for (int id = 0; id < indexCount; ++id)
+                {
+                    outShape.indices.push_back(indexBuffer[id]);
+                }
+            }
+            else if (primitive.indices->component_type == cgltf_component_type_r_32u)
+            {
+                auto indexBuffer = (unsigned int *)((char *)primitive.indices->buffer_view->buffer->data + primitive.indices->buffer_view->offset);
+                for (int id = 0; id < indexCount; ++id)
+                {
+                    outShape.indices.push_back(indexBuffer[id]);
+                }
+            }
 
             fillExternalMeshVertexBuffer(outShape.vertices.data(), outShape.normals.data(), outShape.joints.data(), outShape.weights.data(), outShape.vertices.size());
             fillExternalMeshIndexBuffer(outShape.indices.data(), outShape.indices.size());
 
             shapes.push_back(outShape);
-		}
-	}
+        }
+    }
 
     for (size_t i = 0; i < data->skins_count; i++)
-	{
+    {
         Skin outSkin;
 
         cgltf_skin skin = data->skins[i];
@@ -379,11 +405,11 @@ bool ExternalMesh::importExternalMeshGltfFile(char* file_path, char* tex_path, b
 
         auto joint_count = outSkin.joints.size();
         for (size_t j = 0; j < joint_count; j++)
-		{
-            auto inverseBindPoseMatrixBuffer = (float*)((char*)skin.inverse_bind_matrices->buffer_view->buffer->data + skin.inverse_bind_matrices->buffer_view->offset);
+        {
+            auto inverseBindPoseMatrixBuffer = (float *)((char *)skin.inverse_bind_matrices->buffer_view->buffer->data + skin.inverse_bind_matrices->buffer_view->offset);
             memcpy(outSkin.joints[j].inverseBindPoseMatrix, &inverseBindPoseMatrixBuffer[16 * j], sizeof(float) * 16);
         }
-		/*for (size_t j = 0; j < skin.joints_count; j++)
+        /*for (size_t j = 0; j < skin.joints_count; j++)
 		{
 			Joint outJoint;
 
@@ -405,17 +431,17 @@ bool ExternalMesh::importExternalMeshGltfFile(char* file_path, char* tex_path, b
     }
 
     // Spring bones: joints whose name contains "spring" (any case), and every joint below them
-    for (auto& skin : skins)
+    for (auto &skin : skins)
     {
         for (size_t j = 0; j < skin.joints.size(); j++)
         {
-            Joint& joint = skin.joints[j];
+            Joint &joint = skin.joints[j];
 
             std::string lowerName = joint.name;
             std::transform(lowerName.begin(), lowerName.end(), lowerName.begin(), [](unsigned char c) { return std::tolower(c); });
-            joint.isSpring = lowerName.find("spring") != std::string::npos
-                || (joint.parentJointIndex >= 0 && skin.joints[joint.parentJointIndex].isSpring);
-            if (!joint.isSpring) continue;
+            joint.isSpring = lowerName.find("spring") != std::string::npos || (joint.parentJointIndex >= 0 && skin.joints[joint.parentJointIndex].isSpring);
+            if (!joint.isSpring)
+                continue;
 
             // The bone points at its first child, or (at the end of a chain) its own length further on
             joint.springTail = joint.translation;
@@ -429,8 +455,10 @@ bool ExternalMesh::importExternalMeshGltfFile(char* file_path, char* tex_path, b
             }
 
             float length = std::sqrt(joint.springTail.x * joint.springTail.x + joint.springTail.y * joint.springTail.y + joint.springTail.z * joint.springTail.z);
-            if (length <= 0.0f) joint.isSpring = false;
-            else hasSpringBones = true;
+            if (length <= 0.0f)
+                joint.isSpring = false;
+            else
+                hasSpringBones = true;
 
             // Settings, later sources winning (see Joint): defaults or the parent's, custom properties, config
             bool chainStart = joint.parentJointIndex < 0 || !skin.joints[joint.parentJointIndex].isSpring;
@@ -444,7 +472,7 @@ bool ExternalMesh::importExternalMeshGltfFile(char* file_path, char* tex_path, b
             }
             else
             {
-                const Joint& parent = skin.joints[joint.parentJointIndex];
+                const Joint &parent = skin.joints[joint.parentJointIndex];
                 joint.springStiffness = parent.springStiffness;
                 joint.springDrag = parent.springDrag;
                 joint.springGravity = parent.springGravity;
@@ -461,23 +489,22 @@ bool ExternalMesh::importExternalMeshGltfFile(char* file_path, char* tex_path, b
             joint.springRadius = std::max(joint.springRadius, 0.0f);
 
             if ((trace_all || trace_loaders) && joint.isSpring && (chainStart || fromProperties || fromConfig))
-                ffnx_trace("External mesh: spring bone %s: stiffness %.3f, drag %.3f, gravity %.3f, radius %.3f%s%s\n", joint.name.c_str(),
-                    joint.springStiffness, joint.springDrag, joint.springGravity, joint.springRadius,
-                    fromProperties ? " (custom properties)" : "", fromConfig ? " (config)" : "");
+                ffnx_trace("External mesh: spring bone %s: stiffness %.3f, drag %.3f, gravity %.3f, radius %.3f%s%s\n", joint.name.c_str(), joint.springStiffness, joint.springDrag, joint.springGravity, joint.springRadius, fromProperties ? " (custom properties)" : "", fromConfig ? " (config)" : "");
         }
     }
 
-    if (hasSpringBones) setupSpringColliders();
+    if (hasSpringBones)
+        setupSpringColliders();
 
     // The skeleton's root node is the non-joint parent of its top joint. Its channels carry the root motion
     // (the height that stands the model on the floor, moves like jumps)
-    cgltf_node* rootNode = nullptr;
+    cgltf_node *rootNode = nullptr;
     if (data->skins_count > 0)
     {
-        const cgltf_skin& skin = data->skins[0];
+        const cgltf_skin &skin = data->skins[0];
         for (size_t j = 0; j < skin.joints_count && rootNode == nullptr; j++)
         {
-            cgltf_node* parent = skin.joints[j]->parent;
+            cgltf_node *parent = skin.joints[j]->parent;
             if (parent != nullptr && std::find(skin.joints, skin.joints + skin.joints_count, parent) == skin.joints + skin.joints_count)
                 rootNode = parent;
         }
@@ -486,7 +513,8 @@ bool ExternalMesh::importExternalMeshGltfFile(char* file_path, char* tex_path, b
     for (size_t i = 0; i < data->animations_count; i++)
     {
         cgltf_animation anim = data->animations[i];
-        if (anim.name == nullptr) continue;
+        if (anim.name == nullptr)
+            continue;
 
         // Matched case-insensitively against the game's animation names
         std::string animFullName = anim.name;
@@ -494,8 +522,8 @@ bool ExternalMesh::importExternalMeshGltfFile(char* file_path, char* tex_path, b
         std::transform(animName.begin(), animName.end(), animName.begin(), [](unsigned char c) { return std::toupper(c); });
 
         Animation outAnim;
-        std::map<const cgltf_accessor*, std::vector<float>> timelines;
-        
+        std::map<const cgltf_accessor *, std::vector<float>> timelines;
+
         int jointCount = skins[0].joints.size();
         outAnim.keyFrames.resize(jointCount);
         for (size_t j = 0; j < anim.channels_count; j++)
@@ -505,15 +533,15 @@ bool ExternalMesh::importExternalMeshGltfFile(char* file_path, char* tex_path, b
             int targetJointIndex = -1;
             for (int jointIndex = 0; jointIndex < jointCount; ++jointIndex)
             {
-                const auto& joint = skins[0].joints[jointIndex];
-                if(channel.target_node->name == joint.name)
+                const auto &joint = skins[0].joints[jointIndex];
+                if (channel.target_node->name == joint.name)
                 {
                     targetJointIndex = jointIndex;
                     break;
                 }
             }
 
-            float* samplerBuffer = (float*)((char*)channel.sampler->output->buffer_view->buffer->data + channel.sampler->output->buffer_view->offset);
+            float *samplerBuffer = (float *)((char *)channel.sampler->output->buffer_view->buffer->data + channel.sampler->output->buffer_view->offset);
 
             // Key times, used to stretch the animation when its key count differs from the game's frame count.
             // Channels usually share one timeline, so each is read once.
@@ -524,53 +552,55 @@ bool ExternalMesh::importExternalMeshGltfFile(char* file_path, char* tex_path, b
                 cgltf_accessor_unpack_floats(channel.sampler->input, times.data(), times.size());
                 cachedTimes = timelines.emplace(channel.sampler->input, std::move(times)).first;
             }
-            const std::vector<float>& keyTimes = cachedTimes->second;
+            const std::vector<float> &keyTimes = cachedTimes->second;
 
             if (!keyTimes.empty())
             {
-                if (outAnim.keyCount == 0 || keyTimes.front() < outAnim.startTime) outAnim.startTime = keyTimes.front();
-                if (outAnim.keyCount == 0 || keyTimes.back() > outAnim.endTime) outAnim.endTime = keyTimes.back();
+                if (outAnim.keyCount == 0 || keyTimes.front() < outAnim.startTime)
+                    outAnim.startTime = keyTimes.front();
+                if (outAnim.keyCount == 0 || keyTimes.back() > outAnim.endTime)
+                    outAnim.endTime = keyTimes.back();
                 outAnim.keyCount = std::max(outAnim.keyCount, keyTimes.size());
             }
 
-            if(targetJointIndex == -1)
+            if (targetJointIndex == -1)
             {
                 if (rootNode != nullptr && channel.target_node == rootNode)
                 {
                     if (channel.target_path == cgltf_animation_path_type_translation)
                     {
                         for (int k = 0; k < channel.sampler->output->count; ++k)
-                            outAnim.rootTranslation.push_back({ samplerBuffer[k * 3 + 0], samplerBuffer[k * 3 + 1], samplerBuffer[k * 3 + 2] });
+                            outAnim.rootTranslation.push_back({samplerBuffer[k * 3 + 0], samplerBuffer[k * 3 + 1], samplerBuffer[k * 3 + 2]});
                         outAnim.rootTranslationTimes = keyTimes;
                     }
                     else if (channel.target_path == cgltf_animation_path_type_rotation)
                     {
                         for (int k = 0; k < channel.sampler->output->count; ++k)
-                            outAnim.rootRotation.push_back({ samplerBuffer[k * 4 + 0], samplerBuffer[k * 4 + 1], samplerBuffer[k * 4 + 2], samplerBuffer[k * 4 + 3] });
+                            outAnim.rootRotation.push_back({samplerBuffer[k * 4 + 0], samplerBuffer[k * 4 + 1], samplerBuffer[k * 4 + 2], samplerBuffer[k * 4 + 3]});
                         outAnim.rootRotationTimes = keyTimes;
                     }
                 }
 
                 continue;
             }
-        
-            KeyFrame& outKeyFrame = outAnim.keyFrames[targetJointIndex];
+
+            KeyFrame &outKeyFrame = outAnim.keyFrames[targetJointIndex];
             if (channel.target_path == cgltf_animation_path_type_translation)
-            {     
+            {
                 for (int k = 0; k < channel.sampler->output->count; ++k)
                 {
                     vector3<float> translation;
                     translation.x = samplerBuffer[k * 3 + 0];
                     translation.y = samplerBuffer[k * 3 + 1];
                     translation.z = samplerBuffer[k * 3 + 2];
-                    outKeyFrame.translation.push_back(translation);  
+                    outKeyFrame.translation.push_back(translation);
                 }
                 outKeyFrame.translationTimes = keyTimes;
                 outKeyFrame.targetJointIndex = targetJointIndex;
             }
             else if (channel.target_path == cgltf_animation_path_type_rotation)
             {
-                //KeyFrame outKeyFrame;
+                // KeyFrame outKeyFrame;
                 for (int k = 0; k < channel.sampler->output->count; ++k)
                 {
                     vector4<float> rotation;
@@ -578,10 +608,10 @@ bool ExternalMesh::importExternalMeshGltfFile(char* file_path, char* tex_path, b
                     rotation.y = samplerBuffer[k * 4 + 1];
                     rotation.z = samplerBuffer[k * 4 + 2];
                     rotation.w = samplerBuffer[k * 4 + 3];
-                    outKeyFrame.rotation.push_back(rotation);  
+                    outKeyFrame.rotation.push_back(rotation);
                 }
                 outKeyFrame.rotationTimes = keyTimes;
-            }        
+            }
         }
 
         animations[animName] = std::move(outAnim);
@@ -591,12 +621,13 @@ bool ExternalMesh::importExternalMeshGltfFile(char* file_path, char* tex_path, b
 
     cgltf_free(data);
 
-	return true;
+    return true;
 }
 
-uint32_t ExternalMesh::fillExternalMeshVertexBuffer(struct nvertex* inVertex, struct vector3<float>* normals, struct vector4<float>* joints, struct vector4<float>* weights, uint32_t inCount)
+uint32_t ExternalMesh::fillExternalMeshVertexBuffer(struct nvertex *inVertex, struct vector3<float> *normals, struct vector4<float> *joints, struct vector4<float> *weights, uint32_t inCount)
 {
-    if (!bgfx::isValid(vertexBufferHandle)) vertexBufferHandle = bgfx::createDynamicVertexBuffer(inCount, newRenderer.GetVertexLayout(), BGFX_BUFFER_ALLOW_RESIZE);
+    if (!bgfx::isValid(vertexBufferHandle))
+        vertexBufferHandle = bgfx::createDynamicVertexBuffer(inCount, newRenderer.GetVertexLayout(), BGFX_BUFFER_ALLOW_RESIZE);
 
     uint32_t currentOffset = vertexBufferData.size();
 
@@ -635,16 +666,19 @@ uint32_t ExternalMesh::fillExternalMeshVertexBuffer(struct nvertex* inVertex, st
             vertexBufferData[currentOffset + idx].bone_weights[3] = weights[idx].w;
         }
 
-        if (vertex_log && idx == 0) ffnx_trace("%s: %u [XYZW(%f, %f, %f, %f), BGRA(%08x), UV(%f, %f)]\n", __func__, idx, vertexBufferData[currentOffset + idx].x, vertexBufferData[currentOffset + idx].y, vertexBufferData[currentOffset + idx].z, vertexBufferData[currentOffset + idx].w, vertexBufferData[currentOffset + idx].bgra, vertexBufferData[currentOffset + idx].u, vertexBufferData[currentOffset + idx].v);
-        if (vertex_log && idx == 1) ffnx_trace("%s: See the rest on RenderDoc.\n", __func__);
+        if (vertex_log && idx == 0)
+            ffnx_trace("%s: %u [XYZW(%f, %f, %f, %f), BGRA(%08x), UV(%f, %f)]\n", __func__, idx, vertexBufferData[currentOffset + idx].x, vertexBufferData[currentOffset + idx].y, vertexBufferData[currentOffset + idx].z, vertexBufferData[currentOffset + idx].w, vertexBufferData[currentOffset + idx].bgra, vertexBufferData[currentOffset + idx].u, vertexBufferData[currentOffset + idx].v);
+        if (vertex_log && idx == 1)
+            ffnx_trace("%s: See the rest on RenderDoc.\n", __func__);
     }
 
     return currentOffset;
 };
 
-uint32_t ExternalMesh::fillExternalMeshIndexBuffer(uint32_t* inIndex, uint32_t inCount)
+uint32_t ExternalMesh::fillExternalMeshIndexBuffer(uint32_t *inIndex, uint32_t inCount)
 {
-    if (!bgfx::isValid(indexBufferHandle)) indexBufferHandle = bgfx::createDynamicIndexBuffer(inCount, BGFX_BUFFER_ALLOW_RESIZE | BGFX_BUFFER_INDEX32);
+    if (!bgfx::isValid(indexBufferHandle))
+        indexBufferHandle = bgfx::createDynamicIndexBuffer(inCount, BGFX_BUFFER_ALLOW_RESIZE | BGFX_BUFFER_INDEX32);
 
     uint32_t currentOffset = indexBufferData.size();
 
@@ -658,23 +692,9 @@ uint32_t ExternalMesh::fillExternalMeshIndexBuffer(uint32_t* inIndex, uint32_t i
 
 void ExternalMesh::updateExternalMeshBuffers()
 {
-    bgfx::update(
-        vertexBufferHandle,
-        0,
-        bgfx::copy(
-            vertexBufferData.data(),
-            vectorSizeOf(vertexBufferData)
-        )
-    );
+    bgfx::update(vertexBufferHandle, 0, bgfx::copy(vertexBufferData.data(), vectorSizeOf(vertexBufferData)));
 
-    bgfx::update(
-        indexBufferHandle,
-        0,
-        bgfx::copy(
-            indexBufferData.data(),
-            vectorSizeOf(indexBufferData)
-        )
-    );
+    bgfx::update(indexBufferHandle, 0, bgfx::copy(indexBufferData.data(), vectorSizeOf(indexBufferData)));
 }
 
 void ExternalMesh::bindField3dVertexBuffer(uint32_t offset, uint32_t inCount)
@@ -698,19 +718,19 @@ void ExternalMesh::clearExternalMesh3dBuffers()
 
 void ExternalMesh::unloadExternalMesh()
 {
-    for (const auto& mat : materials)
+    for (const auto &mat : materials)
     {
-        for (const auto& tex : mat.second.baseColorTexHandles)
+        for (const auto &tex : mat.second.baseColorTexHandles)
         {
             if (bgfx::isValid(tex))
                 bgfx::destroy(tex);
         }
-        for (const auto& tex : mat.second.normalTexHandles)
+        for (const auto &tex : mat.second.normalTexHandles)
         {
             if (bgfx::isValid(tex))
                 bgfx::destroy(tex);
         }
-        for (const auto& tex : mat.second.pbrTexHandles)
+        for (const auto &tex : mat.second.pbrTexHandles)
         {
             if (bgfx::isValid(tex))
                 bgfx::destroy(tex);
@@ -721,7 +741,7 @@ void ExternalMesh::unloadExternalMesh()
     clearExternalMesh3dBuffers();
 }
 
-void ExternalMesh::loadConfig(const std::string& path)
+void ExternalMesh::loadConfig(const std::string &path)
 {
     try
     {
@@ -736,9 +756,10 @@ void ExternalMesh::loadConfig(const std::string& path)
 int ExternalMesh::getTextureCount(std::string tex_name)
 {
     auto node = config[tex_name];
-    if(node)
+    if (node)
     {
-        if (auto sub_node = node["num_textures"]) return sub_node.value_or(0);
+        if (auto sub_node = node["num_textures"])
+            return sub_node.value_or(0);
     }
 
     return 1;
@@ -747,9 +768,10 @@ int ExternalMesh::getTextureCount(std::string tex_name)
 int ExternalMesh::getFrameInterval(std::string tex_name)
 {
     auto node = config[tex_name];
-    if(node)
+    if (node)
     {
-        if (auto sub_node = node["frame_interval"]) return sub_node.value_or(0);
+        if (auto sub_node = node["frame_interval"])
+            return sub_node.value_or(0);
     }
 
     return 0;
@@ -758,13 +780,15 @@ int ExternalMesh::getFrameInterval(std::string tex_name)
 // Builds the game's root matrix for this frame (as its root animation would) from the gltf root node's keys.
 // translationScale converts gltf units to the game's, normally the scale the mesh is drawn with.
 // Returns false when the animation doesn't animate the root node, so the game's own root motion is used.
-bool ExternalMesh::getRootMotionMatrix(const std::string& animName, int frame, int frameCount, float clockSeconds, float translationScale, struct matrix* outMatrix)
+bool ExternalMesh::getRootMotionMatrix(const std::string &animName, int frame, int frameCount, float clockSeconds, float translationScale, struct matrix *outMatrix)
 {
     auto it = animations.find(animName);
-    if (it == animations.end()) return false;
+    if (it == animations.end())
+        return false;
 
-    const Animation& anim = it->second;
-    if (anim.rootTranslation.empty() || anim.rootRotation.empty()) return false;
+    const Animation &anim = it->second;
+    if (anim.rootTranslation.empty() || anim.rootRotation.empty())
+        return false;
 
     AnimationPosition position = getAnimationPosition(anim, frame, frameCount, clockSeconds);
     auto t = sampleTranslation(anim.rootTranslationTimes, anim.rootTranslation, position, anim.rootTranslation.front());
@@ -781,15 +805,11 @@ bool ExternalMesh::getRootMotionMatrix(const std::string& animName, int frame, i
     lastHasRoot = true;
 
     // glTF rotation as a column-vector matrix
-    float r[3][3] = {
-        { 1 - 2 * (q.y * q.y + q.z * q.z), 2 * (q.x * q.y - q.z * q.w), 2 * (q.x * q.z + q.y * q.w) },
-        { 2 * (q.x * q.y + q.z * q.w), 1 - 2 * (q.x * q.x + q.z * q.z), 2 * (q.y * q.z - q.x * q.w) },
-        { 2 * (q.x * q.z - q.y * q.w), 2 * (q.y * q.z + q.x * q.w), 1 - 2 * (q.x * q.x + q.y * q.y) }
-    };
+    float r[3][3] = {{1 - 2 * (q.y * q.y + q.z * q.z), 2 * (q.x * q.y - q.z * q.w), 2 * (q.x * q.z + q.y * q.w)}, {2 * (q.x * q.y + q.z * q.w), 1 - 2 * (q.x * q.x + q.z * q.z), 2 * (q.y * q.z - q.x * q.w)}, {2 * (q.x * q.z - q.y * q.w), 2 * (q.y * q.z + q.x * q.w), 1 - 2 * (q.x * q.x + q.y * q.y)}};
 
     // glTF -> game: a 180 degree turn around Z (X and Y mirrored) for both the rotation and the translation.
     // The game's matrices are row-vector, so the rotation is stored transposed.
-    const float flip[3] = { -1.0f, -1.0f, 1.0f };
+    const float flip[3] = {-1.0f, -1.0f, 1.0f};
     for (int row = 0; row < 3; ++row)
         for (int col = 0; col < 3; ++col)
             outMatrix->m[col][row] = flip[row] * r[row][col];
@@ -806,7 +826,7 @@ bool ExternalMesh::getRootMotionMatrix(const std::string& animName, int frame, i
 }
 
 // Seconds since the game switched this model to animName (restarts on every switch)
-float ExternalMesh::getAnimationClock(const std::string& animName)
+float ExternalMesh::getAnimationClock(const std::string &animName)
 {
     auto now = std::chrono::steady_clock::now();
 
@@ -828,7 +848,7 @@ float ExternalMesh::getAnimationClock(const std::string& animName)
     return std::chrono::duration<float>(now - clockStart).count();
 }
 
-AnimationPosition getAnimationPosition(const Animation& anim, int frame, int frameCount, float clockSeconds)
+AnimationPosition getAnimationPosition(const Animation &anim, int frame, int frameCount, float clockSeconds)
 {
     AnimationPosition position;
 
@@ -859,7 +879,7 @@ AnimationPosition getAnimationPosition(const Animation& anim, int frame, int fra
 }
 
 // The two keys around a time, and how far the time is between them (0 = first, 1 = second)
-static void findKeys(const std::vector<float>& times, size_t valueCount, float time, size_t& first, size_t& second, float& blend)
+static void findKeys(const std::vector<float> &times, size_t valueCount, float time, size_t &first, size_t &second, float &blend)
 {
     size_t count = std::min(times.size(), valueCount);
 
@@ -882,9 +902,10 @@ static void findKeys(const std::vector<float>& times, size_t valueCount, float t
     blend = span > 0.0f ? (time - times[first]) / span : 0.0f;
 }
 
-vector3<float> sampleTranslation(const std::vector<float>& times, const std::vector<vector3<float>>& values, const AnimationPosition& position, const vector3<float>& fallback)
+vector3<float> sampleTranslation(const std::vector<float> &times, const std::vector<vector3<float>> &values, const AnimationPosition &position, const vector3<float> &fallback)
 {
-    if (values.empty()) return fallback;
+    if (values.empty())
+        return fallback;
 
     if (position.useKeyIndex || times.empty())
         return values[std::clamp(position.keyIndex, 0, static_cast<int>(values.size()) - 1)];
@@ -896,9 +917,10 @@ vector3<float> sampleTranslation(const std::vector<float>& times, const std::vec
     return lerpTranslation(values[first], values[second], blend);
 }
 
-vector4<float> sampleRotation(const std::vector<float>& times, const std::vector<vector4<float>>& values, const AnimationPosition& position, const vector4<float>& fallback)
+vector4<float> sampleRotation(const std::vector<float> &times, const std::vector<vector4<float>> &values, const AnimationPosition &position, const vector4<float> &fallback)
 {
-    if (values.empty()) return fallback;
+    if (values.empty())
+        return fallback;
 
     if (position.useKeyIndex || times.empty())
         return values[std::clamp(position.keyIndex, 0, static_cast<int>(values.size()) - 1)];
@@ -910,18 +932,18 @@ vector4<float> sampleRotation(const std::vector<float>& times, const std::vector
     return slerpRotation(values[first], values[second], blend);
 }
 
-vector3<float> lerpTranslation(const vector3<float>& a, const vector3<float>& b, float blend)
+vector3<float> lerpTranslation(const vector3<float> &a, const vector3<float> &b, float blend)
 {
-    return { a.x + (b.x - a.x) * blend, a.y + (b.y - a.y) * blend, a.z + (b.z - a.z) * blend };
+    return {a.x + (b.x - a.x) * blend, a.y + (b.y - a.y) * blend, a.z + (b.z - a.z) * blend};
 }
 
-vector4<float> slerpRotation(const vector4<float>& a, vector4<float> b, float blend)
+vector4<float> slerpRotation(const vector4<float> &a, vector4<float> b, float blend)
 {
     // Spherical interpolation along the shorter way around
     float cosAngle = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
     if (cosAngle < 0.0f)
     {
-        b = { -b.x, -b.y, -b.z, -b.w };
+        b = {-b.x, -b.y, -b.z, -b.w};
         cosAngle = -cosAngle;
     }
 
@@ -934,7 +956,7 @@ vector4<float> slerpRotation(const vector4<float>& a, vector4<float> b, float bl
         weightB = std::sin(blend * angle) / sinAngle;
     }
 
-    vector4<float> result = { a.x * weightA + b.x * weightB, a.y * weightA + b.y * weightB, a.z * weightA + b.z * weightB, a.w * weightA + b.w * weightB };
+    vector4<float> result = {a.x * weightA + b.x * weightB, a.y * weightA + b.y * weightB, a.z * weightA + b.z * weightB, a.w * weightA + b.w * weightB};
     float length = std::sqrt(result.x * result.x + result.y * result.y + result.z * result.z + result.w * result.w);
     if (length > 0.0f)
     {
@@ -949,14 +971,15 @@ vector4<float> slerpRotation(const vector4<float>& a, vector4<float> b, float bl
 // How far a switch between animations has blended from the previous pose (0) to the new animation (1)
 float getSwitchBlendWeight(float clockSeconds)
 {
-    if (clockSeconds >= EXTERNAL_MESH_SWITCH_BLEND_SECONDS) return 1.0f;
+    if (clockSeconds >= EXTERNAL_MESH_SWITCH_BLEND_SECONDS)
+        return 1.0f;
 
     float progress = std::max(clockSeconds, 0.0f) / EXTERNAL_MESH_SWITCH_BLEND_SECONDS;
     return progress * progress * (3.0f - 2.0f * progress); // Eases in and out
 }
 
 // Blends a joint's sampled pose with the pose shown before an animation switch, and remembers the result
-void ExternalMesh::blendJointPose(size_t jointIndex, size_t jointCount, float clockSeconds, vector3<float>& translation, vector4<float>& rotation)
+void ExternalMesh::blendJointPose(size_t jointIndex, size_t jointCount, float clockSeconds, vector3<float> &translation, vector4<float> &rotation)
 {
     float blendWeight = getSwitchBlendWeight(clockSeconds);
     if (blendWeight < 1.0f && jointIndex < blendFromTranslation.size() && jointIndex < blendFromRotation.size())
@@ -965,8 +988,10 @@ void ExternalMesh::blendJointPose(size_t jointIndex, size_t jointCount, float cl
         rotation = slerpRotation(blendFromRotation[jointIndex], rotation, blendWeight);
     }
 
-    if (lastTranslation.size() != jointCount) lastTranslation.resize(jointCount);
-    if (lastRotation.size() != jointCount) lastRotation.resize(jointCount);
+    if (lastTranslation.size() != jointCount)
+        lastTranslation.resize(jointCount);
+    if (lastRotation.size() != jointCount)
+        lastRotation.resize(jointCount);
     lastTranslation[jointIndex] = translation;
     lastRotation[jointIndex] = rotation;
 }
@@ -994,34 +1019,31 @@ int ExternalMesh::getSpringSteps()
     return steps;
 }
 
-static vector3<float> transformPoint(const vector3<float>& point, const float* matrix)
+static vector3<float> transformPoint(const vector3<float> &point, const float *matrix)
 {
-    return {
-        point.x * matrix[0] + point.y * matrix[4] + point.z * matrix[8] + matrix[12],
-        point.x * matrix[1] + point.y * matrix[5] + point.z * matrix[9] + matrix[13],
-        point.x * matrix[2] + point.y * matrix[6] + point.z * matrix[10] + matrix[14]
-    };
+    return {point.x * matrix[0] + point.y * matrix[4] + point.z * matrix[8] + matrix[12], point.x * matrix[1] + point.y * matrix[5] + point.z * matrix[9] + matrix[13], point.x * matrix[2] + point.y * matrix[6] + point.z * matrix[10] + matrix[14]};
 }
 
-static float vectorLength(const vector3<float>& v)
+static float vectorLength(const vector3<float> &v)
 {
     return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
 }
 
 // Moves point along the line from head so it is length away from head
-static void keepLength(vector3<float>& point, const vector3<float>& head, float length)
+static void keepLength(vector3<float> &point, const vector3<float> &head, float length)
 {
-    vector3<float> direction = { point.x - head.x, point.y - head.y, point.z - head.z };
+    vector3<float> direction = {point.x - head.x, point.y - head.y, point.z - head.z};
     float directionLength = vectorLength(direction);
-    if (directionLength <= 0.0f) return;
+    if (directionLength <= 0.0f)
+        return;
 
-    point = { head.x + direction.x * length / directionLength, head.y + direction.y * length / directionLength, head.z + direction.z * length / directionLength };
+    point = {head.x + direction.x * length / directionLength, head.y + direction.y * length / directionLength, head.z + direction.z * length / directionLength};
 }
 
 // The point on the segment start-end closest to point
-static vector3<float> closestPointOnSegment(const vector3<float>& point, const vector3<float>& start, const vector3<float>& end)
+static vector3<float> closestPointOnSegment(const vector3<float> &point, const vector3<float> &start, const vector3<float> &end)
 {
-    vector3<float> segment = { end.x - start.x, end.y - start.y, end.z - start.z };
+    vector3<float> segment = {end.x - start.x, end.y - start.y, end.z - start.z};
     float lengthSquared = segment.x * segment.x + segment.y * segment.y + segment.z * segment.z;
     float along = 0.0f;
     if (lengthSquared > 0.0f)
@@ -1029,22 +1051,23 @@ static vector3<float> closestPointOnSegment(const vector3<float>& point, const v
         along = ((point.x - start.x) * segment.x + (point.y - start.y) * segment.y + (point.z - start.z) * segment.z) / lengthSquared;
         along = std::clamp(along, 0.0f, 1.0f);
     }
-    return { start.x + segment.x * along, start.y + segment.y * along, start.z + segment.z * along };
+    return {start.x + segment.x * along, start.y + segment.y * along, start.z + segment.z * along};
 }
 
 // Pushes a point (a sphere of pointRadius) out of any capsule it is inside of; returns whether it moved
-static bool pushOutOfColliders(vector3<float>& point, const std::vector<SpringCollider>& colliders, float pointRadius)
+static bool pushOutOfColliders(vector3<float> &point, const std::vector<SpringCollider> &colliders, float pointRadius)
 {
     bool moved = false;
-    for (const auto& collider : colliders)
+    for (const auto &collider : colliders)
     {
         vector3<float> closest = closestPointOnSegment(point, collider.start, collider.end);
-        vector3<float> away = { point.x - closest.x, point.y - closest.y, point.z - closest.z };
+        vector3<float> away = {point.x - closest.x, point.y - closest.y, point.z - closest.z};
         float distance = vectorLength(away);
         float radius = collider.radius + pointRadius;
-        if (distance >= radius || distance <= 0.0f) continue;
+        if (distance >= radius || distance <= 0.0f)
+            continue;
 
-        point = { closest.x + away.x * radius / distance, closest.y + away.y * radius / distance, closest.z + away.z * radius / distance };
+        point = {closest.x + away.x * radius / distance, closest.y + away.y * radius / distance, closest.z + away.z * radius / distance};
         moved = true;
     }
     return moved;
@@ -1052,23 +1075,25 @@ static bool pushOutOfColliders(vector3<float>& point, const std::vector<SpringCo
 
 // Swings a spring bone: simulates where its tail is in the field (inertia, gravity, pull back to the animated
 // direction) and turns the bone's animated matrix (row-vector, model space) to point there.
-void ExternalMesh::simulateSpringBone(Joint& joint, float* globalMatrix, int steps, float modelScale)
+void ExternalMesh::simulateSpringBone(Joint &joint, float *globalMatrix, int steps, float modelScale)
 {
-    if (!hasSpringWorldMatrix) return;
+    if (!hasSpringWorldMatrix)
+        return;
 
     float worldMatrix[16], inverseWorldMatrix[16], worldGlobalMatrix[16];
     memcpy(worldMatrix, springWorldMatrix.m, sizeof(worldMatrix));
     bx::mtxInverse(inverseWorldMatrix, worldMatrix);
     bx::mtxMul(worldGlobalMatrix, globalMatrix, worldMatrix);
 
-    vector3<float> head = { worldGlobalMatrix[12], worldGlobalMatrix[13], worldGlobalMatrix[14] };
+    vector3<float> head = {worldGlobalMatrix[12], worldGlobalMatrix[13], worldGlobalMatrix[14]};
     vector3<float> animatedTail = transformPoint(joint.springTail, worldGlobalMatrix);
-    vector3<float> animatedDirection = { animatedTail.x - head.x, animatedTail.y - head.y, animatedTail.z - head.z };
+    vector3<float> animatedDirection = {animatedTail.x - head.x, animatedTail.y - head.y, animatedTail.z - head.z};
     float length = vectorLength(animatedDirection);
-    if (length <= 0.0f) return;
+    if (length <= 0.0f)
+        return;
 
     // Start (or restart after a jump across the field) from the animated pose
-    vector3<float> offset = { joint.springTailPosition.x - head.x, joint.springTailPosition.y - head.y, joint.springTailPosition.z - head.z };
+    vector3<float> offset = {joint.springTailPosition.x - head.x, joint.springTailPosition.y - head.y, joint.springTailPosition.z - head.z};
     if (!joint.springStarted || vectorLength(offset) > 3.0f * length)
     {
         joint.springTailPosition = joint.springTailPrevious = animatedTail;
@@ -1079,47 +1104,42 @@ void ExternalMesh::simulateSpringBone(Joint& joint, float* globalMatrix, int ste
     float gravity = joint.springGravity * SPRING_BONE_GRAVITY * modelScale * SPRING_BONE_STEP_SECONDS * SPRING_BONE_STEP_SECONDS;
 
     // The tail's own thickness, scaled like the bone (model scale and the game's)
-    float tailRadius = joint.springRadius * vectorLength({ worldGlobalMatrix[0], worldGlobalMatrix[1], worldGlobalMatrix[2] });
+    float tailRadius = joint.springRadius * vectorLength({worldGlobalMatrix[0], worldGlobalMatrix[1], worldGlobalMatrix[2]});
 
     for (int step = 0; step < steps; step++)
     {
-        vector3<float>& tail = joint.springTailPosition;
-        vector3<float>& previous = joint.springTailPrevious;
+        vector3<float> &tail = joint.springTailPosition;
+        vector3<float> &previous = joint.springTailPrevious;
 
-        vector3<float> next = {
-            tail.x + (tail.x - previous.x) * (1.0f - joint.springDrag) + (animatedTail.x - tail.x) * joint.springStiffness,
-            tail.y + (tail.y - previous.y) * (1.0f - joint.springDrag) + (animatedTail.y - tail.y) * joint.springStiffness + gravity,
-            tail.z + (tail.z - previous.z) * (1.0f - joint.springDrag) + (animatedTail.z - tail.z) * joint.springStiffness
-        };
+        vector3<float> next = {tail.x + (tail.x - previous.x) * (1.0f - joint.springDrag) + (animatedTail.x - tail.x) * joint.springStiffness, tail.y + (tail.y - previous.y) * (1.0f - joint.springDrag) + (animatedTail.y - tail.y) * joint.springStiffness + gravity, tail.z + (tail.z - previous.z) * (1.0f - joint.springDrag) + (animatedTail.z - tail.z) * joint.springStiffness};
 
         // Keep the bone's length, push the tail out of the body, then keep the length again
         keepLength(next, head, length);
-        if (pushOutOfColliders(next, springColliders, tailRadius)) keepLength(next, head, length);
+        if (pushOutOfColliders(next, springColliders, tailRadius))
+            keepLength(next, head, length);
 
         previous = tail;
         tail = next;
     }
 
     // Turn the bone from its animated direction to the simulated one (around its head)
-    vector3<float> from = { animatedDirection.x / length, animatedDirection.y / length, animatedDirection.z / length };
-    vector3<float> to = { joint.springTailPosition.x - head.x, joint.springTailPosition.y - head.y, joint.springTailPosition.z - head.z };
+    vector3<float> from = {animatedDirection.x / length, animatedDirection.y / length, animatedDirection.z / length};
+    vector3<float> to = {joint.springTailPosition.x - head.x, joint.springTailPosition.y - head.y, joint.springTailPosition.z - head.z};
     float toLength = vectorLength(to);
-    if (toLength <= 0.0f) return;
-    to = { to.x / toLength, to.y / toLength, to.z / toLength };
+    if (toLength <= 0.0f)
+        return;
+    to = {to.x / toLength, to.y / toLength, to.z / toLength};
 
-    vector3<float> axis = { from.y * to.z - from.z * to.y, from.z * to.x - from.x * to.z, from.x * to.y - from.y * to.x };
+    vector3<float> axis = {from.y * to.z - from.z * to.y, from.z * to.x - from.x * to.z, from.x * to.y - from.y * to.x};
     float sinAngle = vectorLength(axis);
     float cosAngle = from.x * to.x + from.y * to.y + from.z * to.z;
-    if (sinAngle < 1e-6f) return;
-    axis = { axis.x / sinAngle, axis.y / sinAngle, axis.z / sinAngle };
+    if (sinAngle < 1e-6f)
+        return;
+    axis = {axis.x / sinAngle, axis.y / sinAngle, axis.z / sinAngle};
 
     // Rotation matrix (column-vector form) around axis by the angle between from and to
     float c = cosAngle, s = sinAngle, t = 1.0f - cosAngle;
-    float rotation[3][3] = {
-        { t * axis.x * axis.x + c, t * axis.x * axis.y - s * axis.z, t * axis.x * axis.z + s * axis.y },
-        { t * axis.x * axis.y + s * axis.z, t * axis.y * axis.y + c, t * axis.y * axis.z - s * axis.x },
-        { t * axis.x * axis.z - s * axis.y, t * axis.y * axis.z + s * axis.x, t * axis.z * axis.z + c }
-    };
+    float rotation[3][3] = {{t * axis.x * axis.x + c, t * axis.x * axis.y - s * axis.z, t * axis.x * axis.z + s * axis.y}, {t * axis.x * axis.y + s * axis.z, t * axis.y * axis.y + c, t * axis.y * axis.z - s * axis.x}, {t * axis.x * axis.z - s * axis.y, t * axis.y * axis.z + s * axis.x, t * axis.z * axis.z + c}};
 
     // Row-vector matrices keep each local axis in a row: turn the three axes, keep the head where it is
     for (int row = 0; row < 3; row++)
@@ -1138,8 +1158,9 @@ void ExternalMesh::simulateSpringBone(Joint& joint, float* globalMatrix, int ste
 // typical distance from that line, a bit smaller.
 void ExternalMesh::setupSpringColliders()
 {
-    if (skins.empty()) return;
-    Skin& skin = skins[0];
+    if (skins.empty())
+        return;
+    Skin &skin = skins[0];
     size_t jointCount = skin.joints.size();
 
     // Joint positions in the bind pose (the mesh's space)
@@ -1148,35 +1169,40 @@ void ExternalMesh::setupSpringColliders()
     {
         float bindMatrix[16];
         bx::mtxInverse(bindMatrix, skin.joints[j].inverseBindPoseMatrix);
-        bindPositions[j] = { bindMatrix[12], bindMatrix[13], bindMatrix[14] };
+        bindPositions[j] = {bindMatrix[12], bindMatrix[13], bindMatrix[14]};
     }
 
     // Vertices by the joint with the largest weight on them
     std::vector<std::vector<vector3<float>>> jointVertices(jointCount);
-    for (const auto& shape : shapes)
+    for (const auto &shape : shapes)
     {
-        if (shape.joints.size() != shape.vertices.size() || shape.weights.size() != shape.vertices.size()) continue;
+        if (shape.joints.size() != shape.vertices.size() || shape.weights.size() != shape.vertices.size())
+            continue;
 
         for (size_t v = 0; v < shape.vertices.size(); v++)
         {
-            const auto& joints = shape.joints[v];
-            const auto& weights = shape.weights[v];
-            float jointIndices[4] = { joints.x, joints.y, joints.z, joints.w };
-            float jointWeights[4] = { weights.x, weights.y, weights.z, weights.w };
+            const auto &joints = shape.joints[v];
+            const auto &weights = shape.weights[v];
+            float jointIndices[4] = {joints.x, joints.y, joints.z, joints.w};
+            float jointWeights[4] = {weights.x, weights.y, weights.z, weights.w};
 
             int best = 0;
-            for (int k = 1; k < 4; k++) if (jointWeights[k] > jointWeights[best]) best = k;
+            for (int k = 1; k < 4; k++)
+                if (jointWeights[k] > jointWeights[best])
+                    best = k;
 
             size_t jointIndex = static_cast<size_t>(jointIndices[best]);
-            if (jointWeights[best] > 0.0f && jointIndex < jointCount) jointVertices[jointIndex].push_back(shape.vertices[v]._);
+            if (jointWeights[best] > 0.0f && jointIndex < jointCount)
+                jointVertices[jointIndex].push_back(shape.vertices[v]._);
         }
     }
 
     for (size_t j = 0; j < jointCount; j++)
     {
-        Joint& joint = skin.joints[j];
-        const auto& vertices = jointVertices[j];
-        if (joint.isSpring || vertices.size() < 8) continue;
+        Joint &joint = skin.joints[j];
+        const auto &vertices = jointVertices[j];
+        if (joint.isSpring || vertices.size() < 8)
+            continue;
 
         vector3<float> start = bindPositions[j];
         vector3<float> end = start;
@@ -1193,20 +1219,26 @@ void ExternalMesh::setupSpringColliders()
         if (!hasChild)
         {
             vector3<float> center = {};
-            for (const auto& vertex : vertices) { center.x += vertex.x; center.y += vertex.y; center.z += vertex.z; }
-            end = { center.x / vertices.size(), center.y / vertices.size(), center.z / vertices.size() };
+            for (const auto &vertex : vertices)
+            {
+                center.x += vertex.x;
+                center.y += vertex.y;
+                center.z += vertex.z;
+            }
+            end = {center.x / vertices.size(), center.y / vertices.size(), center.z / vertices.size()};
         }
 
         std::vector<float> distances;
         distances.reserve(vertices.size());
-        for (const auto& vertex : vertices)
+        for (const auto &vertex : vertices)
         {
             vector3<float> closest = closestPointOnSegment(vertex, start, end);
-            distances.push_back(vectorLength({ vertex.x - closest.x, vertex.y - closest.y, vertex.z - closest.z }));
+            distances.push_back(vectorLength({vertex.x - closest.x, vertex.y - closest.y, vertex.z - closest.z}));
         }
         std::nth_element(distances.begin(), distances.begin() + distances.size() / 2, distances.end());
         float radius = distances[distances.size() / 2] * SPRING_BONE_COLLIDER_RADIUS_SCALE;
-        if (radius <= 0.0f) continue;
+        if (radius <= 0.0f)
+            continue;
 
         // Stored in the joint's own space so it follows the animated joint
         joint.colliderStart = transformPoint(start, joint.inverseBindPoseMatrix);
@@ -1217,22 +1249,24 @@ void ExternalMesh::setupSpringColliders()
 }
 
 // Places the body capsules in field space for this frame (body joints must already be posed)
-void ExternalMesh::updateSpringColliders(const Skin& skin, size_t jointCount)
+void ExternalMesh::updateSpringColliders(const Skin &skin, size_t jointCount)
 {
     springColliders.clear();
-    if (!hasSpringWorldMatrix) return;
+    if (!hasSpringWorldMatrix)
+        return;
 
     for (size_t j = 0; j < jointCount; j++)
     {
-        const Joint& joint = skin.joints[j];
-        if (!joint.hasCollider) continue;
+        const Joint &joint = skin.joints[j];
+        if (!joint.hasCollider)
+            continue;
 
         float worldGlobalMatrix[16];
         bx::mtxMul(worldGlobalMatrix, joint.calculatedMatrix, springWorldMatrix.m[0]);
 
         // The joint's scale (model scale and the game's) applies to the radius too
-        float scale = vectorLength({ worldGlobalMatrix[0], worldGlobalMatrix[1], worldGlobalMatrix[2] });
+        float scale = vectorLength({worldGlobalMatrix[0], worldGlobalMatrix[1], worldGlobalMatrix[2]});
 
-        springColliders.push_back({ transformPoint(joint.colliderStart, worldGlobalMatrix), transformPoint(joint.colliderEnd, worldGlobalMatrix), joint.colliderRadius * scale });
+        springColliders.push_back({transformPoint(joint.colliderStart, worldGlobalMatrix), transformPoint(joint.colliderEnd, worldGlobalMatrix), joint.colliderRadius * scale});
     }
 }

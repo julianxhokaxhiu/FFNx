@@ -2,6 +2,14 @@
 
 FFNx can replace button symbols in Final Fantasy VII field dialogue with prompts that match the player's current input device. The feature works with every game language supported by FFNx.
 
+In [PSX mode](psx_mode.md), the shared prompt system always uses native PSX
+artwork, regardless of the input device. This also applies to menu prompts,
+both Config binding columns, Chocobo prompts and Fort Condor. External button
+atlases are not loaded in this mode; the device-selection and replacement rules
+below apply only with PSX mode disabled. Input bindings are not changed.
+Native PSX symbols follow the same physical-button mapping as normal-mode
+PlayStation prompts, including controller rebinding.
+
 The prompt atlas is selected automatically when the menu graphics are loaded:
 
 | Input device | Texture basename | Reference size |
@@ -142,6 +150,7 @@ Keep these points in mind when editing or rebuilding an `flevel`:
 - Use the Japanese column only for dialogue encoded with the Japanese field character set.
 - Treat each prompt as one displayed item when manually sizing a fixed dialogue window.
 - FFNx-aware automatic window sizing recognizes these controls and includes their prompt width.
+  Native Japanese PSX mode instead preserves authored window dimensions; size those windows manually.
 - Test with keyboard and controller input because the same field control selects different atlas
   artwork at runtime.
 

@@ -50,7 +50,7 @@ struct Shape
     std::vector<uint32_t> indices;
     vector3<float> min;
     vector3<float> max;
-    Material* pMaterial = nullptr;
+    Material *pMaterial = nullptr;
     bool isDoubleSided = false;
 };
 
@@ -66,7 +66,7 @@ struct Joint
 
     // Spring bones: joints named with "spring" (and the joints below them) swing on their own after animation
     bool isSpring = false;
-    vector3<float> springTail = {}; // Local point the bone points at (its first child, or its own length again)
+    vector3<float> springTail = {};         // Local point the bone points at (its first child, or its own length again)
     vector3<float> springTailPosition = {}; // Simulated tail in field world space
     vector3<float> springTailPrevious = {};
     bool springStarted = false;
@@ -95,7 +95,7 @@ struct Skin
     std::string current_anim;
     int current_frame = 0;
     int current_frame_count = 0; // Frame count of the game's current animation (.a)
-    float current_clock = 0.0f; // Seconds since the game switched to the current animation
+    float current_clock = 0.0f;  // Seconds since the game switched to the current animation
 };
 
 struct KeyFrame
@@ -132,11 +132,11 @@ struct AnimationPosition
     float time = 0.0f;
 };
 
-AnimationPosition getAnimationPosition(const Animation& anim, int frame, int frameCount, float clockSeconds);
-vector3<float> sampleTranslation(const std::vector<float>& times, const std::vector<vector3<float>>& values, const AnimationPosition& position, const vector3<float>& fallback);
-vector4<float> sampleRotation(const std::vector<float>& times, const std::vector<vector4<float>>& values, const AnimationPosition& position, const vector4<float>& fallback);
-vector3<float> lerpTranslation(const vector3<float>& a, const vector3<float>& b, float blend);
-vector4<float> slerpRotation(const vector4<float>& a, vector4<float> b, float blend);
+AnimationPosition getAnimationPosition(const Animation &anim, int frame, int frameCount, float clockSeconds);
+vector3<float> sampleTranslation(const std::vector<float> &times, const std::vector<vector3<float>> &values, const AnimationPosition &position, const vector3<float> &fallback);
+vector4<float> sampleRotation(const std::vector<float> &times, const std::vector<vector4<float>> &values, const AnimationPosition &position, const vector4<float> &fallback);
+vector3<float> lerpTranslation(const vector3<float> &a, const vector3<float> &b, float blend);
+vector4<float> slerpRotation(const vector4<float> &a, vector4<float> b, float blend);
 
 // Spring bone defaults (per 1/60 second step): how strongly a bone returns to its animated direction (0 loose,
 // 1 rigid), how much of its swing it loses (0 keeps swinging, 1 no swing), and how much gravity pulls it (1 =
@@ -165,24 +165,24 @@ float getSwitchBlendWeight(float clockSeconds);
 
 class ExternalMesh
 {
-public:
-    bool importExternalMeshGltfFile(char* file_path, char* tex_path, bool isZUp = false);
-    uint32_t fillExternalMeshVertexBuffer(struct nvertex* inVertex, struct vector3<float>* normals, struct vector4<float>* joints, struct vector4<float>* weights, uint32_t inCount);
-    uint32_t fillExternalMeshIndexBuffer(uint32_t* inIndex, uint32_t inCount);
+  public:
+    bool importExternalMeshGltfFile(char *file_path, char *tex_path, bool isZUp = false);
+    uint32_t fillExternalMeshVertexBuffer(struct nvertex *inVertex, struct vector3<float> *normals, struct vector4<float> *joints, struct vector4<float> *weights, uint32_t inCount);
+    uint32_t fillExternalMeshIndexBuffer(uint32_t *inIndex, uint32_t inCount);
     void updateExternalMeshBuffers();
     void bindField3dVertexBuffer(uint32_t offset, uint32_t inCount);
     void bindField3dIndexBuffer(uint32_t offset, uint32_t inCount);
     void clearExternalMesh3dBuffers();
     void unloadExternalMesh();
-    bool getRootMotionMatrix(const std::string& animName, int frame, int frameCount, float clockSeconds, float translationScale, struct matrix* outMatrix);
-    float getAnimationClock(const std::string& animName);
-    void blendJointPose(size_t jointIndex, size_t jointCount, float clockSeconds, vector3<float>& translation, vector4<float>& rotation);
+    bool getRootMotionMatrix(const std::string &animName, int frame, int frameCount, float clockSeconds, float translationScale, struct matrix *outMatrix);
+    float getAnimationClock(const std::string &animName);
+    void blendJointPose(size_t jointIndex, size_t jointCount, float clockSeconds, vector3<float> &translation, vector4<float> &rotation);
     int getSpringSteps();
-    void updateSpringColliders(const Skin& skin, size_t jointCount);
-    void simulateSpringBone(Joint& joint, float* globalMatrix, int steps, float modelScale);
+    void updateSpringColliders(const Skin &skin, size_t jointCount);
+    void simulateSpringBone(Joint &joint, float *globalMatrix, int steps, float modelScale);
 
     std::vector<Shape> shapes;
-	std::map<std::string, Material> materials;
+    std::map<std::string, Material> materials;
     std::vector<Skin> skins;
     std::map<std::string, Animation> animations;
 
@@ -208,14 +208,14 @@ public:
     bool springTimeStarted = false;
     float springTimeAccumulator = 0.0f;
     std::vector<SpringCollider> springColliders; // Body capsules in field space for the current frame
-private:
+  private:
     void setupSpringColliders();
-    void loadConfig(const std::string& path);
+    void loadConfig(const std::string &path);
 
     int getTextureCount(std::string tex_name);
     int getFrameInterval(std::string tex_name);
 
-private:
+  private:
     // Config
     toml::parse_result config;
 
