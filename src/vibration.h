@@ -51,6 +51,7 @@ class NxVibrationEngine
     uint32_t _leftMotorStopTimeFrame;
     uint8_t _left, _right;
     uint8_t _currentLeft, _currentRight;
+    uint32_t _currentSdlDevice;
     std::unordered_map<std::string, uint8_t *> _vibrateData;
 };
 

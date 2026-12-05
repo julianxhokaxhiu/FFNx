@@ -150,7 +150,6 @@ extern bool ff7_psx_mode;
 extern bool ff7_footsteps;
 extern bool ff7_field_center;
 extern long ff7_field_autosize_text_box;
-extern bool use_sdl_gamepad;
 extern bool ff7_japanese_text;
 extern bool enable_analogue_controls;
 extern bool enable_inverted_vertical_camera_controls;

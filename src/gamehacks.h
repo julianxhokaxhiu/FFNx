@@ -50,7 +50,7 @@ class GameHacks
     void skipMovies();
 
     // SOFT RESET
-    void softReset();
+    void softReset(bool gamepadShortcut = false);
 
     // INPUT VALIDATION
     void holdInput();

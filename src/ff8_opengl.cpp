@@ -29,8 +29,6 @@
 #include "movies.h"
 #include "gl.h"
 #include "renderer.h"
-#include "gamepad.h"
-#include "joystick.h"
 #include "sdl_gamepad.h"
 #include "gamehacks.h"
 #include "utils.h"
@@ -801,23 +799,7 @@ void ff8_swirl_init(float a1)
 
 int ff8_init_gamepad()
 {
-    if (use_sdl_gamepad)
-    {
-        if (sdlgamepad.Refresh())
-            return TRUE;
-    }
-    else if (xinput_connected)
-    {
-        if (gamepad.Refresh())
-            return TRUE;
-    }
-    else
-    {
-        if (joystick.Refresh())
-            return TRUE;
-    }
-
-    return FALSE;
+    return sdlgamepad.Refresh() ? TRUE : FALSE;
 }
 
 int ff8_get_analog_value(int8_t port, int type, int8_t offset)
@@ -865,199 +847,80 @@ LPDIJOYSTATE2 ff8_update_gamepad_status()
     ff8_externals.dinput_gamepad_state->lRx = 0;
     ff8_externals.dinput_gamepad_state->lRy = 0;
 
-    nxVibrationEngine.rumbleUpdate();
+    if (ff8_externals.gamepad_states->state_by_port[0].vibrate_option_enabled == 255)
+        nxVibrationEngine.rumbleUpdate();
+    else
+        nxVibrationEngine.stopAll();
 
     int lX = 0, lY = 0, rX = 0, rY = 0;
 
-    if (use_sdl_gamepad)
+    if (!sdlgamepad.Refresh() || !gamehacks.canInputBeProcessed())
     {
-        if (!sdlgamepad.Refresh() || !gamehacks.canInputBeProcessed())
-            return ff8_externals.dinput_gamepad_state;
-
-        if ((sdlgamepad.leftStickY > 0.5f) || sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_DPAD_UP))
-        {
-            ff8_externals.dinput_gamepad_state->lY = 0xFFFFFFFFFFFFFFFF;
-            ff8_externals.dinput_gamepad_state->rgdwPOV[0] = 0;
-        }
-        else if ((sdlgamepad.leftStickY < -0.5f) || sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_DPAD_DOWN))
-        {
-            ff8_externals.dinput_gamepad_state->lY = -0xFFFFFFFFFFFFFFFF;
-            ff8_externals.dinput_gamepad_state->rgdwPOV[0] = 18000;
-        }
-
-        if ((sdlgamepad.leftStickX < -0.5f) || sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_DPAD_LEFT))
-        {
-            ff8_externals.dinput_gamepad_state->lX = 0xFFFFFFFFFFFFFFFF;
-            ff8_externals.dinput_gamepad_state->rgdwPOV[0] = 27000;
-        }
-        else if ((sdlgamepad.leftStickX > 0.5f) || sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_DPAD_RIGHT))
-        {
-            ff8_externals.dinput_gamepad_state->lX = -0xFFFFFFFFFFFFFFFF;
-            ff8_externals.dinput_gamepad_state->rgdwPOV[0] = 9000;
-        }
-
-        lY = int(sdlgamepad.leftStickY * 0x80);
-        lX = int(sdlgamepad.leftStickX * 0x80);
-        rY = int(sdlgamepad.rightStickY * 0x80);
-        rX = int(sdlgamepad.rightStickX * 0x80);
-
-        if (sdlgamepad.rightStickY > 0.5f)
-            ff8_externals.dinput_gamepad_state->lRy = 0xFFFFFFFFFFFFFFFF;
-        else if (sdlgamepad.rightStickY < -0.5f)
-            ff8_externals.dinput_gamepad_state->lRy = -0xFFFFFFFFFFFFFFFF;
-
-        if (sdlgamepad.rightStickX > 0.5f)
-            ff8_externals.dinput_gamepad_state->lRx = -0xFFFFFFFFFFFFFFFF;
-        else if (sdlgamepad.rightStickX < -0.5f)
-            ff8_externals.dinput_gamepad_state->lRx = 0xFFFFFFFFFFFFFFFF;
-
-        ff8_externals.dinput_gamepad_state->lZ = 0;
-        ff8_externals.dinput_gamepad_state->lRz = 0;
-        ff8_externals.dinput_gamepad_state->rglSlider[0] = 0;
-        ff8_externals.dinput_gamepad_state->rglSlider[1] = 0;
-        ff8_externals.dinput_gamepad_state->rgdwPOV[1] = -1;
-        ff8_externals.dinput_gamepad_state->rgdwPOV[2] = -1;
-        ff8_externals.dinput_gamepad_state->rgdwPOV[3] = -1;
-        ff8_externals.dinput_gamepad_state->rgbButtons[0] = sdlgamepad.IsPressed(steam_stock_launcher ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_WEST) ? 0x80 : 0;           // Cross (Steam)/Square
-        ff8_externals.dinput_gamepad_state->rgbButtons[1] = sdlgamepad.IsPressed(steam_stock_launcher ? SDL_GAMEPAD_BUTTON_EAST : SDL_GAMEPAD_BUTTON_SOUTH) ? 0x80 : 0;           // Circle (Steam)/Cross
-        ff8_externals.dinput_gamepad_state->rgbButtons[2] = sdlgamepad.IsPressed(steam_stock_launcher ? SDL_GAMEPAD_BUTTON_WEST : SDL_GAMEPAD_BUTTON_EAST) ? 0x80 : 0;            // Square (Steam)/Circle
-        ff8_externals.dinput_gamepad_state->rgbButtons[3] = sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_NORTH) ? 0x80 : 0;                                                            // Triangle
-        ff8_externals.dinput_gamepad_state->rgbButtons[4] = sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) ? 0x80 : 0;                                                    // L1
-        ff8_externals.dinput_gamepad_state->rgbButtons[5] = sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) ? 0x80 : 0;                                                   // R1
-        ff8_externals.dinput_gamepad_state->rgbButtons[6] = (steam_stock_launcher ? sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_BACK) : sdlgamepad.leftTrigger > 0.85f) ? 0x80 : 0;   // SELECT (Steam)/L2
-        ff8_externals.dinput_gamepad_state->rgbButtons[7] = (steam_stock_launcher ? sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_START) : sdlgamepad.rightTrigger > 0.85f) ? 0x80 : 0; // START (Steam)/R2
-        ff8_externals.dinput_gamepad_state->rgbButtons[8] = (steam_stock_launcher ? sdlgamepad.leftTrigger > 0.85f : sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_BACK)) ? 0x80 : 0;   // L2 (Steam)/SELECT
-        ff8_externals.dinput_gamepad_state->rgbButtons[9] = (steam_stock_launcher ? sdlgamepad.rightTrigger > 0.85f : sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_START)) ? 0x80 : 0; // R2 (Steam)/START
-        ff8_externals.dinput_gamepad_state->rgbButtons[10] = sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_LEFT_STICK) ? 0x80 : 0;                                                      // L3
-        ff8_externals.dinput_gamepad_state->rgbButtons[11] = sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_RIGHT_STICK) ? 0x80 : 0;                                                     // R3
-        ff8_externals.dinput_gamepad_state->rgbButtons[12] = sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_GUIDE) ? 0x80 : 0;                                                           // PS Button
+        std::memset(ff8_externals.dinput_gamepad_state, 0, sizeof(*ff8_externals.dinput_gamepad_state));
+        for (DWORD &pov : ff8_externals.dinput_gamepad_state->rgdwPOV)
+            pov = -1;
+        left_stick_x = left_stick_y = right_stick_x = right_stick_y = 0x80;
+        return ff8_externals.dinput_gamepad_state;
     }
-    else if (xinput_connected)
+
+    if ((sdlgamepad.leftStickY > 0.5f) || sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_DPAD_UP))
     {
-        if (!gamepad.Refresh() || !gamehacks.canInputBeProcessed())
-            return 0;
-
-        if ((gamepad.leftStickY > 0.5f) || gamepad.IsPressed(XINPUT_GAMEPAD_DPAD_UP))
-        {
-            ff8_externals.dinput_gamepad_state->lY = 0xFFFFFFFFFFFFFFFF;
-            ff8_externals.dinput_gamepad_state->rgdwPOV[0] = 0;
-        }
-        else if ((gamepad.leftStickY < -0.5f) || gamepad.IsPressed(XINPUT_GAMEPAD_DPAD_DOWN))
-        {
-            ff8_externals.dinput_gamepad_state->lY = -0xFFFFFFFFFFFFFFFF;
-            ff8_externals.dinput_gamepad_state->rgdwPOV[0] = 18000;
-        }
-
-        if ((gamepad.leftStickX < -0.5f) || gamepad.IsPressed(XINPUT_GAMEPAD_DPAD_LEFT))
-        {
-            ff8_externals.dinput_gamepad_state->lX = 0xFFFFFFFFFFFFFFFF;
-            ff8_externals.dinput_gamepad_state->rgdwPOV[0] = 27000;
-        }
-        else if ((gamepad.leftStickX > 0.5f) || gamepad.IsPressed(XINPUT_GAMEPAD_DPAD_RIGHT))
-        {
-            ff8_externals.dinput_gamepad_state->lX = -0xFFFFFFFFFFFFFFFF;
-            ff8_externals.dinput_gamepad_state->rgdwPOV[0] = 9000;
-        }
-
-        lY = int(gamepad.leftStickY * 0x80);
-        lX = int(gamepad.leftStickX * 0x80);
-        rY = int(gamepad.rightStickY * 0x80);
-        rX = int(gamepad.rightStickX * 0x80);
-
-        if (gamepad.rightStickY > 0.5f)
-            ff8_externals.dinput_gamepad_state->lRy = 0xFFFFFFFFFFFFFFFF;
-        else if (gamepad.rightStickY < -0.5f)
-            ff8_externals.dinput_gamepad_state->lRy = -0xFFFFFFFFFFFFFFFF;
-
-        if (gamepad.rightStickX > 0.5f)
-            ff8_externals.dinput_gamepad_state->lRx = -0xFFFFFFFFFFFFFFFF;
-        else if (gamepad.rightStickX < -0.5f)
-            ff8_externals.dinput_gamepad_state->lRx = 0xFFFFFFFFFFFFFFFF;
-
-        ff8_externals.dinput_gamepad_state->lZ = 0;
-        ff8_externals.dinput_gamepad_state->lRz = 0;
-        ff8_externals.dinput_gamepad_state->rglSlider[0] = 0;
-        ff8_externals.dinput_gamepad_state->rglSlider[1] = 0;
-        ff8_externals.dinput_gamepad_state->rgdwPOV[1] = -1;
-        ff8_externals.dinput_gamepad_state->rgdwPOV[2] = -1;
-        ff8_externals.dinput_gamepad_state->rgdwPOV[3] = -1;
-        ff8_externals.dinput_gamepad_state->rgbButtons[0] = gamepad.IsPressed(steam_stock_launcher ? XINPUT_GAMEPAD_A : XINPUT_GAMEPAD_X) ? 0x80 : 0;                   // Cross (Steam)/Square
-        ff8_externals.dinput_gamepad_state->rgbButtons[1] = gamepad.IsPressed(steam_stock_launcher ? XINPUT_GAMEPAD_B : XINPUT_GAMEPAD_A) ? 0x80 : 0;                   // Circle (Steam)/Cross
-        ff8_externals.dinput_gamepad_state->rgbButtons[2] = gamepad.IsPressed(steam_stock_launcher ? XINPUT_GAMEPAD_X : XINPUT_GAMEPAD_B) ? 0x80 : 0;                   // Square (Steam)/Circle
-        ff8_externals.dinput_gamepad_state->rgbButtons[3] = gamepad.IsPressed(XINPUT_GAMEPAD_Y) ? 0x80 : 0;                                                             // Triangle
-        ff8_externals.dinput_gamepad_state->rgbButtons[4] = gamepad.IsPressed(XINPUT_GAMEPAD_LEFT_SHOULDER) ? 0x80 : 0;                                                 // L1
-        ff8_externals.dinput_gamepad_state->rgbButtons[5] = gamepad.IsPressed(XINPUT_GAMEPAD_RIGHT_SHOULDER) ? 0x80 : 0;                                                // R1
-        ff8_externals.dinput_gamepad_state->rgbButtons[6] = (steam_stock_launcher ? gamepad.IsPressed(XINPUT_GAMEPAD_BACK) : gamepad.leftTrigger > 0.85f) ? 0x80 : 0;   // SELECT (Steam)/L2
-        ff8_externals.dinput_gamepad_state->rgbButtons[7] = (steam_stock_launcher ? gamepad.IsPressed(XINPUT_GAMEPAD_START) : gamepad.rightTrigger > 0.85f) ? 0x80 : 0; // START (Steam)/R2
-        ff8_externals.dinput_gamepad_state->rgbButtons[8] = (steam_stock_launcher ? gamepad.leftTrigger > 0.85f : gamepad.IsPressed(XINPUT_GAMEPAD_BACK)) ? 0x80 : 0;   // L2 (Steam)/SELECT
-        ff8_externals.dinput_gamepad_state->rgbButtons[9] = (steam_stock_launcher ? gamepad.rightTrigger > 0.85f : gamepad.IsPressed(XINPUT_GAMEPAD_START)) ? 0x80 : 0; // R2 (Steam)/START
-        ff8_externals.dinput_gamepad_state->rgbButtons[10] = gamepad.IsPressed(XINPUT_GAMEPAD_LEFT_THUMB) ? 0x80 : 0;                                                   // L3
-        ff8_externals.dinput_gamepad_state->rgbButtons[11] = gamepad.IsPressed(XINPUT_GAMEPAD_RIGHT_THUMB) ? 0x80 : 0;                                                  // R3
-        ff8_externals.dinput_gamepad_state->rgbButtons[12] = gamepad.IsPressed(0x400) ? 0x80 : 0;                                                                       // PS Button
+        ff8_externals.dinput_gamepad_state->lY = 0xFFFFFFFFFFFFFFFF;
+        ff8_externals.dinput_gamepad_state->rgdwPOV[0] = 0;
     }
-    else
+    else if ((sdlgamepad.leftStickY < -0.5f) || sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_DPAD_DOWN))
     {
-        if (!joystick.Refresh() || !gamehacks.canInputBeProcessed())
-            return 0;
-
-        if ((joystick.GetState()->lY < joystick.GetDeadZone(-0.5f)) || joystick.GetState()->rgdwPOV[0] == 0)
-        {
-            ff8_externals.dinput_gamepad_state->lY = 0xFFFFFFFFFFFFFFFF;
-            ff8_externals.dinput_gamepad_state->rgdwPOV[0] = 0;
-        }
-        else if ((joystick.GetState()->lY > joystick.GetDeadZone(0.5f)) || joystick.GetState()->rgdwPOV[0] == 18000)
-        {
-            ff8_externals.dinput_gamepad_state->lY = -0xFFFFFFFFFFFFFFFF;
-            ff8_externals.dinput_gamepad_state->rgdwPOV[0] = 18000;
-        }
-
-        if ((joystick.GetState()->lX < joystick.GetDeadZone(-0.5f)) || joystick.GetState()->rgdwPOV[0] == 27000)
-        {
-            ff8_externals.dinput_gamepad_state->lX = 0xFFFFFFFFFFFFFFFF;
-            ff8_externals.dinput_gamepad_state->rgdwPOV[0] = 27000;
-        }
-        else if ((joystick.GetState()->lX > joystick.GetDeadZone(0.5f)) || joystick.GetState()->rgdwPOV[0] == 9000)
-        {
-            ff8_externals.dinput_gamepad_state->lX = -0xFFFFFFFFFFFFFFFF;
-            ff8_externals.dinput_gamepad_state->rgdwPOV[0] = 9000;
-        }
-
-        lY = -int(joystick.GetState()->lY * 0x80 / SHRT_MAX);
-        lX = int(joystick.GetState()->lX * 0x80 / SHRT_MAX);
-        rY = -int(joystick.GetState()->lRy * 0x80 / SHRT_MAX);
-        rX = int(joystick.GetState()->lRx * 0x80 / SHRT_MAX);
-
-        if (joystick.GetState()->lRy < joystick.GetDeadZone(-0.5f))
-            ff8_externals.dinput_gamepad_state->lRy = 0xFFFFFFFFFFFFFFFF;
-        else if (joystick.GetState()->lRy > joystick.GetDeadZone(0.5f))
-            ff8_externals.dinput_gamepad_state->lRy = -0xFFFFFFFFFFFFFFFF;
-
-        if (joystick.GetState()->lRx > joystick.GetDeadZone(0.5f))
-            ff8_externals.dinput_gamepad_state->lRx = -0xFFFFFFFFFFFFFFFF;
-        else if (joystick.GetState()->lRx < joystick.GetDeadZone(-0.5f))
-            ff8_externals.dinput_gamepad_state->lRx = 0xFFFFFFFFFFFFFFFF;
-
-        ff8_externals.dinput_gamepad_state->lZ = 0;
-        ff8_externals.dinput_gamepad_state->lRz = 0;
-        ff8_externals.dinput_gamepad_state->rglSlider[0] = 0;
-        ff8_externals.dinput_gamepad_state->rglSlider[1] = 0;
-        ff8_externals.dinput_gamepad_state->rgdwPOV[1] = -1;
-        ff8_externals.dinput_gamepad_state->rgdwPOV[2] = -1;
-        ff8_externals.dinput_gamepad_state->rgdwPOV[3] = -1;
-        ff8_externals.dinput_gamepad_state->rgbButtons[0] = joystick.GetState()->rgbButtons[0] & 0x80 ? 0x80 : 0;   // Square
-        ff8_externals.dinput_gamepad_state->rgbButtons[1] = joystick.GetState()->rgbButtons[1] & 0x80 ? 0x80 : 0;   // Cross
-        ff8_externals.dinput_gamepad_state->rgbButtons[2] = joystick.GetState()->rgbButtons[2] & 0x80 ? 0x80 : 0;   // Circle
-        ff8_externals.dinput_gamepad_state->rgbButtons[3] = joystick.GetState()->rgbButtons[3] & 0x80 ? 0x80 : 0;   // Triangle
-        ff8_externals.dinput_gamepad_state->rgbButtons[4] = joystick.GetState()->rgbButtons[4] & 0x80 ? 0x80 : 0;   // L1
-        ff8_externals.dinput_gamepad_state->rgbButtons[5] = joystick.GetState()->rgbButtons[5] & 0x80 ? 0x80 : 0;   // R1
-        ff8_externals.dinput_gamepad_state->rgbButtons[6] = joystick.GetState()->rgbButtons[6] & 0x80 ? 0x80 : 0;   // L2
-        ff8_externals.dinput_gamepad_state->rgbButtons[7] = joystick.GetState()->rgbButtons[7] & 0x80 ? 0x80 : 0;   // R2
-        ff8_externals.dinput_gamepad_state->rgbButtons[8] = joystick.GetState()->rgbButtons[8] & 0x80 ? 0x80 : 0;   // SELECT
-        ff8_externals.dinput_gamepad_state->rgbButtons[9] = joystick.GetState()->rgbButtons[9] & 0x80 ? 0x80 : 0;   // START
-        ff8_externals.dinput_gamepad_state->rgbButtons[10] = joystick.GetState()->rgbButtons[10] & 0x80 ? 0x80 : 0; // L3
-        ff8_externals.dinput_gamepad_state->rgbButtons[11] = joystick.GetState()->rgbButtons[11] & 0x80 ? 0x80 : 0; // R3
-        ff8_externals.dinput_gamepad_state->rgbButtons[12] = joystick.GetState()->rgbButtons[12] & 0x80 ? 0x80 : 0; // PS Button
+        ff8_externals.dinput_gamepad_state->lY = -0xFFFFFFFFFFFFFFFF;
+        ff8_externals.dinput_gamepad_state->rgdwPOV[0] = 18000;
     }
+
+    if ((sdlgamepad.leftStickX < -0.5f) || sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_DPAD_LEFT))
+    {
+        ff8_externals.dinput_gamepad_state->lX = 0xFFFFFFFFFFFFFFFF;
+        ff8_externals.dinput_gamepad_state->rgdwPOV[0] = 27000;
+    }
+    else if ((sdlgamepad.leftStickX > 0.5f) || sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_DPAD_RIGHT))
+    {
+        ff8_externals.dinput_gamepad_state->lX = -0xFFFFFFFFFFFFFFFF;
+        ff8_externals.dinput_gamepad_state->rgdwPOV[0] = 9000;
+    }
+
+    lY = int(sdlgamepad.leftStickY * 0x80);
+    lX = int(sdlgamepad.leftStickX * 0x80);
+    rY = int(sdlgamepad.rightStickY * 0x80);
+    rX = int(sdlgamepad.rightStickX * 0x80);
+
+    if (sdlgamepad.rightStickY > 0.5f)
+        ff8_externals.dinput_gamepad_state->lRy = 0xFFFFFFFFFFFFFFFF;
+    else if (sdlgamepad.rightStickY < -0.5f)
+        ff8_externals.dinput_gamepad_state->lRy = -0xFFFFFFFFFFFFFFFF;
+
+    if (sdlgamepad.rightStickX > 0.5f)
+        ff8_externals.dinput_gamepad_state->lRx = -0xFFFFFFFFFFFFFFFF;
+    else if (sdlgamepad.rightStickX < -0.5f)
+        ff8_externals.dinput_gamepad_state->lRx = 0xFFFFFFFFFFFFFFFF;
+
+    ff8_externals.dinput_gamepad_state->lZ = 0;
+    ff8_externals.dinput_gamepad_state->lRz = 0;
+    ff8_externals.dinput_gamepad_state->rglSlider[0] = 0;
+    ff8_externals.dinput_gamepad_state->rglSlider[1] = 0;
+    ff8_externals.dinput_gamepad_state->rgdwPOV[1] = -1;
+    ff8_externals.dinput_gamepad_state->rgdwPOV[2] = -1;
+    ff8_externals.dinput_gamepad_state->rgdwPOV[3] = -1;
+    bool stockMapping = steam_stock_launcher && !sdlgamepad.IsLegacyJoystick();
+    ff8_externals.dinput_gamepad_state->rgbButtons[0] = sdlgamepad.IsPressed(stockMapping ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_WEST) ? 0x80 : 0;              // Cross (Steam)/Square
+    ff8_externals.dinput_gamepad_state->rgbButtons[1] = sdlgamepad.IsPressed(stockMapping ? SDL_GAMEPAD_BUTTON_EAST : SDL_GAMEPAD_BUTTON_SOUTH) ? 0x80 : 0;              // Circle (Steam)/Cross
+    ff8_externals.dinput_gamepad_state->rgbButtons[2] = sdlgamepad.IsPressed(stockMapping ? SDL_GAMEPAD_BUTTON_WEST : SDL_GAMEPAD_BUTTON_EAST) ? 0x80 : 0;               // Square (Steam)/Circle
+    ff8_externals.dinput_gamepad_state->rgbButtons[3] = sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_NORTH) ? 0x80 : 0;                                                       // Triangle
+    ff8_externals.dinput_gamepad_state->rgbButtons[4] = sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) ? 0x80 : 0;                                               // L1
+    ff8_externals.dinput_gamepad_state->rgbButtons[5] = sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) ? 0x80 : 0;                                              // R1
+    ff8_externals.dinput_gamepad_state->rgbButtons[6] = (stockMapping ? sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_BACK) : sdlgamepad.IsTriggerPressed(true)) ? 0x80 : 0;   // SELECT (Steam)/L2
+    ff8_externals.dinput_gamepad_state->rgbButtons[7] = (stockMapping ? sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_START) : sdlgamepad.IsTriggerPressed(false)) ? 0x80 : 0; // START (Steam)/R2
+    ff8_externals.dinput_gamepad_state->rgbButtons[8] = (stockMapping ? sdlgamepad.IsTriggerPressed(true) : sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_BACK)) ? 0x80 : 0;   // L2 (Steam)/SELECT
+    ff8_externals.dinput_gamepad_state->rgbButtons[9] = (stockMapping ? sdlgamepad.IsTriggerPressed(false) : sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_START)) ? 0x80 : 0; // R2 (Steam)/START
+    ff8_externals.dinput_gamepad_state->rgbButtons[10] = sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_LEFT_STICK) ? 0x80 : 0;                                                 // L3
+    ff8_externals.dinput_gamepad_state->rgbButtons[11] = sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_RIGHT_STICK) ? 0x80 : 0;                                                // R3
+    ff8_externals.dinput_gamepad_state->rgbButtons[12] = sdlgamepad.IsPressed(SDL_GAMEPAD_BUTTON_GUIDE) ? 0x80 : 0;                                                      // PS Button
 
     left_stick_y = -lY + 0x80;
     if (left_stick_y > 255)
@@ -1102,7 +965,7 @@ LPDIJOYSTATE2 ff8_update_gamepad_status()
 
 int ff8_get_input_device_capabilities_number_of_buttons(int a1)
 {
-    return (use_sdl_gamepad || xinput_connected) ? 10 : std::min<DWORD>(joystick.GetCaps()->dwButtons, 10);
+    return std::min(sdlgamepad.GetButtonCount(), 10);
 }
 
 static int (*ff8_field_key_tests[4])(ff8_field_state_common *);

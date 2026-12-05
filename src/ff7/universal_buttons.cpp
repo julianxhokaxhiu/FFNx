@@ -2,10 +2,8 @@
 
 #include "../cfg.h"
 #include "defs.h"
-#include "../gamepad.h"
 #include "../globals.h"
 #include "../gl.h"
-#include "../joystick.h"
 #include "../log.h"
 #include "../renderer.h"
 #include "../saveload.h"
@@ -275,20 +273,11 @@ static prompt_atlas select_prompt_atlas()
     if (ff7_psx_mode)
         return prompt_atlas::native_psx;
 
-    if (use_sdl_gamepad)
-    {
-        if (!sdlgamepad.CheckConnection())
-            return prompt_atlas::keyboard;
-        if (sdlgamepad.IsSwitch())
-            return prompt_atlas::switch_controller;
-        return sdlgamepad.IsXbox() ? prompt_atlas::xbox : prompt_atlas::playstation;
-    }
-
-    if (xinput_connected || gamepad.CheckConnection())
-        return prompt_atlas::xbox;
-    if (joystick.CheckConnection())
-        return prompt_atlas::playstation;
-    return prompt_atlas::keyboard;
+    if (!sdlgamepad.CheckConnection())
+        return prompt_atlas::keyboard;
+    if (sdlgamepad.IsSwitch())
+        return prompt_atlas::switch_controller;
+    return sdlgamepad.IsXbox() ? prompt_atlas::xbox : prompt_atlas::playstation;
 }
 
 void universal_buttons_unload()

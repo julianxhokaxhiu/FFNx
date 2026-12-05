@@ -53,9 +53,8 @@
 #include "music.h"
 #include "sfx.h"
 #include "saveload.h"
-#include "gamepad.h"
-#include "joystick.h"
 #include "sdl_gamepad.h"
+#include "vibration.h"
 #include "input.h"
 #include "field.h"
 #include "world.h"
@@ -213,7 +212,6 @@ char basedir[BASEDIR_LENGTH];
 
 uint32_t version;
 
-bool xinput_connected = false;
 bool sdl_gamepad_connected = false;
 
 bool simulate_OK_button = false;
@@ -1086,6 +1084,10 @@ void common_cleanup(struct game_obj *game_object)
     if (trace_all)
         ffnx_trace("dll_gfx: cleanup\n");
 
+    if (ff8)
+        nxVibrationEngine.stopAll();
+    sdlgamepad.Shutdown();
+
     if (steam_edition)
     {
         if (!ff8)
@@ -1292,42 +1294,17 @@ void common_flip(struct game_obj *game_object)
         }
     }
 
-    // if enabled within FFNx.toml: SDL Gamepad will be prioritized over XInput/DirectInput
-    if (use_sdl_gamepad)
+    if (!sdl_gamepad_connected && sdlgamepad.CheckConnection())
     {
-        if (!sdl_gamepad_connected && sdlgamepad.CheckConnection())
-        {
-            if (trace_all || trace_gamepad)
-                ffnx_trace("SDL gamepad: connected (%s)\n", sdlgamepad.GetName());
-            sdl_gamepad_connected = true;
-        }
-        else if (sdl_gamepad_connected && !sdlgamepad.CheckConnection())
-        {
-            if (trace_all || trace_gamepad)
-                ffnx_trace("SDL gamepad: disconnected.\n");
-            sdl_gamepad_connected = false;
-        }
+        if (trace_all || trace_gamepad)
+            ffnx_trace("SDL gamepad: connected (%s)\n", sdlgamepad.GetName());
+        sdl_gamepad_connected = true;
     }
-    else
+    else if (sdl_gamepad_connected && !sdlgamepad.CheckConnection())
     {
-        // Enable XInput if a compatible gamepad is detected while playing the game, otherwise continue with native DInput
-        if (!xinput_connected && gamepad.CheckConnection())
-        {
-            if (trace_all || trace_gamepad)
-                ffnx_trace("XInput controller: connected.\n");
-
-            xinput_connected = true;
-
-            // Release any previous DirectInput attached controller, if any
-            joystick.Clean();
-        }
-        else if (xinput_connected && !gamepad.CheckConnection())
-        {
-            if (trace_all || trace_gamepad)
-                ffnx_trace("XInput controller: disconnected.\n");
-
-            xinput_connected = false;
-        }
+        if (trace_all || trace_gamepad)
+            ffnx_trace("SDL gamepad: disconnected.\n");
+        sdl_gamepad_connected = false;
     }
 
     frame_counter++;

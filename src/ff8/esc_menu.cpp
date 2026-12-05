@@ -129,7 +129,7 @@ static void exit_game()
     ((ff8_game_obj *)common_externals.get_game_object())->do_quit = 1;
 }
 
-static void restart_game()
+void ff8_esc_menu_restart()
 {
     restart_frames = 30; // Ctrl+R held for a while, the game resets after more than 5 checks in a row
 }
@@ -220,7 +220,7 @@ int ff8_esc_menu_pause_screen(int callback)
         return 0;
 
     if (choice == ESC_MENU_RESTART)
-        restart_game(); // The field and world map check Ctrl+R only while they run
+        ff8_esc_menu_restart(); // The field and world map check Ctrl+R only while they run
 
     return 1;
 }
@@ -239,7 +239,7 @@ ff8_draw_menu_sprite_texture_infos *ff8_esc_menu_battle_pause_window(int a1, ff8
         if (choice == ESC_MENU_EXIT)
             exit_game();
         if (choice == ESC_MENU_RESTART)
-            restart_game(); // The battle checks Ctrl+R while paused
+            ff8_esc_menu_restart(); // The battle checks Ctrl+R while paused
     }
 
     draw_menu(a1, ff8_externals.battle_pause_window_rect);

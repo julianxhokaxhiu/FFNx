@@ -5,6 +5,7 @@
 ## Common
 
 - Audio: Reduce latency issues and introduce frequency autodetection ( https://github.com/julianxhokaxhiu/FFNx/issues/1075 )
+- Input: Deprecate DInput/XInput in favour of SDL3. This will allow us to support out of the box controllers like Nintendo Switch, 8BitDo, etc.
 - Rendering: Vulkan now supports HDR10 rendering
 
 ## FF7

@@ -40,7 +40,8 @@ FFNx tries each extension listed in the `mod_ext` configuration option, in order
 
 ## Device selection and fallback
 
-When SDL gamepad input is enabled, FFNx selects the Xbox, PlayStation, or Nintendo Switch atlas from the connected controller type. Switch Pro Controllers, individual Joy-Cons, and paired Joy-Cons use the Switch atlas. With the legacy input backend, XInput devices use the Xbox atlas, DirectInput joysticks use the PlayStation atlas, and keyboard input uses the keyboard atlas.
+FFNx selects the Xbox, PlayStation, or Nintendo Switch atlas from the connected SDL controller type. Switch Pro Controllers, individual Joy-Cons, and paired Joy-Cons use the Switch atlas. Joysticks without a gamepad mapping use the PlayStation atlas; keyboard input uses the keyboard atlas.
+When several controllers are connected, FFNx prioritizes Xbox-type controllers, then non-Xbox controllers with rumble, and keeps the current controller among equally ranked devices. SDL temporarily opens other controllers to check rumble capability; this can interrupt their use by other applications.
 
 If the selected keyboard, Xbox, or Switch atlas is missing, FFNx falls back to the available `buttons_ps4` atlas format. If the selected image has the wrong proportions, FFNx rejects it and records a warning in `FFNx.log`.
 

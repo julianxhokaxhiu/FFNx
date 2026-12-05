@@ -30,6 +30,8 @@
 char vibrateName[32] = "";
 ff8_menu_config_input_keymap menu_options_keymap_desc[11];
 
+int ff8_set_vibration(const uint8_t *data, int set, int intensity);
+
 int ff8_vibrate_capability(int port)
 {
     if (trace_all)
@@ -48,8 +50,17 @@ int ff8_game_is_paused(int callback)
 
     if (nxVibrationEngine.canRumble())
     {
+        auto getVibrationEnabled = (int (*)(uint8_t))ff8_externals.vibration_get_is_enabled;
+        bool wasEnabled = getVibrationEnabled(0) == 255;
+
         // Reroute to the vibrate pause menu
         int ret = ff8_externals.pause_menu_with_vibration(callback);
+
+        if (!wasEnabled && getVibrationEnabled(0) == 255)
+        {
+            if (!ff8_externals.vibrate_data_main || !*ff8_externals.vibrate_data_main || ff8_set_vibration(*ff8_externals.vibrate_data_main, 1, 1) <= 0)
+                ffnx_warning("FF8: failed to start vibration preview\n");
+        }
 
         int keyon = ff8_externals.get_keyon(0, 0);
         // Press pause again
@@ -77,6 +88,8 @@ void vibrate(int left, int right)
         nxVibrationEngine.setRightMotorValue(right);
         nxVibrationEngine.rumbleUpdate();
     }
+    else
+        nxVibrationEngine.stopAll();
 }
 
 void apply_vibrate_calc(char port, int left, int right)
@@ -279,6 +292,7 @@ void vibration_init()
 
     // Replace pause menus
     replace_call(uint32_t(ff8_externals.check_game_is_paused) + 0x88, ff8_game_is_paused);
+    replace_call(uint32_t(ff8_externals.pause_menu_with_vibration) + 0x26A, noop_a3);
     // The vibration pause screen must not clear the pause flag, or the countdown and the game time keep running
     replace_call(uint32_t(ff8_externals.pause_menu_with_vibration) + 0x27E, noop_a1);
     replace_call(ff8_externals.battle_pause_sub_4CD140 + (JP_VERSION ? 0x1F1 : 0x225), alternate_pause_battle);

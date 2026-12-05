@@ -21,6 +21,7 @@
 /****************************************************************************/
 
 #include <toml++/toml.h>
+#include <cmath>
 
 #include "cfg.h"
 #include "common.h"
@@ -131,7 +132,6 @@ bool ff7_psx_mode;
 bool ff7_footsteps;
 bool ff7_field_center;
 long ff7_field_autosize_text_box;
-bool use_sdl_gamepad;
 bool ff7_japanese_text;
 bool enable_analogue_controls;
 bool enable_inverted_vertical_camera_controls;
@@ -182,6 +182,16 @@ std::vector<std::string> get_string_or_array_of_strings(const toml::node_view<to
     }
 
     return std::vector<std::string>(1, node.value_or(""));
+}
+
+static double controller_deadzone(const char *name, double value)
+{
+    if (!std::isfinite(value) || value < 0.0 || value > 1.0)
+    {
+        ffnx_warning("Invalid %s value %g; using 0.1 (valid range: 0 to 1).\n", name, value);
+        return 0.1;
+    }
+    return value;
 }
 
 void read_cfg()
@@ -306,16 +316,15 @@ void read_cfg()
     ff7_field_center = config["ff7_field_center"].value_or(true);
     ff7_field_autosize_text_box = config["ff7_field_autosize_text_box"].value_or(0);
     ff7_multibyte_font = config["ff7_multibyte_font"].value_or(false);
-    use_sdl_gamepad = config["use_sdl_gamepad"].value_or(false);
     ff7_japanese_text = config["ff7_japanese_text"].value_or(false);
     ff7_japanese_edition = config["ff7_japanese_edition"].value_or(false);
     enable_analogue_controls = config["enable_analogue_controls"].value_or(false);
     enable_inverted_vertical_camera_controls = config["enable_inverted_vertical_camera_controls"].value_or(false);
     enable_inverted_horizontal_camera_controls = config["enable_inverted_horizontal_camera_controls"].value_or(false);
-    left_analog_stick_deadzone = config["left_analog_stick_deadzone"].value_or(0.1);
-    right_analog_stick_deadzone = config["right_analog_stick_deadzone"].value_or(0.1);
-    left_analog_trigger_deadzone = config["left_analog_trigger_deadzone"].value_or(0.1);
-    right_analog_trigger_deadzone = config["right_analog_trigger_deadzone"].value_or(0.1);
+    left_analog_stick_deadzone = controller_deadzone("left_analog_stick_deadzone", config["left_analog_stick_deadzone"].value_or(0.1));
+    right_analog_stick_deadzone = controller_deadzone("right_analog_stick_deadzone", config["right_analog_stick_deadzone"].value_or(0.1));
+    left_analog_trigger_deadzone = controller_deadzone("left_analog_trigger_deadzone", config["left_analog_trigger_deadzone"].value_or(0.1));
+    right_analog_trigger_deadzone = controller_deadzone("right_analog_trigger_deadzone", config["right_analog_trigger_deadzone"].value_or(0.1));
     enable_auto_run = config["enable_auto_run"].value_or(false);
     external_vibrate_path = config["external_vibrate_path"].value_or("");
     enable_steam_achievements = config["enable_steam_achievements"].value_or(false);

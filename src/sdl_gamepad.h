@@ -21,6 +21,7 @@
 
 #pragma once
 
+#include <unordered_set>
 #include <Windows.h>
 #include <SDL3/SDL.h>
 
@@ -31,11 +32,29 @@ class SDLGamepad
 {
   private:
     SDL_Gamepad *sdlgamepad = nullptr;
+    SDL_Joystick *rawJoystick = nullptr;
+    SDL_Haptic *haptic = nullptr;
+    SDL_HapticEffectID hapticEffect = -1;
     SDL_JoystickID sdlInstanceId = 0;
     bool sdlInitialized = false;
+    bool hapticInitialized = false;
+    bool hapticAttempted = false;
+    bool hapticOpenFailed = false;
+    bool useNativeRumble = false;
+    bool rumbleFailureLogged = false;
+    bool deviceScanPending = true;
+    bool deviceEnumerationFailureLogged = false;
+    Uint64 nextDeviceScan = 0;
+    Uint64 nextRumbleRefresh = 0;
+    std::unordered_set<SDL_JoystickID> deviceOpenFailures;
 
     bool init();
     void GamepadEvents();
+    bool selectGamepad();
+    bool probeRumble(SDL_JoystickID id, bool mapped, bool &failed);
+    bool openGamepad(SDL_JoystickID id, bool mapped);
+    bool openHaptic();
+    bool hasNativeRumble() const;
     void closeGamepad();
 
   public:
@@ -49,11 +68,20 @@ class SDLGamepad
     float rightTrigger = 0.0f;
 
     int GetPort() const;
+    SDL_JoystickID GetDeviceId() const;
     const char *GetName() const;
     bool IsXbox() const;
     bool IsSwitch() const;
+    bool IsLegacyJoystick() const;
+    bool UsesXInputStyle() const;
+    Sint16 GetRawAxis(int axis) const;
+    Sint16 GetRawLeftStickAxis(bool horizontal) const;
+    int GetButtonCount() const;
+    bool IsTriggerPressed(bool left) const;
     bool CheckConnection();
+    void Shutdown();
     bool HasRumble() const;
+    bool RumbleRefreshDue() const;
     bool Refresh();
     bool Vibrate(WORD wLeftMotorSpeed, WORD wRightMotorSpeed);
     bool IsPressed(SDL_GamepadButton) const;

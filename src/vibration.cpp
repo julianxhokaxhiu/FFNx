@@ -24,15 +24,13 @@
 
 #include <vector>
 
-#include "gamepad.h"
 #include "sdl_gamepad.h"
-#include "joystick.h"
 #include "globals.h"
 #include "log.h"
 
 NxVibrationEngine nxVibrationEngine;
 
-NxVibrationEngine::NxVibrationEngine() : _leftMotorStopTimeFrame(0), _left(0), _right(0), _currentLeft(0), _currentRight(0)
+NxVibrationEngine::NxVibrationEngine() : _leftMotorStopTimeFrame(0), _left(0), _right(0), _currentLeft(0), _currentRight(0), _currentSdlDevice(0)
 {
 }
 
@@ -51,10 +49,7 @@ void NxVibrationEngine::setLeftMotorValue(uint8_t force)
 
     if (force > 0)
     {
-        if (use_sdl_gamepad)
-            _leftMotorStopTimeFrame = (sdlgamepad.GetPort() > 0) ? frame_counter + LEFT_MOTOR_DURATION_FRAMES : 0;
-        else
-            _leftMotorStopTimeFrame = xinput_connected ? frame_counter + LEFT_MOTOR_DURATION_FRAMES : 0;
+        _leftMotorStopTimeFrame = frame_counter + LEFT_MOTOR_DURATION_FRAMES;
         _left = force;
     }
 }
@@ -69,7 +64,7 @@ void NxVibrationEngine::setRightMotorValue(uint8_t force)
 
 void NxVibrationEngine::stopAll()
 {
-    if (trace_all || trace_gamepad)
+    if ((trace_all || trace_gamepad) && (_left || _right))
         ffnx_trace("NxVibrationEngine::%s\n", __func__);
 
     _leftMotorStopTimeFrame = 0;
@@ -81,35 +76,24 @@ void NxVibrationEngine::stopAll()
 
 bool NxVibrationEngine::hasChanged() const
 {
-    return _currentLeft != _left || _currentRight != _right;
+    return _currentLeft != _left || _currentRight != _right || _currentSdlDevice != sdlgamepad.GetDeviceId() || sdlgamepad.RumbleRefreshDue();
 }
 
 void NxVibrationEngine::updateLeftMotorValue()
 {
-    if (use_sdl_gamepad)
+    if (sdlgamepad.GetPort() <= 0)
     {
-        if (sdlgamepad.GetPort() > 0 && _leftMotorStopTimeFrame > 0 && frame_counter > _leftMotorStopTimeFrame)
-        {
-            if (trace_all || trace_gamepad)
-                ffnx_trace("NxVibrationEngine::%s stop\n", __func__);
-            _leftMotorStopTimeFrame = 0;
-            _left = 0;
-        }
-        else if (sdlgamepad.GetPort() <= 0)
-        {
-            _leftMotorStopTimeFrame = 0;
-        }
+        _leftMotorStopTimeFrame = 0;
+        _left = 0;
     }
-    else if (xinput_connected && _leftMotorStopTimeFrame > 0 && frame_counter > _leftMotorStopTimeFrame)
+    else if (_left && !_leftMotorStopTimeFrame)
+        _leftMotorStopTimeFrame = frame_counter + LEFT_MOTOR_DURATION_FRAMES;
+    else if (_leftMotorStopTimeFrame > 0 && frame_counter > _leftMotorStopTimeFrame)
     {
         if (trace_all || trace_gamepad)
             ffnx_trace("NxVibrationEngine::%s stop\n", __func__);
         _leftMotorStopTimeFrame = 0;
         _left = 0;
-    }
-    else if (!xinput_connected)
-    {
-        _leftMotorStopTimeFrame = 0;
     }
 }
 
@@ -125,13 +109,7 @@ bool NxVibrationEngine::rumbleUpdate()
     if (trace_all || trace_gamepad)
         ffnx_trace("NxVibrationEngine::%s left=%d right=%d\n", __func__, _left, _right);
 
-    DWORD maxVibration;
-    if (use_sdl_gamepad)
-        maxVibration = UINT16_MAX;
-    else if (xinput_connected)
-        maxVibration = UINT16_MAX;
-    else
-        maxVibration = joystick.GetMaxVibration();
+    DWORD maxVibration = UINT16_MAX;
 
     DWORD left = _left * maxVibration / LEFT_MOTOR_MAX_VALUE;
     DWORD right = _right * maxVibration / RIGHT_MOTOR_MAX_VALUE;
@@ -145,18 +123,9 @@ bool NxVibrationEngine::rumbleUpdate()
         right = maxVibration;
     }
 
-    if (use_sdl_gamepad)
-    {
-        sdlgamepad.Vibrate(left, right);
-    }
-    else if (xinput_connected)
-    {
-        gamepad.Vibrate(left, right);
-    }
-    else
-    {
-        joystick.Vibrate(left, right);
-    }
+    if (!sdlgamepad.HasRumble() || !sdlgamepad.Vibrate(left, right))
+        return false;
+    _currentSdlDevice = sdlgamepad.GetDeviceId();
 
     _currentLeft = _left;
     _currentRight = _right;
@@ -166,18 +135,7 @@ bool NxVibrationEngine::rumbleUpdate()
 
 bool NxVibrationEngine::canRumble() const
 {
-    if (use_sdl_gamepad)
-    {
-        return sdlgamepad.GetPort() > 0 && sdlgamepad.HasRumble();
-    }
-    else if (xinput_connected)
-    {
-        return gamepad.GetPort() > 0;
-    }
-    else
-    {
-        return joystick.CheckConnection() && joystick.HasForceFeedback();
-    }
+    return sdlgamepad.GetPort() > 0 && sdlgamepad.HasRumble();
 }
 
 uint8_t *NxVibrationEngine::createVibrateDataFromConfig(const toml::parse_result &config)
