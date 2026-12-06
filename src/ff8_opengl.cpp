@@ -1246,6 +1246,15 @@ int ff8_opcode_battle(int unk)
     return ret;
 }
 
+uint32_t ff8_menu_battle_sound(void *battle_sound_data)
+{
+    // Battles started from the menu (Magical Lamp) skip the field and worldmap triggers
+    next_battle_scene_id = *ff8_externals.global_battle_encounter_id_1CFF6E0;
+    next_music_is_battle = true;
+
+    return ((uint32_t (*)(void *))ff8_externals.sm_battle_sound)(battle_sound_data);
+}
+
 int ff8_toggle_battle_field()
 {
     int ret = 0;
@@ -2285,6 +2294,7 @@ void ff8_init_hooks(struct game_obj *_game_object)
     // #####################
     replace_call_function(ff8_externals.sub_4789A0 + (JP_VERSION ? 0x674 : 0x68B), ff8_toggle_battle_field);
     replace_call_function(ff8_externals.battle_trigger_worldmap, ff8_toggle_battle_worldmap);
+    replace_call(ff8_externals.main_loop + (JP_VERSION ? 0x68E : 0x69D), ff8_menu_battle_sound);
 
     // Allow squaresoft logo skip by pressing a button
     patch_code_byte(ff8_externals.load_credits_image + 0x5FD, 0); // if (intro_step >= 0) ...
