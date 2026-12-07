@@ -245,62 +245,80 @@ static std::optional<PsxJapaneseWindow> load_psx_japanese_window(const char *ext
 
 static std::optional<ff7::PsxJapaneseWindow> psx_japanese_window;
 
-void restore_psx_western_font(ff7_tex_header *header)
+void restore_psx_menu_font(ff7_tex_header *header)
 {
-    if (!ff7_psx_mode || ff7_japanese_edition || ff7_multibyte_font)
+    if (!ff7_psx_mode)
         return;
 
-    const bool small_font = _stricmp(header->file.pc_name, "menu/btl_win_h") == 0;
-    if (!small_font && _stricmp(header->file.pc_name, "menu/usfont_l"))
+    const bool window_font = _stricmp(header->file.pc_name, "menu/btl_win_h") == 0;
+    const bool western_font = !ff7_japanese_edition && !ff7_multibyte_font;
+    if (!window_font && (!western_font || _stricmp(header->file.pc_name, "menu/usfont_l")))
         return;
 
     const auto &format = header->tex_format;
     if (!header->image_data || !format.use_palette || format.width != 256 || format.height != 256 || format.bytesperpixel != 1 || format.palette_size != 256 || header->palettes != 16 || header->palette_entries != 16)
     {
-        ffnx_error("Could not restore Western PSX font: incompatible font texture\n");
+        ffnx_error("Could not restore PSX menu font: incompatible font texture\n");
         return;
     }
 
-    static const auto window = []() -> std::optional<ff7::PsxJapaneseWindow> {
-        std::string path = std::string(basedir) + R"(\data\kernel\WINDOW.BIN)";
-        file_context context = {};
-        context.mode = FF7_FMODE_READ;
-        auto *file = open_file(&context, path.data());
-        if (!file)
-            return std::nullopt;
+    const auto *window = get_psx_japanese_window();
+    if (!ff7_japanese_edition)
+    {
+        static const auto western_window = []() -> std::optional<ff7::PsxJapaneseWindow> {
+            std::string path = std::string(basedir) + R"(\data\kernel\WINDOW.BIN)";
+            file_context context = {};
+            context.mode = FF7_FMODE_READ;
+            auto *file = open_file(&context, path.data());
+            if (!file)
+                return std::nullopt;
 
-        const uint32_t size = get_filesize(file);
-        constexpr uint32_t max_size = 3 * (6 + UINT16_MAX) + 2;
-        if (!size || size > max_size)
-        {
-            ffnx_error("Could not restore Western PSX font: invalid window archive size\n");
+            const uint32_t size = get_filesize(file);
+            constexpr uint32_t max_size = 3 * (6 + UINT16_MAX) + 2;
+            if (!size || size > max_size)
+            {
+                ffnx_error("Could not restore Western PSX font: invalid window archive size\n");
+                close_file(file);
+                return std::nullopt;
+            }
+            std::vector<uint8_t> bytes(size);
+            const bool read = read_file(size, bytes.data(), file) != 0;
             close_file(file);
-            return std::nullopt;
-        }
-        std::vector<uint8_t> bytes(size);
-        const bool read = read_file(size, bytes.data(), file) != 0;
-        close_file(file);
-        if (!read)
-            return std::nullopt;
+            if (!read)
+                return std::nullopt;
 
-        std::string error;
-        auto decoded = ff7::decode_window(bytes, error, 2);
-        if (!decoded)
-            ffnx_error("Could not restore Western PSX font: %s\n", error.c_str());
-        return decoded;
-    }();
+            std::string error;
+            auto decoded = ff7::decode_window(bytes, error, 2);
+            if (!decoded)
+                ffnx_error("Could not restore Western PSX font: %s\n", error.c_str());
+            return decoded;
+        }();
+        window = western_window ? &*western_window : nullptr;
+    }
     if (!window)
+    {
+        if (ff7_japanese_edition)
+            ffnx_error("Could not restore PSX menu font: Japanese window archive is not loaded\n");
         return;
+    }
 
-    // The window sheet shares its bottom-right quarter with the 8x8 font.
-    const auto &image = window->images[small_font ? 0 : 1];
-    const size_t origin = small_font ? 128 : 0;
-    const size_t height = small_font ? 256 : 252;
-    if (!small_font)
+    const auto restore = [header](const std::vector<uint8_t> &image, size_t x, size_t y, size_t width, size_t height) {
+        for (size_t row = y; row < y + height; ++row)
+            for (size_t column = x; column < x + width; ++column)
+                header->image_data[row * 256 + column] = (image[544 + row * 128 + column / 2] >> (4 * (column & 1))) & 15;
+    };
+    if (window_font)
+    {
+        // Numeric sprites use a separate ten-cell strip, not the text font.
+        restore(window->images[0], 136, 0, 80, 8);
+        if (western_font)
+            restore(window->images[0], 128, 128, 128, 128);
+    }
+    else
+    {
         std::fill_n(header->image_data, 256 * 256, 0);
-    for (size_t y = origin; y < height; ++y)
-        for (size_t x = origin; x < 256; ++x)
-            header->image_data[y * 256 + x] = (image[544 + y * 128 + x / 2] >> (4 * (x & 1))) & 15;
+        restore(window->images[1], 0, 0, 256, 252);
+    }
 }
 
 bool use_psx_japanese_font()
