@@ -24,6 +24,8 @@
 #include "field/precise_models.h"
 
 #define FIELD_GAUGE_BAR_COUNT 2
+// Returned by an opcode to go to the next instruction
+#define FIELD_OPCODE_CONTINUE 2
 
 // The game over field removes bars 0, 1 and 2, but there are only 2 bars: removing the third one changes the pointer to
 // the vibration data stored after them, and the game can then crash when it frees that data on exit
@@ -35,7 +37,7 @@ static int ff8_field_opcode_killbar(ff8_field_state_common *field)
     {
         field->stack_current_position--;
 
-        return 2; // Same as the game: go to the next instruction
+        return FIELD_OPCODE_CONTINUE;
     }
 
     return ff8_externals.opcode_killbar(field);
