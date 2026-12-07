@@ -33,6 +33,7 @@
 - Core: Fix battle weapons shaking in the hand holding them (Selphie's nunchaku) and field models looking warped (Squall's face in the infirmary) ( https://github.com/julianxhokaxhiu/FFNx/pull/1110 )
 - Core: Fix Eden's summon showing the pit and the sky in flat blue for one frame: a triangle with a vertex far off screen covered the screen, the PS1 never draws it ( https://github.com/julianxhokaxhiu/FFNx/pull/1091 )
 - Core: Fix lightning and acid streams drawn as thin or crossed lines (Quezacotl, Breath, Electric Discharge, Gastric Juice, Electrocute, Acid, Saliva, Dissolving Acid, Mega Spark, Mega Pulse Cannon, X-ATM092, Ultimecia), they are as wide as on PSX ( https://github.com/julianxhokaxhiu/FFNx/pull/1085 )
+- Core: Fix Quezacotl's summon showing pieces of its own texture on the lightning dome instead of the blue veil ( https://github.com/julianxhokaxhiu/FFNx/pull/1129 )
 - Core: Fix Scan not saving scanned enemies in the vanilla savemap field when no loose scene.out is found ( https://github.com/julianxhokaxhiu/FFNx/issues/1077 )
 - Core: Fix the countdown (Fire Cavern...) and the game time still running while the game is paused on the field or the world map with a rumble gamepad ( https://github.com/julianxhokaxhiu/FFNx/pull/1126 )
 - Core: Fix the Doom countdown drawn lower than on PSX and overlapping the second status countdown above battle models ( https://github.com/julianxhokaxhiu/FFNx/pull/1086 )
