@@ -784,6 +784,7 @@ ff8_worldmap_internal_highres_textures = true
 
 # Use icon textures for gamepad buttons instead of "B1", "B2", etc...
 # By default the PS1 icons are used from the game data.
+# Automatically enabled when a controller is detected and disabled on disconnect.
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ff8_use_gamepad_icons = false
 

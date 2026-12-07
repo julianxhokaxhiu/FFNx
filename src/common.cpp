@@ -41,6 +41,7 @@
 #include "hext.h"
 #include "ff8_data.h"
 
+#include "cfg.h"
 #include "crashdump.h"
 #include "macro.h"
 #include "ff7.h"
@@ -1299,12 +1300,16 @@ void common_flip(struct game_obj *game_object)
         if (trace_all || trace_gamepad)
             ffnx_trace("SDL gamepad: connected (%s)\n", sdlgamepad.GetName());
         sdl_gamepad_connected = true;
+        if (ff8)
+            ff8_use_gamepad_icons = true;
     }
     else if (sdl_gamepad_connected && !sdlgamepad.CheckConnection())
     {
         if (trace_all || trace_gamepad)
             ffnx_trace("SDL gamepad: disconnected.\n");
         sdl_gamepad_connected = false;
+        if (ff8)
+            ff8_use_gamepad_icons = false;
     }
 
     frame_counter++;
