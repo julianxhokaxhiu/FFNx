@@ -417,7 +417,10 @@ bool NxAudioEngine::playSFX(const char *name, int id, int channel, float panning
     const bool cached = stream == options->stream;
     if (cached && stream->mStream->loop_flag && _engine.isValidVoiceHandle(options->handle))
         return true;
-    if (!cached)
+    // Every voice of a stream shares its decoder: stop the previous one before playing the same effect again.
+    if (cached)
+        _engine.stop(options->handle);
+    else
     {
         // Resolve a candidate before replacing the channel so missing layers cannot evict its cached source.
         if (reusable)
