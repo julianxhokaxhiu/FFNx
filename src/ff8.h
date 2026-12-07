@@ -1823,6 +1823,7 @@ struct ff8_externals
     uint32_t opcode_getmusicoffset;
     uint32_t opcode_drawpoint;
     int (*opcode_cardgame)(int);
+    int (*opcode_killbar)(ff8_field_state_common *);
     uint32_t opcode_battle;
     uint32_t opcode_tuto;
     uint32_t opcode_mapjump;
