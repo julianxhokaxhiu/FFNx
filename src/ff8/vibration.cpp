@@ -50,8 +50,6 @@ int ff8_game_is_paused(int callback)
     {
         // Reroute to the vibrate pause menu
         int ret = ff8_externals.pause_menu_with_vibration(callback);
-        // This screen clears the pause flag on return, the countdown and the game time would keep running
-        ff8_externals.set_paused_sub_49F520(1);
 
         int keyon = ff8_externals.get_keyon(0, 0);
         // Press pause again
@@ -281,6 +279,8 @@ void vibration_init()
 
     // Replace pause menus
     replace_call(uint32_t(ff8_externals.check_game_is_paused) + 0x88, ff8_game_is_paused);
+    // The vibration pause screen must not clear the pause flag, or the countdown and the game time keep running
+    replace_call(uint32_t(ff8_externals.pause_menu_with_vibration) + 0x27E, noop_a1);
     replace_call(ff8_externals.battle_pause_sub_4CD140 + (JP_VERSION ? 0x1F1 : 0x225), alternate_pause_battle);
     replace_call(ff8_externals.battle_pause_window_sub_4CD350 + 0x8D, battle_pause_show_quit_game_text);
 

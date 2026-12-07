@@ -414,7 +414,6 @@ void ff8_find_externals()
     ff8_externals.get_command_key = (uint8_t (*)(int, int, int))get_relative_call(ff8_externals.draw_controller_or_keyboard_icons, 0x31);
     ff8_externals.sub_49BB30 = get_relative_call(ff8_externals.ff8_draw_icon_or_key1, 0xF6);
     ff8_externals.vibration_apply = get_relative_call(uint32_t(ff8_externals.pause_menu_with_vibration), 0xB4);
-    ff8_externals.set_paused_sub_49F520 = (int (*)(int))get_relative_call(uint32_t(ff8_externals.pause_menu_with_vibration), 0xBB);
     ff8_externals.vibration_set_is_enabled = get_relative_call(uint32_t(ff8_externals.pause_menu_with_vibration), 0xF3);
     ff8_externals.vibration_get_is_enabled = get_relative_call(uint32_t(ff8_externals.pause_menu_with_vibration), 0xA9);
     ff8_externals.get_keyon = (int (*)(int, int))get_relative_call(uint32_t(ff8_externals.pause_menu_with_vibration), 0xC9);
