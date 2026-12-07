@@ -569,12 +569,12 @@ static void install_psx_japanese_main_menu()
             break;
         }
     }
-    // PSX separators share the digits' baseline, without the PC's extra pixel.
+    // Japanese PSX uses one colon, one pixel below the numeric sprites.
     if (clock_valid)
     {
-        for (uint32_t call : clock_separators)
-            patch_code_byte(call - 9, 8 - small_text_vertical_inset);
-        ffnx_info("Japanese PSX clock ready: separators aligned with native digits\n");
+        patch_code_byte(clock_separators[0] - 9, 9 - small_text_vertical_inset);
+        memset_code(clock_separators[1], 0x90, 5);
+        ffnx_info("Japanese PSX clock ready: native colon baseline and minute/second gap\n");
     }
     installed = true;
     ffnx_info("Japanese PSX main-menu labels ready: native 8x8 text and limit-level spacing\n");

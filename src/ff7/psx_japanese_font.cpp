@@ -311,6 +311,7 @@ void restore_psx_menu_font(ff7_tex_header *header)
     {
         // Numeric sprites use a separate ten-cell strip, not the text font.
         restore(window->images[0], 136, 0, 80, 8);
+        restore(window->images[0], 144, 32, 16, 32);
         if (western_font)
             restore(window->images[0], 128, 128, 128, 128);
     }

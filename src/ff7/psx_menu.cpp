@@ -377,6 +377,21 @@ int draw_config_color_preview(const short *rect, uint32_t color, float depth)
     return draw_config_color_fill(adjusted, color, depth);
 }
 
+void install_number_spacing(uint32_t number, bool leading_zeroes)
+{
+    const uint32_t first = leading_zeroes ? 0xF0 : 0x11D;
+    const uint32_t last = leading_zeroes ? 0x342 : 0x363;
+    if (!number || *reinterpret_cast<const uint16_t *>(number + first) != (leading_zeroes ? 0xC06B : 0xD26B) || *reinterpret_cast<const uint16_t *>(number + last) != 0xD26B || *reinterpret_cast<const byte *>(number + first + 2) != 6 || *reinterpret_cast<const byte *>(number + last + 2) != 6)
+    {
+        ffnx_error("FF7 PSX numbers: native spacing sites do not match executable version %u.\n", version);
+        return;
+    }
+
+    // Keep compact text independent from the PSX's fixed numeric advance.
+    patch_code_byte(number + first + 2, 7);
+    patch_code_byte(number + last + 2, 7);
+}
+
 int draw_menu_number(int x, int y, uint32_t value, char slots, char color, int depth)
 {
     // PSX numbers advance seven pixels, independently of the PC compact-text flag.
@@ -746,9 +761,14 @@ int draw_materia_support_text(int x, int y, byte *text, byte color, float depth)
     return draw_small_menu_text(18, 152, text, color, depth);
 }
 
+int clip_materia_inventory(int x, int y, int width, int height)
+{
+    return set_menu_clip(0, 97, display_width, 121);
+}
+
 template <int X> int draw_materia_support_value(int x, int y, uint32_t value, char slots, char color, int depth)
 {
-    return materia_format_number(materia_dynamic_support ? x + 3 : X, use_psx_japanese_font() ? 152 : 154, value, slots, color, depth);
+    return materia_format_number(materia_dynamic_support ? x + 3 : X, 154, value, slots, color, depth);
 }
 
 template <int X> int draw_materia_support_glyph(int x, int y, byte glyph, byte color, int depth)
@@ -844,7 +864,7 @@ void install_materia_layout(uint32_t portrait, uint32_t identity)
         {mp, {{0xB, 10, 12}, {0xA6, 4, 4}, {0x12C, 4, 4}, {0x162, 32, 30}, {0x169, 16, 19}, {0x18D, 32, 30}, {0x194, 16, 19}, {0x1B3, 32, 30}, {0x1BA, 29, 35}, {0x204, 45, 42}, {0x20B, 16, 19}, {0x22F, 45, 42}, {0x236, 16, 19}, {0x255, 45, 42}, {0x25C, 29, 35}, {0x27E, 20, 18}, {0x2A8, 20, 18}, {0x2AF, 22, 25}, {0x2D1, 20, 18}, {0x2D8, 18, 21}}, {}, {}},
         {details,
          {
-             {0x58, 122, japanese ? 118u : 114u}, {0x5A, 20, japanese ? 38u : 24u}, {0x78, 107, 100}, {0x7A, 20, japanese ? 30u : 24u}, {0xB1, 106, 99}, {0xB3, 7, japanese ? 16u : 8u}, {0x12E, 106, 99}, {0x134, 13, 16}, {0x137, 104, 124}, {0x15C, 106, 99}, {0x162, 13, 16}, {0x165, 104, 124}, {0x1BB, 122, 114}, {0x1D5, 122, 114}, {0x1F2, version == VERSION_FF7_102_DE ? 24u : version == VERSION_FF7_102_SP ? 29u : 54u, 60}, {0x20D, 94, 112}, {0x223, 122, japanese ? 112u : 114u}, {0x225, 104, 124}, {0x240, 4, 8}, {0x25B, 94, 112}, {0x30B, 13, 12}, {0x313, 20, 24}, {0x355, 17, 20}, {0x3DC, 13, 12}, {0x3E5, 20, 24}, {0x710, 15, 18}, {0x735, 15, 18}, {0x763, 78, 73}, {0x76F, 20, 24}, {0x81A, 13, 12}, {0x838, 78, 93}, {0x83B, 24, 29}, {0x8D1, 15, 13}, {0x8D4, 123, 115}, {0x8E3, 13, 15}, {0x8E6, 20, 24}, {0x917, 15, 13}, {0x91A, 123, 115}, {0x929, 13, 15}, {0x92C, 20, 24},
+             {0x58, 122, japanese ? 118u : 114u}, {0x5A, 20, japanese ? 38u : 24u}, {0x78, 107, 100}, {0x7A, 20, japanese ? 30u : 24u}, {0xB1, 106, 99}, {0xB3, 7, japanese ? 16u : 8u}, {0x12E, 106, 99}, {0x134, 13, 15}, {0x137, 104, 124}, {0x15C, 106, 99}, {0x162, 13, 15}, {0x165, 104, 124}, {0x1BB, 122, 114}, {0x1D5, 122, 114}, {0x1F2, version == VERSION_FF7_102_DE ? 24u : version == VERSION_FF7_102_SP ? 29u : 54u, 60}, {0x20D, 94, 112}, {0x223, 122, japanese ? 112u : 114u}, {0x225, 104, 124}, {0x240, 4, 8}, {0x25B, 94, 112}, {0x30B, 13, 12}, {0x313, 20, 24}, {0x355, 17, 20}, {0x3DC, 13, 12}, {0x3E5, 20, 24}, {0x710, 15, 18}, {0x735, 15, 18}, {0x763, 78, 73}, {0x76F, 20, 24}, {0x81A, 13, 12}, {0x838, 78, 93}, {0x83B, 24, 29}, {0x8D1, 15, 13}, {0x8D4, 123, 115}, {0x8E3, 13, 15}, {0x8E6, 20, 24}, {0x917, 15, 13}, {0x91A, 123, 115}, {0x929, 13, 15}, {0x92C, 20, 24},
          },
          {
              {0x188, 135, 126},
@@ -1010,7 +1030,7 @@ void install_materia_layout(uint32_t portrait, uint32_t identity)
     replace_call_function(body + 0x1A9, draw_materia_summons);
     replace_call_function(magic + 0x36, clip_magic_list);
     replace_call_function(enemy + 0x36, clip_magic_list);
-    replace_call_function(inventory + 0x14, clip_magic_list);
+    replace_call_function(inventory + 0x14, clip_materia_inventory);
     replace_call_function(exchange_inventory + 0x14, clip_magic_list);
     replace_call_function(exchange + 0x3A3, clip_magic_list);
     replace_call_function(exchange + 0x603, clip_magic_list);
@@ -2126,6 +2146,7 @@ void install_save_layout()
     replace_call_function(save + save_site(0x92D), clip_save_list);
     replace_call_function(title + 0x72C + title_shift, clip_save_list);
     save_clock_number = reinterpret_cast<decltype(save_clock_number)>(call_target(card + 0x130));
+    install_number_spacing(reinterpret_cast<uint32_t>(save_clock_number), true);
     replace_call_function(card + 0x130, draw_save_clock_number);
     replace_call_function(card + 0x15F, draw_save_clock_number);
     replace_call_function(card + 0xDF, draw_menu_number);
@@ -3411,6 +3432,7 @@ void ff7_init_psx_menu()
     }
 
     draw_number = reinterpret_cast<decltype(draw_number)>(number);
+    install_number_spacing(number, false);
     set_window_rect = reinterpret_cast<decltype(set_window_rect)>(window_rect);
     for (uint32_t slot : ff7_externals.psx_menu_enter_callbacks)
         patch_code_uint(slot, reinterpret_cast<uint32_t>(enter_menu));
