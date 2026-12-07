@@ -1518,6 +1518,7 @@ struct ff8_externals
     uint32_t field_fade_transition_sub_472990;
     uint32_t update_game_time_sub_4701B0;
     int (*is_paused_sub_49F510)();
+    int (*set_paused_sub_49F520)(int);
     uint32_t sub_45CDD0;
     uint32_t sub_4767B0;
     uint32_t (*ctrl_keyboard_actions)();

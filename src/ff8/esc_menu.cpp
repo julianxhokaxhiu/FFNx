@@ -141,7 +141,7 @@ void ff8_esc_menu_update(bool esc_down)
     esc_pressed = esc_down && !esc_was_down;
     esc_was_down = esc_down;
 
-    // Also is_game_paused, the field and world map pause: the game's vibration pause screen clears the other flag each frame
+    // Also is_game_paused, the field and world map pause
     bool paused = ff8_externals.is_paused_sub_49F510() || *ff8_externals.is_game_paused;
 
     // Esc waits for the game to pause, then for its pause screen, which the battle draws from its second paused frame.
