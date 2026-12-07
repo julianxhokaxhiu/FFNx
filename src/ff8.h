@@ -87,6 +87,18 @@ struct wm_polygon_source
     unsigned char v2;
 };
 
+// GP0 0xE2, masks and offsets in units of 8 texels
+struct ssigpu_texture_window_packet
+{
+    uint32_t tag;
+    uint32_t mask_x : 5;
+    uint32_t mask_y : 5;
+    uint32_t offset_x : 5;
+    uint32_t offset_y : 5;
+    uint32_t unused : 4;
+    uint32_t code : 8;
+};
+
 struct ssigpu_packet52
 {
     uint32_t unknown1;
@@ -1863,6 +1875,7 @@ struct ff8_externals
     uint32_t *ssigpu_callbacks_2;
     uint32_t *ssigpu_callbacks_3;
     uint32_t *ssigpu_packet_in_pixels_dword_1CA89FC;
+    void (*ssigpu_set_texture_window_sub_45BC60)(ssigpu_texture_window_packet *);
     uint32_t sub_462AD0;
     uint32_t sub_462DF0;
     uint32_t sub_461220;
