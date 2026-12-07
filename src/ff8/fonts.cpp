@@ -173,7 +173,8 @@ ff8_draw_menu_sprite_texture_infos *ff8_jp_font_transform_icon_to_text(int a1, f
 
 int ff8_draw_gamepad_icon_or_keyboard_key(int a1, ff8_draw_menu_sprite_texture_infos *draw_infos, int icon_id, uint16_t x, uint16_t y)
 {
-    if (icon_id >= 128 && icon_id < 140)
+    // The native key renderer also handles directional icons 140-143.
+    if (icon_id >= 128 && (icon_id < 140 || (!ff8_use_gamepad_icons && icon_id < 144)))
     {
         if (ff8_use_gamepad_icons)
         {
