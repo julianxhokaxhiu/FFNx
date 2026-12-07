@@ -3070,28 +3070,9 @@ struct CondorTexture
 
 const CondorTexture *condor_textures;
 int (*draw_condor_quad)(int, int, int, int, int, int, int, int, uint32_t, uint32_t, float, float, ff7_graphics_object *);
-int (*draw_condor_ui)();
-struct
-{
-    bool visible = false;
-    int x, y;
-    float depth;
-} condor_placement_buttons;
-
-int draw_condor_ui_with_buttons()
-{
-    condor_placement_buttons.visible = false;
-    return draw_condor_ui();
-}
 
 void flush_condor_buttons(ff7_game_obj *game_object)
 {
-    if (condor_placement_buttons.visible)
-    {
-        const auto &buttons = condor_placement_buttons;
-        universal_buttons_draw_psx_prompt(5, buttons.x, buttons.y, buttons.depth);
-        universal_buttons_draw_psx_prompt(6, buttons.x + 16, buttons.y, buttons.depth);
-    }
     universal_buttons_draw(game_object);
     universal_buttons_reset();
     ff7_externals.chocobo_end_scene_660EEB(game_object);
@@ -3099,8 +3080,12 @@ void flush_condor_buttons(ff7_game_obj *game_object)
 
 int draw_condor_ui_quad(int x, int y, int width, int height, int u, int v, int u_size, int v_size, uint32_t color, uint32_t flags, float depth, float rhw, ff7_graphics_object *object)
 {
-    if (object == condor_textures[5].object && width == 256 && height == 16 && u == 0 && v == 192)
-        condor_placement_buttons = {true, x + (width - 48) / 2, y + 12, depth};
+    if (object == condor_textures[1].object && width == 16 && height == 16 && (u == 224 || u == 240) && (v == 168 || v == 184))
+    {
+        if (universal_buttons_draw_psx_prompt(u == 240 ? 5 : 6, x, y, depth) != x)
+            return 0;
+        return draw_condor_quad(x, y, width, height, u, v, u_size, v_size, color, flags, depth, rhw, object);
+    }
 
     if (!use_psx_japanese_font())
         return draw_condor_quad(x, y, width, height, u, v, u_size, v_size, color, flags, depth, rhw, object);
@@ -3108,7 +3093,12 @@ int draw_condor_ui_quad(int x, int y, int width, int height, int u, int v, int u
     if (object == condor_textures[6].object)
     {
         if (width == 8 && u >= 128 && ((height == 8 && v == 16) || (height == 7 && v == 25)))
+        {
             y += 2;
+            // The Japanese atlas packs both complete digit rows above the PC UVs.
+            v = height == 8 ? 15 : 23;
+            height = v_size = 8;
+        }
         else if (height == 16 && ((width == 64 && v >= 32 && v <= 112) || (width == 8 && u >= 128 && v == 0)))
         {
             // The following atlas row begins inside the native 16-pixel rectangle.
@@ -3119,15 +3109,34 @@ int draw_condor_ui_quad(int x, int y, int width, int height, int u, int v, int u
     else if (object == condor_textures[5].object)
     {
         if (width == 40 && height == 16 && v == 224 && (u == 0 || u == 40))
-            y += 2;
+            y += 3;
         else if (width == 256 && height == 16 && u == 0 && v >= 0 && v <= 208 && v % 16 == 0)
         {
+            if (v == 208)
+                ++y;
             --height;
             --v_size;
         }
     }
     else if (object == condor_textures[8].object && width == 80 && height == 32)
-        ++y;
+        --y;
+    else if (object == condor_textures[2].object)
+    {
+        if (width == 32 && height == 16 && u == 32 && v == 16)
+        {
+            --height;
+            --v_size;
+        }
+        else if (width == 48 && height == 16 && u == 192 && v == 48)
+            ++y;
+    }
+    else if (object == condor_textures[1].object)
+    {
+        if (width == 48 && height == 16 && u == 208 && (v == 80 || v == 96))
+            x -= 8;
+        else if (width == 16 && height == 16 && u == 240 && v == 120)
+            x += 8;
+    }
 
     return draw_condor_quad(x, y, width, height, u, v, u_size, v_size, color, flags, depth, rhw, object);
 }
@@ -3150,10 +3159,23 @@ void install_condor_layout()
         return;
     }
 
+    if (use_psx_japanese_font())
+    {
+        const uint32_t hud = call_target(ui + 0x234);
+        constexpr LayoutOperand counter_bytes[] = {{0x15B, 66, 64}};
+        constexpr LayoutOperand counter_dwords[] = {{0x13F, 189, 187}};
+        if (!hud || call_target(ui + 0x46D) != hud || !layout_matches<byte>(hud, counter_bytes) || !layout_matches<uint32_t>(hud, counter_dwords))
+        {
+            ffnx_error("FF7 PSX Fort Condor: native HUD layout does not match executable version %u.\n", version);
+            return;
+        }
+
+        patch_layout_bytes(hud, counter_bytes);
+        patch_layout_dwords(hud, counter_dwords);
+    }
+
     condor_textures = reinterpret_cast<const CondorTexture *>(get_absolute_value(resources, 0xA));
     draw_condor_quad = reinterpret_cast<decltype(draw_condor_quad)>(quad);
-    draw_condor_ui = reinterpret_cast<decltype(draw_condor_ui)>(ui);
-    replace_call_function(active + 0x160, draw_condor_ui_with_buttons);
     replace_call_function(render + 0x3C8, flush_condor_buttons);
     replace_call_function(sprite + 0x9C4, draw_condor_ui_quad);
 }
