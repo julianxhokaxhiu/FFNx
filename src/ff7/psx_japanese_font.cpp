@@ -56,7 +56,7 @@ static std::vector<uint32_t> decode_psx_buttons(const PsxJapaneseWindow &window)
     {
         int u, v, palette;
     } sprites[] = {
-        {112, 64, 160}, {96, 64, 160}, {144, 64, 160}, {128, 64, 160}, {128, 80, 0}, {96, 80, 0}, {144, 80, 0}, {112, 80, 0}, {112, 96, 0}, {96, 96, 0},
+        {112, 64, 160}, {96, 64, 160}, {144, 64, 160}, {128, 64, 160}, {128, 80, 0}, {96, 80, 0}, {144, 80, 0}, {112, 80, 0}, {112, 96, 112}, {96, 96, 112},
     };
     const auto &ui = window.images[0];
     const auto pixel = [&](int x, int y, int palette) {
@@ -247,13 +247,17 @@ static std::optional<ff7::PsxJapaneseWindow> psx_japanese_window;
 
 void restore_psx_western_font(ff7_tex_header *header)
 {
-    if (!ff7_psx_mode || ff7_japanese_edition || ff7_multibyte_font || _stricmp(header->file.pc_name, "menu/usfont_l"))
+    if (!ff7_psx_mode || ff7_japanese_edition || ff7_multibyte_font)
+        return;
+
+    const bool small_font = _stricmp(header->file.pc_name, "menu/btl_win_h") == 0;
+    if (!small_font && _stricmp(header->file.pc_name, "menu/usfont_l"))
         return;
 
     const auto &format = header->tex_format;
     if (!header->image_data || !format.use_palette || format.width != 256 || format.height != 256 || format.bytesperpixel != 1 || format.palette_size != 256 || header->palettes != 16 || header->palette_entries != 16)
     {
-        ffnx_error("Could not restore Western PSX font: incompatible low-font texture\n");
+        ffnx_error("Could not restore Western PSX font: incompatible font texture\n");
         return;
     }
 
@@ -288,11 +292,14 @@ void restore_psx_western_font(ff7_tex_header *header)
     if (!window)
         return;
 
-    // The PC low font redrew some glyphs; retain its palette and the archive's native pixels.
-    const auto &image = window->images[1];
-    std::fill_n(header->image_data, 256 * 256, 0);
-    for (size_t y = 0; y < 252; ++y)
-        for (size_t x = 0; x < 256; ++x)
+    // The window sheet shares its bottom-right quarter with the 8x8 font.
+    const auto &image = window->images[small_font ? 0 : 1];
+    const size_t origin = small_font ? 128 : 0;
+    const size_t height = small_font ? 256 : 252;
+    if (!small_font)
+        std::fill_n(header->image_data, 256 * 256, 0);
+    for (size_t y = origin; y < height; ++y)
+        for (size_t x = origin; x < 256; ++x)
             header->image_data[y * 256 + x] = (image[544 + y * 128 + x / 2] >> (4 * (x & 1))) & 15;
 }
 

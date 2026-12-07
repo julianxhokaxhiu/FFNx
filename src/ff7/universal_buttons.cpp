@@ -13,6 +13,7 @@
 #include "../utils.h"
 #include "psx_japanese_font.h"
 #include "psx_japanese_text.h"
+#include "psx_menu.h"
 
 #include <algorithm>
 #include <string.h>
@@ -931,7 +932,9 @@ int universal_buttons_draw_psx_prompt(int button, int x, int y, float z)
 int universal_buttons_draw_menu_prompt(int button, int x, int y, float z)
 {
     prompt_sprite sprite;
-    if (current_prompt_atlas == prompt_atlas::keyboard)
+    if (ff7_psx_mode)
+        button = button_for_action(current_prompt_atlas, button);
+    else if (current_prompt_atlas == prompt_atlas::keyboard)
     {
         if (!ff7_externals.input_mapping || button < 0 || button >= 25)
             return x;
@@ -940,8 +943,8 @@ int universal_buttons_draw_menu_prompt(int button, int x, int y, float z)
     if (!sprite_for_button(current_prompt_atlas, button, &sprite))
         return x;
 
-    const int size = use_psx_japanese_font() ? 16 : config_prompt_size;
-    if (!submit_prompt_quad(sprite, (float)x, (float)y - size / 4.0f, z, size, size))
+    const int size = ff7_psx_mode ? 16 : config_prompt_size;
+    if (!submit_prompt_quad(sprite, (float)x, (float)y - (ff7_psx_mode ? 2.0f : size / 4.0f), z, size, size))
         return x;
     return x + size;
 }
@@ -969,41 +972,38 @@ int universal_buttons_draw_menu_jp_control(int control, int x, int y, float z)
 int universal_buttons_draw_config_binding(int x, int y, byte *buffer, byte color, float z)
 {
     static constexpr byte binding_indices[] = {6, 7, 5, 8, 3, 4, 1, 2, 9, 12, 13, 15, 16, 14};
-    const bool native = use_psx_japanese_font();
+    const bool native = ff7_psx_mode;
     if (native && !ff7_externals.g_get_do_render_menu_6CDBF2())
         return x;
     const int row_height = native ? 12 : 24;
-    const int first_row_y = native ? 58 : 124;
+    const int first_row_y = native ? 50 : 124;
     const int row = (y - first_row_y) / row_height;
     const int controller_column_x = native ? 150 : 300;
     const int column = x >= controller_column_x ? 1 : 0;
     auto draw_text = [=]() {
         if (native)
-            return psx_japanese_draw_small_text(x, y, buffer, color, z);
+            return ff7_psx_draw_small_menu_text(x, y, buffer, color, z);
         return ff7_japanese_edition ? common_submit_draw_text_from_buffer_jp(x, y, buffer, color, z) : ff7_externals.draw_string_from_buffer_sub_6F5B03(x, y, buffer, color, z);
     };
     if (!ff7_externals.config_input_mapping || row < 0 || row >= sizeof(binding_indices))
         return draw_text();
+    if (native && column == 0)
+        return draw_text();
 
     const int binding = ff7_externals.config_input_mapping[25 * column + binding_indices[row]];
     const prompt_atlas connected_atlas = select_prompt_atlas();
-    const prompt_atlas atlas = ff7_psx_mode ? prompt_atlas::native_psx : column == 0 ? prompt_atlas::keyboard : resource_available(connected_atlas) && connected_atlas != prompt_atlas::keyboard ? connected_atlas : prompt_atlas::playstation;
+    const prompt_atlas atlas = column == 0 ? prompt_atlas::keyboard : native ? prompt_atlas::native_psx : resource_available(connected_atlas) && connected_atlas != prompt_atlas::keyboard ? connected_atlas : prompt_atlas::playstation;
     int button = binding;
-    if (ff7_psx_mode)
-    {
-        static constexpr byte psx_buttons[] = {5, 6, 4, 7, 2, 3, 0, 1, 8, 11, 12, 14, 15, 13};
-        button = button_for_action(atlas, psx_buttons[row]);
-    }
-    else if (column == 1)
+    if (column == 1)
         button = controller_button_for_binding(binding);
     prompt_sprite sprite;
     if (!sprite_for_button(atlas, button, &sprite))
         return draw_text();
 
-    const int size = native ? 16 : config_prompt_size;
+    const int size = native ? row_height : config_prompt_size;
     const float prompt_x = (float)x + (native ? *ff7_externals.menu_viewport_x_DC105C : 0);
     const float prompt_y = (float)y + (native ? *ff7_externals.menu_viewport_y_DC1060 : 0);
-    if (!submit_prompt_quad(sprite, prompt_x, prompt_y - (native ? 2.0f : size / 4.0f), z, size, size))
+    if (!submit_prompt_quad(sprite, prompt_x, prompt_y - (native ? 0.0f : size / 4.0f), z, size, size))
         return draw_text();
     return x + size;
 }

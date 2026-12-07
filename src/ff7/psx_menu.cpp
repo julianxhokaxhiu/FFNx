@@ -865,7 +865,7 @@ void install_materia_layout(uint32_t portrait, uint32_t identity)
              {0x826, 13, 12},
          },
          {{0x858, 20, 24}, {0x85E, 152, 143}, {0x864, 150, 180}, {0x86A, 81, 73}}},
-        {effects, {{0x68, 12, japanese ? 11u : 12u}, {0x97, 12, japanese ? 11u : 12u}, {0xD9, 12, japanese ? 11u : 12u}, {0x109, 12, japanese ? 11u : 12u}, {0x112, 100, 120}, {0x132, 12, japanese ? 11u : 12u}}, {{0x6B, 165, japanese ? 152u : 154u}, {0x71, 150, 180}, {0x99, 165, japanese ? 152u : 154u}, {0x9F, 150, 180}, {0xDC, 165, 154}, {0xE2, 157, 188}, {0x10C, 163, 152}, {0x135, 164, japanese ? 152u : 154u}, {0x13B, 169, 202}}, {}},
+        {effects, {{0x68, 12, 11}, {0x97, 12, 11}, {0xD9, 12, 11}, {0x109, 12, 11}, {0x112, 100, 120}, {0x132, 12, 11}}, {{0x6B, 165, japanese ? 152u : 154u}, {0x71, 150, 180}, {0x99, 165, japanese ? 152u : 154u}, {0x9F, 150, 180}, {0xDC, 165, 154}, {0xE2, 157, 188}, {0x10C, 163, 152}, {0x135, 164, japanese ? 152u : 154u}, {0x13B, 169, 202}}, {}},
         {exchange,
          {
              {0xA8, 13, 12}, {0xB7, 46, 42}, {0xBB, 67, 68}, {0xCF, 14, 16}, {0xD2, 34, 41}, {0x101, 13, 12}, {0x110, 47, 42}, {0x114, 60, 56}, {0x122, 6, 7}, {0x166, 13, 12}, {0x16F, 47, 42}, {0x17C, 14, 16}, {0x17F, 36, 43}, {0x1E6, 32, 35}, {0x1E8, 8, 16}, {0x200, 7, 11}, {0x202, 14, 16}, {0x246, 32, 35}, {0x248, 8, 16}, {0x25F, 7, 11}, {0x261, 14, 16}, {0x288, 18, 16}, {0x28C, 9, 8}, {0x29A, 9, 11}, {0x2E6, 32, 35}, {0x2E8, 8, 16}, {0x305, 7, 11}, {0x307, 14, 16}, {0x322, 13, 12}, {0x32A, 47, 42}, {0x32E, 57, 58}, {0x331, 8, 10}, {0x3E1, 47, 42}, {0x3EE, 52, 53}, {0x450, 16, 15}, {0x457, 56, 70}, {0x4A8, 29, 27}, {0x4AF, 56, 70}, {0x4DD, 5, 4}, {0x4E4, 28, 33}, {0x4FF, 17, japanese ? 18u : 16u}, {0x506, 28, 33}, {0x521, 30, japanese ? 30u : 28u}, {0x528, 28, 33}, {0x533, 47, 42}, {0x59F, 5, 6},
@@ -1219,7 +1219,7 @@ void install_config_layout()
     constexpr LayoutOperand color_words[] = {{0x7DF, 177, 213}, {0x7FD, 134, 136}, {0x690, 7, 8}, {0x728, 7, 8}, {0x7C2, 7, 8}};
     constexpr uint32_t rgb_character_calls[] = {0x58A, 0x5AB, 0x5CC};
     LayoutOperand mapping_bytes[] = {
-        {0x2FC, 38, 39}, {0x314, 38, 39}, {0x359, 58, 54}, {0x44D, 57, 53}, {0x486, 58, 54}, {mapping_shift ? 0x4BFu : 0x4C0u, 61, 57}, {0x4CC, 77, 116},
+        {0x2FC, 38, 35}, {0x314, 38, 35}, {0x359, 58, 50}, {0x44D, 57, 49}, {0x486, 58, 50}, {mapping_shift ? 0x4BFu : 0x4C0u, 61, 53}, {0x4CC, 77, 116},
     };
     const LayoutOperand mapping_dwords[] = {
         {version == VERSION_FF7_102_FR ? 0xCu : 0x9u,
@@ -1282,6 +1282,13 @@ void install_config_layout()
         ffnx_error("FF7 PSX Config menu: native draw helpers do not match executable version %u.\n", version);
         return;
     }
+    const uint32_t binding_mapping = mapping + (version == VERSION_FF7_102_FR ? 0x145 : 0x142);
+    constexpr byte binding_mapping_instruction[] = {0x8B, 0x84, 0x91};
+    if (call_target(mapping + 0x4A1 + mapping_shift) != text || std::memcmp(reinterpret_cast<const void *>(binding_mapping), binding_mapping_instruction, sizeof(binding_mapping_instruction)) != 0)
+    {
+        ffnx_error("FF7 PSX Config menu: native binding renderer does not match executable version %u.\n", version);
+        return;
+    }
     for (const uint32_t offset : mapping_titles)
         if (offset && (call_target(mapping + offset) != text || *reinterpret_cast<const byte *>(mapping + offset - 3) != 7 || *reinterpret_cast<const byte *>(mapping + offset - 1) != 13))
         {
@@ -1300,6 +1307,7 @@ void install_config_layout()
     measure_menu_text = reinterpret_cast<decltype(measure_menu_text)>(width);
     draw_config_color_fill = reinterpret_cast<decltype(draw_config_color_fill)>(color_fill);
     config_atb_label_stride = label_stride;
+    ff7_externals.config_input_mapping = reinterpret_cast<uint32_t *>(get_absolute_value(binding_mapping, 3));
     config_atb_text = reinterpret_cast<byte *>(get_absolute_value(body, 0x214) + 22 * label_stride);
     patch_layout_bytes(low_page, page_bytes);
     patch_layout_dwords(low_page, page_dwords);
@@ -1325,6 +1333,7 @@ void install_config_layout()
     replace_call_function(body + body_site(0x41A), draw_config_fast_label);
     replace_call_function(body + body_site(0x2F4), draw_config_magic_order_label);
     replace_call_function(mapping + 0x2FF + mapping_shift, draw_config_binding_heading);
+    replace_call_function(mapping + 0x4A1 + mapping_shift, universal_buttons_draw_config_binding);
     for (const uint32_t offset : mapping_titles)
         if (offset)
         {
@@ -2820,7 +2829,7 @@ void install_battle_item_layout()
     }
 
     patch_code_uint(items + 0x1A5, 180);
-    patch_code_uint(items + 0x1E0, 181);
+    patch_code_uint(items + 0x1E0, 182);
 }
 
 void install_battle_gil_layout()
@@ -2829,14 +2838,30 @@ void install_battle_gil_layout()
         return;
 
     const uint32_t gil = call_target(ff7_externals.display_battle_menu_6D797C + 0x3E5);
-    constexpr byte amount_y_instruction[] = {0x68, 0xCA, 0, 0, 0};
-    if (!gil || std::memcmp(reinterpret_cast<const void *>(gil + 0x48), amount_y_instruction, sizeof(amount_y_instruction)) != 0 || call_target(gil + 0x4F) != reinterpret_cast<uint32_t>(draw_menu_text))
+    constexpr struct
     {
-        ffnx_error("FF7 PSX battle gil: native amount label baseline does not match executable version %u.\n", version);
+        uint32_t call;
+        byte y;
+    } labels[] = {{0x34, 193}, {0x4F, 202}, {0x6A, 217}};
+    bool compatible = gil != 0;
+    if (compatible)
+        for (const auto &label : labels)
+        {
+            const byte position[] = {0x68, label.y, 0, 0, 0, 0x6A, 72};
+            compatible &= std::memcmp(reinterpret_cast<const void *>(gil + label.call - 7), position, sizeof(position)) == 0 && call_target(gil + label.call) == reinterpret_cast<uint32_t>(draw_menu_text);
+        }
+    if (!compatible)
+    {
+        ffnx_error("FF7 PSX battle gil: native label sites do not match executable version %u.\n", version);
         return;
     }
 
-    patch_code_uint(gil + 0x49, 207);
+    for (const auto &label : labels)
+    {
+        patch_code_byte(gil + label.call - 1, 82);
+        replace_call_function(gil + label.call, draw_small_menu_text);
+    }
+    patch_code_uint(gil + 0x49, 205);
 }
 
 // NAMEMENU.MNU: JP draw 801D092C, US draw 801D099C. Keep native input,
@@ -3234,6 +3259,11 @@ void install_battle_window_layout()
         }
 }
 } // namespace
+
+int ff7_psx_draw_small_menu_text(int x, int y, uint8_t *text, uint8_t color, float depth)
+{
+    return draw_small_menu_text(x, y, text, color, depth);
+}
 
 bool ff7_psx_menu_handles_small_text(uint32_t call)
 {

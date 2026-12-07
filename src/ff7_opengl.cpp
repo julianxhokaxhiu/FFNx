@@ -619,7 +619,7 @@ void ff7_init_hooks(struct game_obj *_game_object)
         // 3-mode (hiragana/katakana/eisuu) name-entry screen
         name_input_jp_install();
     }
-    if (ff7_externals.menu_sub_6CDE72)
+    if (ff7_externals.menu_sub_6CDE72 && !ff7_psx_mode)
     {
         replace_call_function(ff7_externals.menu_sub_6CDE72 + 0x202, universal_buttons_draw_config_binding);
         replace_call_function(ff7_externals.menu_sub_6CDE72 + 0x4A1, universal_buttons_draw_config_binding);
