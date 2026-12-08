@@ -61,9 +61,8 @@ class ff8_text_layer
     // The same for a name of at most `size` bytes.
     static std::string keep_name(std::string_view text, size_t size);
 
-    // The translation of a text, nullptr to keep it. It is searched at its own position first, then around it in the
-    // range [first, last) of the texts of the same kind, for a text a mod moved.
-    const std::string *find(std::string_view text, uint32_t position, uint32_t first, uint32_t last) const;
+    // The translation of a text, nullptr to keep it.
+    const std::string *find(std::string_view text, uint32_t position) const;
 
     // The text to use in the file: its translation, or the same text.
     std::string apply(std::string_view text, uint32_t position, bool has_links = false) const
@@ -72,7 +71,7 @@ class ff8_text_layer
         {
             return added(position);
         }
-        const std::string *translation = find(text, position, 0, count());
+        const std::string *translation = find(text, position);
         return translation != nullptr ? *translation : keep(text, has_links);
     }
 
@@ -95,8 +94,6 @@ class ff8_text_layer
     }
 
   private:
-    const std::string *at(const std::string &text, uint32_t position) const;
-
     std::vector<std::string> originals_;
     std::vector<std::string> translations_;
 };

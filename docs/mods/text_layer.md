@@ -37,8 +37,11 @@ the original text twice to keep it.
 | `namedic.msd` | `namedic.bin` | The word list the other texts use through codes. Always needed. The language mod brings its own `namedic.bin`; FFNx only takes the original words here, to compare the texts and to write them in full in the ones it does not translate |
 
 The original texts are compared with the words of the list and the codes that draw two letters spelled out, and without
-the spaces at the end, so a file saved again by a tool still matches. A text a mod moved is searched around its original
-place.
+the spaces at the end, so a file saved again by a tool still matches.
+
+A text is only compared with the original one at the same position. A mod that adds texts can translate them too: it brings
+the file with its own texts after the original ones in `direct/<language>/text/`. For `kernel.msd`, the list is the one of
+its own `kernel.bin`.
 
 On FF8 Remastered, use the texts of the same language as `game_language`. The files of the game and the ones in
 `direct/<language>/` are already in this language, so only the files the mods have in `direct/` are translated.

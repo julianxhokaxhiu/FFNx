@@ -865,7 +865,7 @@ void ff8_translate_battle_file(const char *filename, uint8_t *data)
         if (i == INFORMATION && section.size() >= NAME_SIZE)
         {
             const std::string original = section.substr(0, strnlen(section.data(), NAME_SIZE));
-            const std::string *text = layer.find(original, 0, 0, layer.count());
+            const std::string *text = layer.find(original, 0);
             std::string translated = text != nullptr ? *text : ff8_text_layer::keep_name(original, NAME_SIZE - 1);
             translated.resize(NAME_SIZE);
             section.replace(0, NAME_SIZE, translated);

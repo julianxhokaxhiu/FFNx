@@ -336,40 +336,14 @@ bool ff8_text_layer_enabled()
     return !original_words().empty();
 }
 
-const std::string *ff8_text_layer::at(const std::string &text, uint32_t position) const
+const std::string *ff8_text_layer::find(std::string_view text, uint32_t position) const
 {
-    return position < count() && originals_[position] == text ? &translations_[position] : nullptr;
-}
-
-const std::string *ff8_text_layer::find(std::string_view text, uint32_t position, uint32_t first, uint32_t last) const
-{
-    const std::string original = comparable(text);
-    if (original.empty())
+    if (position >= count() || originals_[position].empty() || originals_[position] != comparable(text))
     {
         return nullptr;
     }
 
-    // The closest one, several texts can be the same in English but not in the translation
-    position = std::clamp(position, first, last);
-    for (uint32_t distance = 0; distance <= last - first; ++distance)
-    {
-        if (position + distance < last)
-        {
-            if (const std::string *ret = at(original, position + distance))
-            {
-                return ret;
-            }
-        }
-        if (distance > 0 && position >= first + distance)
-        {
-            if (const std::string *ret = at(original, position - distance))
-            {
-                return ret;
-            }
-        }
-    }
-
-    return nullptr;
+    return &translations_[position];
 }
 
 // ---- New Game names ------------------------------------------------------
@@ -385,7 +359,7 @@ static const std::string *find_default_name(const ff8_text_layer &names, const s
 {
     for (uint32_t first = 0; first + position < names.count(); first += DEFAULT_NAME_COUNT)
     {
-        if (const std::string *ret = names.find(text, first + position, first + position, first + position + 1))
+        if (const std::string *ret = names.find(text, first + position))
         {
             return ret;
         }

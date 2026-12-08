@@ -81,15 +81,22 @@ uint32_t ff8_kernel_translate(char *data, uint32_t size, uint32_t capacity)
     }
     std::string image(data, text_start);
     std::vector<uint32_t> offsets(std::begin(file.header().section_offsets), std::end(file.header().section_offsets));
-    uint32_t translated = 0, kept = 0, first = 0;
+    uint32_t translated = 0, kept = 0, first = 0, text_count = 0;
+
+    for (const kernel_texts &section : sections)
+    {
+        text_count += uint32_t(file.bytes(section.data).size()) / ff8_kernel_record_size(section.data) * section.fields;
+    }
+    // A mod that adds records can bring the translation made for its own kernel.bin
+    const bool has_added_texts = layer.count() == text_count;
 
     for (const kernel_texts &section : sections)
     {
         const uint32_t index = uint32_t(section.data);
         const uint32_t record_size = ff8_kernel_record_size(section.data);
         const uint32_t records = uint32_t(file.bytes(section.data).size()) / record_size;
-        // The texts of the original kernel.bin: a record a mod added has no position of its own
-        const uint32_t last = first + (ff8_kernel_vanilla_offsets[index + 1] - ff8_kernel_vanilla_offsets[index]) / record_size * section.fields;
+        // Otherwise the translation only has the texts of the original kernel.bin
+        const uint32_t count = (has_added_texts ? records : (ff8_kernel_vanilla_offsets[index + 1] - ff8_kernel_vanilla_offsets[index]) / record_size) * section.fields;
         const auto old_texts = file.bytes(section.text);
         std::string texts;
         std::map<std::string, uint16_t> written;
@@ -110,12 +117,7 @@ uint32_t ff8_kernel_translate(char *data, uint32_t size, uint32_t capacity)
                 return size;
             }
             std::string text(old_texts.data() + offset, (const char *)end);
-            // A mod can also use a name of another section
-            const std::string *translation = layer.find(text, first + i, first, last);
-            if (translation == nullptr)
-            {
-                translation = layer.find(text, first + i, 0, layer.count());
-            }
+            const std::string *translation = i < count ? layer.find(text, first + i) : nullptr;
             if (translation != nullptr)
             {
                 text = *translation;
@@ -141,7 +143,7 @@ uint32_t ff8_kernel_translate(char *data, uint32_t size, uint32_t capacity)
         texts.resize((texts.size() + 3) / 4 * 4);
         offsets[uint32_t(section.text)] = uint32_t(image.size());
         image += texts;
-        first = last;
+        first += count;
     }
     if (image.size() > capacity)
     {
