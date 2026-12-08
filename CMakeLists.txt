@@ -145,6 +145,7 @@ cmrc_add_resource_library(
   NAMESPACE
   ${RELEASE_NAME}
   ${CMAKE_CURRENT_SOURCE_DIR}/.logo/logo_nobg.png
+  ${CMAKE_CURRENT_SOURCE_DIR}/misc/psx/chocobo_betting.bin
   ${CMAKE_CURRENT_SOURCE_DIR}/misc/psx/window_ja.bin)
 
 add_library(${RELEASE_NAME} SHARED ${source_files} ${CMAKE_CURRENT_BINARY_DIR}/version.rc)

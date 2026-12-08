@@ -13,9 +13,12 @@
 #include "../utils.h"
 
 #include <algorithm>
+#include <cmrc/cmrc.hpp>
 #include <cstring>
 #include <initializer_list>
 #include <iterator>
+
+CMRC_DECLARE(FFNx);
 
 namespace
 {
@@ -3107,6 +3110,131 @@ void install_naming_layout()
         replace_call_function(naming_call(offset), naming_window_rect);
 }
 
+int submit_chocobo_betting_quad(chocobo_ui_quad *quad)
+{
+    const int adjustment = *ff7_externals.chocobo_ui_y_adjustment;
+    *ff7_externals.chocobo_ui_y_adjustment = adjustment - 4;
+    const int result = ff7_externals.chocobo_submit_ui_quad(quad);
+    *ff7_externals.chocobo_ui_y_adjustment = adjustment;
+    return result;
+}
+
+void install_chocobo_layout()
+{
+    if (!ff7_psx_mode)
+        return;
+
+    const uint32_t setup = ff7_externals.chocobo_init_viewport_values_76D320;
+    const uint32_t betting = ff7_externals.chocobo_betting_ui_quad_call - 0x5EC;
+    const uint32_t prizes = ff7_externals.chocobo_gift_text_call_addresses[0] - 0x1B;
+    constexpr LayoutOperand number_bytes[] = {{0x6AE, 43, 39}, {0x6D9, 66, 62}};
+    constexpr LayoutOperand number_dwords[] = {{0x67D, 214, 208}};
+    constexpr LayoutOperand prize_dwords[] = {{0xA6, 169, 165}, {0xF7, 185, 181}};
+    if (*reinterpret_cast<const uint16_t *>(setup + 0xD9) != 0x05C7 || *reinterpret_cast<const uint16_t *>(setup + 0xED) != 0x05C7 || *reinterpret_cast<const uint16_t *>(setup + 0x101) != 0x05C7 || call_target(betting + 0x703) != prizes || call_target(ff7_externals.chocobo_name_text_call_776B76) != reinterpret_cast<uint32_t>(ff7_externals.chocobo_draw_text_77941B) || !layout_matches<byte>(betting, number_bytes) || !layout_matches<uint32_t>(betting, number_dwords) || !layout_matches<uint32_t>(prizes, prize_dwords))
+    {
+        ffnx_error("FF7 PSX Chocobo: native betting layout does not match executable version %u.\n", version);
+        return;
+    }
+    for (const uint32_t offset : {0x5ECu, 0x63Eu, 0x667u})
+        if (call_target(betting + offset) != reinterpret_cast<uint32_t>(ff7_externals.chocobo_submit_ui_quad))
+        {
+            ffnx_error("FF7 PSX Chocobo: native betting submission does not match executable version %u.\n", version);
+            return;
+        }
+
+    auto *labels = reinterpret_cast<chocobo_ui_quad *>(get_absolute_value(setup, 0xDF));
+    auto *panels = reinterpret_cast<chocobo_ui_quad *>(get_absolute_value(setup, 0xF3));
+    auto *racer_numbers = reinterpret_cast<chocobo_ui_quad *>(get_absolute_value(setup, 0x107));
+    bool compatible = labels[6].corners[0][1] == 48 && labels[7].corners[0][1] == 218 && labels[8].corners[0][1] == 192 && panels[6].corners[0][1] == 105 && panels[7].corners[0][1] == 105;
+    for (int i = 0; i < 6; ++i)
+        compatible &= racer_numbers[i].corners[0][1] == 181;
+    for (int i : {6, 7})
+    {
+        const auto &quad = panels[i];
+        compatible &= quad.texture == 3 && quad.u == 0 && quad.v == (i == 6 ? 204 : 219) && quad.width == 20 && quad.height == 11 && quad.normalized_u == 0.0f && quad.normalized_v == (i == 6 ? 0.797f : 0.8555f) && quad.normalized_width == 0.08f && quad.normalized_height == 0.043f;
+    }
+    for (int i : {5, 8})
+    {
+        const auto &quad = panels[i];
+        compatible &= quad.texture == 3 && quad.u == 128 && quad.v == (i == 5 ? 115 : 218) && quad.width == 122 && quad.height == (i == 5 ? 101 : 22) && quad.normalized_u == 0.5f && quad.normalized_v == (i == 5 ? 0.45f : 0.851f) && quad.normalized_width == 0.48f && quad.normalized_height == (i == 5 ? 0.39f : 0.08593f);
+    }
+    if (!compatible)
+    {
+        ffnx_error("FF7 PSX Chocobo: native betting sprites do not match executable version %u.\n", version);
+        return;
+    }
+
+    // Cancel the PC's inset for panels and sprites together, only on the betting screen.
+    patch_layout_bytes(betting, number_bytes);
+    patch_layout_dwords(betting, number_dwords);
+    patch_layout_dwords(prizes, prize_dwords);
+    replace_call_function(ff7_externals.chocobo_name_text_call_776B76, chocobo_draw_text_up);
+    for (const uint32_t offset : {0x5ECu, 0x63Eu, 0x667u})
+        replace_call_function(betting + offset, submit_chocobo_betting_quad);
+    for (int i : {5, 6, 7, 8})
+    {
+        auto &quad = panels[i];
+        if (i == 6 || i == 7)
+            patch_code_word(reinterpret_cast<uint32_t>(&quad.corners[0][1]), 107);
+        else
+            patch_code_word(reinterpret_cast<uint32_t>(&quad.v), i == 5 ? 112 : 216);
+        patch_code_float(reinterpret_cast<uint32_t>(&quad.normalized_u), quad.u / 256.0f);
+        patch_code_float(reinterpret_cast<uint32_t>(&quad.normalized_v), quad.v / 256.0f);
+        patch_code_float(reinterpret_cast<uint32_t>(&quad.normalized_width), quad.width / 256.0f);
+        patch_code_float(reinterpret_cast<uint32_t>(&quad.normalized_height), quad.height / 256.0f);
+    }
+}
+
+struct ChocoboTexture
+{
+    ff7_graphics_object *object;
+    uint32_t unused[6];
+};
+
+const ChocoboTexture *chocobo_textures;
+
+int submit_chocobo_balloon(chocobo_ui_quad *quad)
+{
+    auto balloon = *quad;
+    balloon.normalized_u = balloon.u / 256.0f;
+    balloon.normalized_v = balloon.v / 32.0f;
+    balloon.normalized_width = balloon.width / 256.0f;
+    balloon.normalized_height = balloon.height / 32.0f;
+    return ff7_externals.chocobo_submit_ui_quad(&balloon);
+}
+
+int submit_chocobo_minimap(chocobo_ui_quad *quad)
+{
+    const int result = ff7_externals.chocobo_submit_ui_quad(quad);
+    if (result)
+    {
+        // The CLUT supplies the black backing's alpha; the course itself is opaque.
+        auto *vertices = chocobo_textures[quad->texture].object->vertex_transform;
+        for (int i = 0; i < 4; ++i)
+            vertices[i].color.a = 255;
+    }
+    return result;
+}
+
+void install_chocobo_race_hud()
+{
+    if (!ff7_psx_mode)
+        return;
+
+    const uint32_t race = call_target(ff7_externals.chocobo_main_loop + 0x5E);
+    const uint32_t hud = race ? call_target(race + 0x644) : 0;
+    const uint32_t submit = reinterpret_cast<uint32_t>(ff7_externals.chocobo_submit_ui_quad);
+    if (!hud || !submit || call_target(hud + 0x8E1) != submit || call_target(hud + 0xB47) != submit || *reinterpret_cast<const uint16_t *>(submit + 0xE) != 0x918B || *reinterpret_cast<const byte *>(submit + 0xD) != sizeof(ChocoboTexture))
+    {
+        ffnx_error("FF7 PSX Chocobo: native race HUD does not match executable version %u.\n", version);
+        return;
+    }
+
+    chocobo_textures = reinterpret_cast<const ChocoboTexture *>(get_absolute_value(submit, 0x10));
+    replace_call_function(hud + 0x8E1, submit_chocobo_balloon);
+    replace_call_function(hud + 0xB47, submit_chocobo_minimap);
+}
+
 struct CondorTexture
 {
     ff7_graphics_object *object;
@@ -3357,6 +3485,94 @@ bool ff7_psx_menu_handles_small_text(uint32_t call)
     return target == reinterpret_cast<uint32_t>(draw_config_atb_option) || target == reinterpret_cast<uint32_t>(draw_config_atb_wait) || target == reinterpret_cast<uint32_t>(draw_config_fast_label) || target == reinterpret_cast<uint32_t>(draw_config_magic_order_label);
 }
 
+void ff7_psx_restore_chocobo_panels(ff7_tex_header *header)
+{
+    if (!ff7_psx_mode || ff7_is_replacement_texture(reinterpret_cast<const tex_header *>(header)))
+        return;
+
+    constexpr struct
+    {
+        const char *name;
+        const char *image_hash;
+    } panels[] = {
+        {"chocobo/ax", "2e29b8d29c069bb38f18872b7d681410"},
+        {"chocobo/an", "ef0b3613359e40a5fb97671064984193"},
+        {"chocobo/ad", "5e39cac6f91fbc836396a1dc8b93cb21"},
+        {"chocobo/bh", "f5e20b69888eb4557b9b088b176f88c7"},
+    };
+    for (size_t i = 0; i < std::size(panels); ++i)
+    {
+        if (_stricmp(header->file.pc_name, panels[i].name))
+            continue;
+
+        auto &format = header->tex_format;
+        // Stock TEX headers leave bytesperrow unset; the loader reads tightly packed pixels.
+        if (!header->image_data || !format.use_palette || !format.palette_data || header->palettes != 1 || header->palette_entries != 256 || format.palette_size != 256 || format.width != 256 || format.height != 256 || format.bytesperpixel != 1 || !header->color_key || header->use_palette_colorkey || md5_hash(header->image_data, 256 * 256) != panels[i].image_hash)
+        {
+            if (trace_all || trace_loaders)
+                ffnx_trace("FF7 PSX Chocobo: preserving custom %s texture.\n", panels[i].name);
+            return;
+        }
+
+        constexpr struct
+        {
+            size_t x, y, width, height;
+        } regions[] = {{0, 204, 20, 11}, {0, 219, 20, 11}, {128, 112, 122, 101}, {128, 216, 122, 22}};
+        constexpr size_t class_size = 2 * 20 * 11 + 122 * 101 + 122 * 22;
+        const auto artwork = cmrc::FFNx::get_filesystem().open("misc/psx/chocobo_betting.bin");
+        if (artwork.size() != std::size(panels) * class_size)
+        {
+            ffnx_error("FF7 PSX Chocobo: embedded betting artwork has an incompatible size.\n");
+            return;
+        }
+
+        // Index zero is keyed out; slot 237 is unused in all four stock images.
+        format.palette_data[237] = format.palette_data[0];
+        auto source = artwork.begin() + i * class_size;
+        for (const auto &region : regions)
+            for (size_t y = 0; y < region.height; ++y)
+            {
+                std::copy_n(source, region.width, header->image_data + (region.y + y) * 256 + region.x);
+                source += region.width;
+            }
+        return;
+    }
+}
+
+void ff7_psx_restore_chocobo_minimap(ff7_tex_header *header)
+{
+    if (!ff7_psx_mode || ff7_is_replacement_texture(reinterpret_cast<const tex_header *>(header)))
+        return;
+
+    constexpr struct
+    {
+        const char *name;
+        const char *image_hash;
+        const char *palette_hash;
+        uint32_t first_translucent;
+    } maps[] = {
+        {"chocobo/sb", "d0dd3ad9c0f01ad865a5b0e96c75dd3e", "23211ab05e4c862804eb1470e3b9f6f5", 14},
+        {"chocobo/sc", "a0a4075bb51e7b3dbb38b50fa69049b6", "00a99de534320b40477bc6b52692e50f", 15},
+    };
+    for (const auto &map : maps)
+    {
+        if (_stricmp(header->file.pc_name, map.name))
+            continue;
+
+        auto &format = header->tex_format;
+        if (!header->image_data || !format.use_palette || !format.palette_data || header->palettes != 1 || header->palette_entries != 16 || format.palette_size != 16 || format.width != 64 || format.height != 32 || format.bytesperpixel != 1 || header->color_key || header->use_palette_colorkey || md5_hash(header->image_data, 64 * 32) != map.image_hash || md5_hash(reinterpret_cast<const unsigned char *>(format.palette_data), 16 * sizeof(uint32_t)) != map.palette_hash)
+        {
+            if (trace_all || trace_loaders)
+                ffnx_trace("FF7 PSX Chocobo: preserving custom %s minimap.\n", map.name);
+            return;
+        }
+
+        for (uint32_t i = map.first_translucent; i < 16; ++i)
+            format.palette_data[i] = 0x80000000u;
+        return;
+    }
+}
+
 void ff7_psx_restore_condor_palette(ff7_tex_header *header, file_context *context)
 {
     if (!ff7_psx_mode || !ff7_japanese_edition || _stricmp(header->file.pc_name, "condor/eunit01") || ff7_is_replacement_texture(reinterpret_cast<const tex_header *>(header)))
@@ -3423,6 +3639,8 @@ void ff7_psx_restore_condor_palette(ff7_tex_header *header, file_context *contex
 void ff7_init_psx_menu()
 {
     newRenderer.setStableFramebufferSampling(true);
+    install_chocobo_layout();
+    install_chocobo_race_hud();
     install_condor_layout();
     install_title_layout();
     install_battle_command_layout();
