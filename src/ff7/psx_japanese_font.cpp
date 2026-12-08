@@ -77,7 +77,10 @@ static std::vector<uint32_t> decode_psx_buttons(const PsxJapaneseWindow &window)
                 const int source_x = direction == 0 ? 7 - y : direction == 1 ? y : direction == 2 ? 7 - x : x;
                 const int source_y = direction == 0 ? x : direction == 1 ? 7 - x : direction == 2 ? 7 - y : y;
                 const int button = 10 + direction;
-                buttons[(16 * (button / 4) + 4 + y) * 64 + 16 * (button % 4) + 4 + x] = pixel(128 + source_x, 8 + source_y, 0);
+                // Center the foreground, not the drop shadow that rotates with the tile.
+                const int target_x = 4 + x - (direction == 1 ? 1 : 0);
+                const int target_y = 4 + y - (direction == 2 ? 1 : 0);
+                buttons[(16 * (button / 4) + target_y) * 64 + 16 * (button % 4) + target_x] = pixel(128 + source_x, 8 + source_y, 0);
             }
     return buttons;
 }
