@@ -878,22 +878,25 @@ void Renderer::init()
     // If HDR support is present, make use of it
     if (getCaps()->supported & BGFX_CAPS_HDR10)
     {
-        internalState.bIsHDR = true;
-        ffnx_info("HDR monitor detected. HDR enabled.\n");
-
-        bgfxInit.swapChain.flags |= BGFX_SWAP_CHAIN_HDR10;
-        bgfxInit.swapChain.formatColor = bgfx::TextureFormat::RGB10A2;
-
-        if (hdr_max_nits <= 0)
-        {
+        const bool detectWhiteLevel = hdr_max_nits <= 0;
+        if (detectWhiteLevel)
             ffnx_info("Attempting to autodetect SDR white level for HDR...\n");
+
+        {
             // The goal here is to autodetect "the brightness level that SDR 'white' is rendered at within an HDR monitor."
             // See: https://www.pyromuffin.com/2018/07/how-to-do-nothing-in-hdr.html
             // See also: https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-displayconfig_sdr_white_level
             // Autodetection may fail on some monitor models.
-            // Autodetection WILL fail on Windows older than Win10 Fall Creators Update (Version 1709) and WILL fail on WINE (at least as of WINE 7.22)
+            // Older Windows and Wine versions may not implement the required display queries.
 
-            // First, enumerate the DISPLAYCONFIG_PATH_INFO for all monitors.
+            MONITORINFOEXW monitorInfo = {};
+            monitorInfo.cbSize = sizeof(monitorInfo);
+            HMONITOR monitor = MonitorFromWindow(gameHwnd, MONITOR_DEFAULTTONEAREST);
+            const bool gotMonitorInfo = monitor && GetMonitorInfoW(monitor, reinterpret_cast<MONITORINFO *>(&monitorInfo));
+            if (!gotMonitorInfo)
+                ffnx_info("Cannot identify the game window's monitor for HDR detection.\n");
+
+            // Enumerate the DISPLAYCONFIG_PATH_INFO for the game window's monitor.
             // Code borrowed from Microsoft's example: https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-querydisplayconfig#examples
             std::vector<DISPLAYCONFIG_PATH_INFO> paths;
             std::vector<DISPLAYCONFIG_MODE_INFO> modes;
@@ -901,7 +904,11 @@ void Renderer::init()
             LONG monresult = ERROR_SUCCESS;
             bool gotbuffersizes = false;
             bool usedefaultnits = true;
-            do
+            bool matchedSdr = false;
+            bool matchedPossibleHdr = false;
+            HMODULE ntdll = GetModuleHandleA("ntdll.dll");
+            const bool isWine = ntdll && GetProcAddress(ntdll, "wine_get_version");
+            while (gotMonitorInfo)
             {
                 // Determine how many path and mode structures to allocate
                 UINT32 pathCount, modeCount;
@@ -922,13 +929,13 @@ void Renderer::init()
                 // Get all active paths and their modes
                 monresult = QueryDisplayConfig(flags, &pathCount, paths.data(), &modeCount, modes.data(), nullptr);
 
-                // The function may have returned fewer paths/modes than estimated
-                paths.resize(pathCount);
-                modes.resize(modeCount);
+                if (monresult == ERROR_INSUFFICIENT_BUFFER)
+                    continue;
 
-                // It's possible that between the call to GetDisplayConfigBufferSizes and QueryDisplayConfig
-                // that the display state changed, so loop on the case of ERROR_INSUFFICIENT_BUFFER.
-            } while (monresult == ERROR_INSUFFICIENT_BUFFER);
+                if (monresult == ERROR_SUCCESS)
+                    paths.resize(pathCount);
+                break;
+            }
 
             if (monresult != ERROR_SUCCESS)
             {
@@ -938,13 +945,47 @@ void Renderer::init()
                         ffnx_trace("Renderer::init(): Autodetection of SDR white level for HDR failed. Cannot enumerate monitors. QueryDisplayConfig() failed with error code %i.\n", monresult);
                 }
             }
-            else
+            else if (gotMonitorInfo)
             {
-                // loop over monitors and take the SDR white level of the first HDR monitor we find.
+                // Match the monitor's GDI device name to the display path's source.
                 int pathidx = -1;
+                bool matchedMonitor = false;
                 for (auto &path : paths)
                 {
                     pathidx++;
+
+                    DISPLAYCONFIG_SOURCE_DEVICE_NAME sourceName = {};
+                    sourceName.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME;
+                    sourceName.header.id = path.sourceInfo.id;
+                    sourceName.header.adapterId = path.sourceInfo.adapterId;
+                    sourceName.header.size = sizeof(sourceName);
+                    monresult = DisplayConfigGetDeviceInfo(&sourceName.header);
+                    if (monresult != ERROR_SUCCESS)
+                    {
+                        if (trace_all || trace_renderer)
+                            ffnx_trace("Renderer::init(): Autodetection of SDR white level for HDR could not identify display path #%i (error code %i).\n", pathidx, monresult);
+                        continue;
+                    }
+                    if (_wcsicmp(sourceName.viewGdiDeviceName, monitorInfo.szDevice) != 0)
+                        continue;
+
+                    matchedMonitor = true;
+
+                    DISPLAYCONFIG_TARGET_DEVICE_NAME targetName = {};
+                    targetName.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME;
+                    targetName.header.id = path.targetInfo.id;
+                    targetName.header.adapterId = path.targetInfo.adapterId;
+                    targetName.header.size = sizeof(targetName);
+                    LONG nameResult = DisplayConfigGetDeviceInfo(&targetName.header);
+                    char friendlyName[sizeof(targetName.monitorFriendlyDeviceName) * 2] = {};
+                    if (nameResult == ERROR_SUCCESS && targetName.monitorFriendlyDeviceName[0] && WideCharToMultiByte(CP_UTF8, 0, targetName.monitorFriendlyDeviceName, -1, friendlyName, sizeof(friendlyName), nullptr, nullptr))
+                        ffnx_info("Game window monitor: %s (%ls).\n", friendlyName, monitorInfo.szDevice);
+                    else
+                    {
+                        ffnx_info("Game window monitor: %ls (friendly name unavailable).\n", monitorInfo.szDevice);
+                        if (nameResult != ERROR_SUCCESS && (trace_all || trace_renderer))
+                            ffnx_trace("Renderer::init(): Monitor name query failed with error code %i.\n", nameResult);
+                    }
 
                     // Check if this monitor is HDR capable and HDR enabled
                     // Borrowed from these two examples:
@@ -958,18 +999,24 @@ void Renderer::init()
                     monresult = DisplayConfigGetDeviceInfo(&getColorInfo.header);
                     if (monresult != ERROR_SUCCESS)
                     {
-                        if (trace_all || trace_renderer)
-                            ffnx_trace("Renderer::init(): Autodetection of SDR white level for HDR skipping monitor #%i because DisplayConfigGetDeviceInfo() DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO check failed with error code %i.\n", pathidx, monresult);
-                        continue;
+                        matchedPossibleHdr = true;
+                        ffnx_info("Cannot determine HDR state for display path #%i (error code %i); using bgfx's capability.\n", pathidx, monresult);
                     }
-                    if (!getColorInfo.advancedColorSupported || !getColorInfo.advancedColorEnabled)
+                    else if (!getColorInfo.advancedColorSupported || !getColorInfo.advancedColorEnabled)
                     {
+                        matchedSdr = true;
                         if (trace_all || trace_renderer)
-                            ffnx_trace("Renderer::init(): Autodetection of SDR white level for HDR determined that monitor #%i is not an HDR monitor or HDR is not enabled. Checking next monitor (if any)...\n", pathidx);
-                        continue;
+                            ffnx_trace("Renderer::init(): Autodetection of SDR white level for HDR determined that display path #%i does not have advanced color enabled.\n", pathidx);
+                        if (!isWine)
+                            continue;
                     }
+                    else
+                        matchedPossibleHdr = true;
 
-                    // If we found an HDR monitor, then query its SDR white level
+                    if (!detectWhiteLevel)
+                        break;
+
+                    // Query the matched display's SDR white level.
                     // Code borrowed from Google Chrome: https://chromium.googlesource.com/chromium/src/+/c71f15ab1ace78c7efeeeda9f8552b4af9db2877/ui/display/win/screen_win.cc#112
                     DISPLAYCONFIG_SDR_WHITE_LEVEL white_level = {};
                     white_level.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_SDR_WHITE_LEVEL;
@@ -980,16 +1027,16 @@ void Renderer::init()
                     if (monresult != ERROR_SUCCESS)
                     {
                         if (trace_all || trace_renderer)
-                            ffnx_trace("Renderer::init(): Autodetection of SDR white level for HDR failed. Monitor #%i appears to be an HDR monitor, but DisplayConfigGetDeviceInfo() DISPLAYCONFIG_DEVICE_INFO_GET_SDR_WHITE_LEVEL check failed with error code %i.\n", pathidx, monresult);
+                            ffnx_trace("Renderer::init(): SDR white level query for display path #%i failed with error code %i.\n", pathidx, monresult);
                         break;
                     }
                     if (white_level.SDRWhiteLevel == 0)
                     {
                         if (trace_all || trace_renderer)
-                            ffnx_trace("Renderer::init(): Autodetection of SDR white level for HDR failed. Monitor #%i appears to be an HDR monitor, but SDR white level is reported as 0.\n", pathidx);
+                            ffnx_trace("Renderer::init(): SDR white level for display path #%i is reported as 0.\n", pathidx);
                         break;
                     }
-                    // SDRWhiteLevel is stored in units of 2/25 nits (but with steps of 80 nits), because Microsoft.
+                    // SDRWhiteLevel is a multiplier of 80 nits, scaled by 1000.
                     // See: https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-displayconfig_sdr_white_level
                     hdr_max_nits = white_level.SDRWhiteLevel * 80.0 / 1000.0;
                     ffnx_info("SDR white level for HDR successfully autodetected as %i nits.\n", (int)hdr_max_nits);
@@ -998,16 +1045,34 @@ void Renderer::init()
 
                 } // end for (auto& path : paths)
 
-            } // end else (monresult == ERROR_SUCCESS)
-            if (usedefaultnits)
-            {
-                ffnx_info("Autodetection of SDR white level for HDR failed. Assuming default value of 200 nits.\n");
-                // Google thinks 200 nits is a good default. Who are we to argue?
-                hdr_max_nits = 200.0;
-            }
-        } // end if  (hdr_max_nits <= 0)
+                if (!matchedMonitor)
+                    ffnx_info("No active display path matches the game window's monitor %ls.\n", monitorInfo.szDevice);
 
-        bgfx::reset(bgfxInit.reset, &bgfxInit.swapChain);
+            } // end else (monresult == ERROR_SUCCESS)
+            if (matchedSdr && !matchedPossibleHdr && !isWine)
+            {
+                ffnx_info("HDR is not enabled on the game window's monitor. Using SDR output.\n");
+            }
+            else
+            {
+                if (detectWhiteLevel && usedefaultnits)
+                {
+                    ffnx_info("Autodetection of SDR white level for HDR failed. Assuming default value of 200 nits.\n");
+                    hdr_max_nits = 200.0;
+                }
+
+                if (matchedSdr && !matchedPossibleHdr)
+                    ffnx_info("Wine did not report HDR on the game window's monitor; using bgfx's HDR capability.\n");
+                else if (!matchedPossibleHdr)
+                    ffnx_info("Could not verify HDR on the game window's monitor; using bgfx's HDR capability.\n");
+
+                internalState.bIsHDR = true;
+                ffnx_info("HDR output requested.\n");
+                bgfxInit.swapChain.flags |= BGFX_SWAP_CHAIN_HDR10;
+                bgfxInit.swapChain.formatColor = bgfx::TextureFormat::RGB10A2;
+                bgfx::reset(bgfxInit.reset, &bgfxInit.swapChain);
+            }
+        }
     } // end if HDR
 
     internalState.texHandlers.resize(RendererTextureSlot::COUNT, BGFX_INVALID_HANDLE);

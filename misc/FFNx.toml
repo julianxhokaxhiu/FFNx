@@ -162,14 +162,14 @@ external_mesh_path = "mesh"
 
 #[HDR]
 # This flag will set the brightness level that SDR "white" is rendered at within an HDR monitor.
-# By default is set to 0, which means to attempt autodetection of the correct value for your monitor via software.
+# By default is set to 0, which means to autodetect the SDR white level of the game window's monitor at startup.
+# HDR output is also selected at startup; restart after moving the game to another display.
 # Autodetection may fail on some monitor models.
-# Autodetection WILL fail on Windows older than Win10 Fall Creators Update (version 1709).
-# Autodetection WILL fail on WINE (at least as of WINE version 7.22).
+# Older Windows and WINE versions may not support the display queries needed for autodetection.
 # If autodetection is attempted and fails, a default value of 200 nits will be used.
 # NOTE: FFNx.log will tell you if autodetection succeeded, and what value was autodetected.
 # NOTE: The autodetected (or default) value MIGHT be wrong sometimes; use this flag if brightness does not look correct.
-# Sane values are likely in the range 100-200 nits.
+# The detected level follows Windows' SDR content brightness setting and can exceed 200 nits.
 hdr_max_nits = 0
 
 #[COLOR GAMUT]

@@ -43,8 +43,7 @@ vec3 toGamma(vec3 _rgb)
 }
 
 // See https://github.com/Microsoft/DirectX-Graphics-Samples/blob/master/MiniEngine/Core/Shaders/ColorSpaceUtility.hlsli#L75
-// max_nits should be "the brightness level that SDR 'white' is rendered at within an HDR monitor" (probably 100-200ish)
-// Google Chrome uses a default of 200 if autodetection fails.
+// max_nits is the brightness level of SDR white on an HDR monitor.
 vec3 ApplyREC2084Curve(vec3 _color, float max_nits)
 {
 	// reference PQ OETF will yield reference OOTF when
