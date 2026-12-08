@@ -362,7 +362,9 @@ static int get_two_bytes_character(int page, uint8_t letter)
 {
     // The Japanese files of the Remastered edition do not have the western font
     if (page == FF8_WESTERN_FONT && letter != 0 && !is_western_font_loaded())
+    {
         return uint8_t(ff8_japanese_capitals(std::string_view((const char *)&letter, 1))[0]) - 32;
+    }
 
     return page > 27 ? (letter + 224 * page - 6304) | 0x400 : letter + 224 * page - 5408;
 }
@@ -764,9 +766,13 @@ int get_character_width(int character)
     {
         const int letter = get_western_letter(character);
         if (letter < 0)
+        {
             return 0;
+        }
         if (letter == 173 || letter == 174) // Like the western games
+        {
             return letter - 164;
+        }
 
         return (ff8_western_font_widths[letter >> 1] >> ((letter & 1) * 4)) & 0xF;
     }
@@ -813,7 +819,9 @@ static void fill_texture_infos_for_western_font(ff8_draw_menu_sprite_texture_inf
 {
     const bool drawable = letter >= 0 && is_western_font_loaded();
     if (!drawable)
+    {
         letter = 0; // Space
+    }
 
     texture_infos->command = command;
     texture_infos->inner.palID = 0x3812 + ((current_color & 7) << 6);
@@ -826,7 +834,9 @@ static void fill_texture_infos_for_western_font(ff8_draw_menu_sprite_texture_inf
     texture_infos->inner.u = 12 * (letter % 21);
     texture_infos->inner.v = 12 * (letter / 21);
     if (!drawable)
+    {
         return;
+    }
 
     texture_infos->inner.palID = ((fonts_western->field_3E >> 4) & 0x3F) | ((fonts_western->field_40 + (current_color & 7)) << 6);
     ((void (*)(ff8_draw_menu_sprite_texture_infos_short *, ff8_font *))ff8_externals.sub_49D6F0)(&texture_infos->inner, fonts_western);
@@ -835,7 +845,9 @@ static void fill_texture_infos_for_western_font(ff8_draw_menu_sprite_texture_inf
 void fill_texture_infos_for_font(ff8_draw_menu_sprite_texture_infos *texture_infos, int x, int y, int character, int current_color, uint32_t *field8, uint32_t command = 0x5000000)
 {
     if (is_western_character(character))
+    {
         return fill_texture_infos_for_western_font(texture_infos, x, y, get_western_letter(character), current_color, field8, command);
+    }
 
     bool is_extended_font = (character & 0x400) != 0;
 
@@ -997,7 +1009,9 @@ int ff8_fonts_get_text_dimensions(uint8_t *text_data, bool continue_on_new_line)
 int ff8_fonts_get_text_dimensions_font8(uint8_t *text_data)
 {
     if (strchr((const char *)text_data, FF8_WESTERN_FONT) != nullptr)
+    {
         return ff8_fonts_get_text_dimensions(text_data, false);
+    }
 
     int count = 0;
 
@@ -1071,7 +1085,9 @@ ff8_draw_menu_sprite_texture_infos *ff8_fonts_parse_and_render_menu_texts_1(int 
 ff8_draw_menu_sprite_texture_infos *ff8_fonts_draw_text_font8(int *a1, ff8_draw_menu_sprite_texture_infos *texture_infos, int x, int y, uint8_t *text_data, int current_color)
 {
     if (text_data != nullptr && strchr((const char *)text_data, FF8_WESTERN_FONT) != nullptr)
+    {
         return ff8_fonts_parse_and_render_menu_texts_1(a1, texture_infos, x, y, text_data, current_color);
+    }
 
     return ((ff8_draw_menu_sprite_texture_infos * (*)(int *, ff8_draw_menu_sprite_texture_infos *, int, int, uint8_t *, int)) ff8_externals.draw_icons_sub_49F850)(a1, texture_infos, x, y, text_data, current_color);
 }
@@ -1348,13 +1364,14 @@ ff8_draw_menu_sprite_texture_infos *ff8_fonts_parse_and_render_battle_texts_2(in
 }
 
 // The game measures the names of the party itself, without the letters of the western font
-int ff8_fonts_draw_battle_hud_name(uint8_t *row, int a2, int a3)
+int ff8_fonts_draw_battle_hud_name(ff8_battle_hud_character *character, int a2, int a3)
 {
-    const uint8_t *name = *(uint8_t **)row;
-    if (name != nullptr && strchr((const char *)name, FF8_WESTERN_FONT) != nullptr)
-        *(uint16_t *)(row + 0x4A) = uint16_t(ff8_fonts_get_text_dimensions(const_cast<uint8_t *>(name), false));
+    if (character->name != nullptr && strchr((const char *)character->name, FF8_WESTERN_FONT) != nullptr)
+    {
+        character->name_width = uint16_t(ff8_fonts_get_text_dimensions(const_cast<uint8_t *>(character->name), false));
+    }
 
-    return ((int (*)(uint8_t *, int, int))ff8_externals.sub_4B0C00)(row, a2, a3);
+    return ((int (*)(ff8_battle_hud_character *, int, int))ff8_externals.sub_4B0C00)(character, a2, a3);
 }
 
 int32_t ff8_open_tdw_field(char *id_path, void *data)
@@ -2051,7 +2068,9 @@ void ff8_load_fonts_jp(ff8_file_container *file_container, int is_exit_menu)
 
     // Western font, for the texts that are not translated
     if (fonts_western == nullptr)
+    {
         fonts_western = malloc_ff8_font_structure();
+    }
     free_font_graphics_object(fonts_western);
     fonts_western->graphics_object48 = ff8_create_font_graphic_object("hires\\sysfld00.tim", &create_graphics_object_infos);
     fonts_western->graphics_object4C = ff8_create_font_graphic_object("hires\\sysfld01.tim", &create_graphics_object_infos);

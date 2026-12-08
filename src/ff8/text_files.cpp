@@ -33,7 +33,9 @@ template <typename T> static T read(std::string_view data, size_t offset)
 {
     T value{};
     if (offset + sizeof(T) <= data.size())
+    {
         memcpy(&value, data.data() + offset, sizeof(T));
+    }
 
     return value;
 }
@@ -47,7 +49,9 @@ static std::optional<std::string_view> text_at(std::string_view data, size_t off
 {
     const size_t end = offset < data.size() ? data.find('\0', offset) : std::string_view::npos;
     if (end == std::string_view::npos)
+    {
         return std::nullopt;
+    }
 
     return data.substr(offset, end - offset);
 }
@@ -70,7 +74,9 @@ class text_writer
     {
         auto [entry, added] = written_.try_emplace(text, uint32_t(data_.size()));
         if (added)
+        {
             data_.append(text.c_str(), text.size() + 1);
+        }
 
         return entry->second;
     }
@@ -87,7 +93,9 @@ static uint32_t msd_count(std::string_view data)
 {
     uint32_t count = uint32_t(data.size() / sizeof(uint32_t));
     for (uint32_t i = 0; i < count; ++i)
+    {
         count = std::min(count, uint32_t(read<uint32_t>(data, i * sizeof(uint32_t)) / sizeof(uint32_t)));
+    }
 
     return count;
 }
@@ -96,7 +104,9 @@ static std::string translate_msd(std::string_view data, const ff8_text_layer &la
 {
     const uint32_t count = msd_count(data);
     if (count == 0 || ff8_is_japanese(data.substr(count * sizeof(uint32_t))))
+    {
         return std::string(data);
+    }
 
     std::string ret(count * sizeof(uint32_t), '\0');
     text_writer texts(ret);
@@ -120,7 +130,9 @@ static std::string translate_world_section(std::string_view data, const ff8_text
     {
         const auto text = text_at(data, offset);
         if (!text)
+        {
             return std::string(data);
+        }
         texts.push_back(layer.apply(*text, i));
     }
 
@@ -151,11 +163,15 @@ static std::string translate_world(std::string_view data)
         const uint32_t start = read<uint32_t>(ret, section * sizeof(uint32_t));
         const uint32_t end = read<uint32_t>(ret, (section + 1) * sizeof(uint32_t));
         if (start >= end || end > ret.size())
+        {
             continue;
+        }
         const std::string translated = translate_world_section(std::string_view(ret).substr(start, end - start), layer);
         ret.replace(start, end - start, translated);
         for (uint32_t i = section + 1; i < SECTION_COUNT; ++i)
+        {
             write(ret, i * sizeof(uint32_t), uint32_t(read<uint32_t>(ret, i * sizeof(uint32_t)) + translated.size() - (end - start)));
+        }
     }
 
     return ret;
@@ -190,7 +206,9 @@ static std::optional<std::string> translate_table(std::string_view data, const f
 {
     const uint32_t old_count = read<uint16_t>(data, 0);
     if (data.size() < (old_count + 1) * sizeof(uint16_t))
+    {
         return std::nullopt;
+    }
     const uint32_t count = can_add ? std::max(old_count, layer.count()) : old_count;
 
     std::string ret((count + 1) * sizeof(uint16_t), '\0');
@@ -204,10 +222,14 @@ static std::optional<std::string> translate_table(std::string_view data, const f
         {
             const auto text = text_at(data, old_offset + prefix_size);
             if (!text)
+            {
                 return std::nullopt;
+            }
             const std::string translated = layer.apply(*text, position + i);
             if (prefix_size == 0)
+            {
                 offset = texts.add(translated);
+            }
             else
             {
                 offset = uint32_t(ret.size());
@@ -219,10 +241,14 @@ static std::optional<std::string> translate_table(std::string_view data, const f
         {
             const std::string text = layer.added(position + i);
             if (!text.empty())
+            {
                 offset = texts.add(text);
+            }
         }
         if (offset > 0xFFFF)
+        {
             return std::nullopt;
+        }
         write(ret, (i + 1) * sizeof(uint16_t), uint16_t(offset));
     }
     position += old_count;
@@ -235,7 +261,9 @@ static std::optional<std::string> translate_tkmnmes(std::string_view data, const
 {
     constexpr uint32_t TABLE_COUNT = 17;
     if (data.size() < (TABLE_COUNT + 1) * sizeof(uint16_t))
+    {
         return std::nullopt;
+    }
 
     std::string ret(data.substr(0, (TABLE_COUNT + 1) * sizeof(uint16_t)));
     uint32_t position = 0;
@@ -243,12 +271,18 @@ static std::optional<std::string> translate_tkmnmes(std::string_view data, const
     {
         const uint32_t offset = read<uint16_t>(data, i * sizeof(uint16_t));
         if (offset == 0)
+        {
             continue;
+        }
         if (offset >= data.size() || ret.size() > 0xFFFF)
+        {
             return std::nullopt;
+        }
         const auto table = translate_table(data.substr(offset), layer, position, 0, false);
         if (!table)
+        {
             return std::nullopt;
+        }
         write(ret, i * sizeof(uint16_t), uint16_t(ret.size()));
         ret += *table;
         align(ret);
@@ -270,7 +304,9 @@ static void translate_information(std::map<uint32_t, std::string> &slots)
 {
     const ff8_text_layer layer("mngrp/information");
     if (!slots.contains(INFORMATION_PAGES))
+    {
         return;
+    }
 
     constexpr uint32_t PAGE_HEADER_SIZE = 4 * sizeof(uint16_t);
     std::string list = slots[INFORMATION_PAGES];
@@ -291,7 +327,9 @@ static void translate_information(std::map<uint32_t, std::string> &slots)
         }
         std::string page = source.substr(offset, PAGE_HEADER_SIZE);
         for (const std::string &translated : {layer.apply(*title, 2 * i), layer.apply(*text, 2 * i + 1, true)})
+        {
             page.append(translated.c_str(), translated.size() + 1);
+        }
         write(page, PAGE_HEADER_SIZE - sizeof(uint16_t), uint16_t(page.size()));
         write(list, entry, uint16_t(pages[slot].size()));
         pages[slot] += page;
@@ -299,7 +337,9 @@ static void translate_information(std::map<uint32_t, std::string> &slots)
     }
     slots[INFORMATION_PAGES] = list;
     for (uint32_t i = 0; i < INFORMATION_SLOT_COUNT; ++i)
+    {
         slots[INFORMATION_PAGES + 1 + i] = pages[i];
+    }
 }
 
 // The refine abilities: records of 8 bytes, the first two are the offset of the text in another slot
@@ -313,7 +353,9 @@ static void translate_refine(std::string &records, std::string &source, const ff
         const auto text = text_at(source, read<uint16_t>(records, i * RECORD_SIZE));
         const uint32_t offset = text ? texts.add(layer.apply(*text, i)) : 0x10000;
         if (offset > 0xFFFF)
+        {
             return;
+        }
         write(new_records, i * RECORD_SIZE, uint16_t(offset));
     }
     records = new_records;
@@ -324,7 +366,9 @@ static uint64_t checksum(std::string_view data)
 {
     uint64_t ret = 0xCBF29CE484222325; // FNV-1a
     for (const char value : data)
+    {
         ret = (ret ^ uint8_t(value)) * 0x100000001B3;
+    }
 
     return ret;
 }
@@ -349,13 +393,17 @@ static std::vector<uint32_t> use_whole_slots(std::map<uint32_t, std::string> &sl
         const original_slot original = read<original_slot>(file, i);
         std::string &translated = groups[original.group][original.slot];
         if (!slots.contains(original.slot) || checksum(slots[original.slot]) != original.checksum || !ff8_read_text_file((slot_layer_name(original.slot) + ".bin").c_str(), translated))
+        {
             changed_groups.push_back(original.group);
+        }
     }
 
     for (const auto &[group, translated] : groups)
     {
         if (std::find(changed_groups.begin(), changed_groups.end(), group) != changed_groups.end())
+        {
             continue;
+        }
         for (const auto &[slot, data] : translated)
         {
             slots[slot] = data;
@@ -370,7 +418,9 @@ static void translate_tutorial_gfs(std::string &data)
 {
     const ff8_text_layer names(slot_layer_name(TUTORIAL_GFS[0]).c_str());
     if (names.count() == 0 || data.size() < G_FORCE_NUM * sizeof(savemap_ff8_gf))
+    {
         return;
+    }
 
     for (uint32_t i = 0; i < G_FORCE_NUM; ++i)
     {
@@ -389,31 +439,45 @@ static void translate_mngrp()
         const uint32_t offset = read<uint32_t>(mngrp.header, 8 * i);
         const uint32_t size = read<uint32_t>(mngrp.header, 8 * i + sizeof(uint32_t));
         if ((offset & 1) != 0 && size != 0 && offset - 1 < mngrp.data.size() && size <= mngrp.data.size() - (offset - 1))
+        {
             slots[i] = mngrp.data.substr(offset - 1, size);
+        }
     }
 
     const std::vector<uint32_t> whole_slots = use_whole_slots(slots);
     for (auto &[slot, data] : slots)
     {
         if (std::find(whole_slots.begin(), whole_slots.end(), slot) != whole_slots.end())
+        {
             continue;
+        }
         if (std::find(std::begin(TUTORIAL_GFS), std::end(TUTORIAL_GFS), slot) != std::end(TUTORIAL_GFS))
+        {
             translate_tutorial_gfs(data);
+        }
         const bool menu_texts = slot <= MENU_TEXTS_LAST;
         const bool seed_test = slot >= SEED_TEST_FIRST && slot <= SEED_TEST_LAST;
         if (!menu_texts && !seed_test && std::find(std::begin(TEXT_TABLES), std::end(TEXT_TABLES), slot) == std::end(TEXT_TABLES))
+        {
             continue;
+        }
         const ff8_text_layer layer(slot_layer_name(slot).c_str());
         uint32_t position = 0;
         const auto translated = menu_texts ? translate_tkmnmes(data, layer) : translate_table(data, layer, position, seed_test ? 1 : 0, !seed_test);
         if (translated && (slot != 0 || translated->size() <= MENU_TEXTS_1_SIZE))
+        {
             data = *translated;
+        }
         else
+        {
             ffnx_warning("Text layer: the slot %u of mngrp.bin is not translated.\n", slot);
+        }
     }
     translate_information(slots);
     for (uint32_t i = 0; i < REFINE_SLOT_COUNT; ++i)
+    {
         translate_refine(slots[REFINE_DATA_FIRST + i], slots[REFINE_TEXTS_FIRST + i], ff8_text_layer(slot_layer_name(REFINE_TEXTS_FIRST + i).c_str()));
+    }
 
     mngrp.data.clear();
     for (const auto &[slot, data] : slots)
@@ -438,7 +502,6 @@ struct window_change
     int16_t original[WINDOW_PARAMETER_COUNT];
     int16_t translated[WINDOW_PARAMETER_COUNT];
 };
-static_assert(sizeof(window_change) == 36);
 
 static bool shows_text(uint32_t opcode)
 {
@@ -472,15 +535,21 @@ static void translate_windows(std::string &data, std::string_view file)
             {
                 bool same = changes[j].opcode == opcode && changes[j].count <= WINDOW_PARAMETER_COUNT && changes[j].count <= pushes.size();
                 for (uint32_t k = 0; same && k < changes[j].count; ++k)
+                {
                     same = int16_t(read<uint32_t>(data, pushes[pushes.size() - 1 - k])) == changes[j].original[k];
+                }
                 if (same)
+                {
                     found = int(j);
+                }
             }
             if (found >= 0)
             {
                 used[found] = true;
                 for (uint32_t k = 0; k < changes[found].count; ++k)
+                {
                     write(data, pushes[pushes.size() - 1 - k], PUSH_CONSTANT << 24 | (uint32_t(int32_t(changes[found].translated[k])) & 0xFFFFFF));
+                }
             }
         }
         pushes.clear();
@@ -500,9 +569,25 @@ static std::string whole_room, whole_room_script;
 
 // ---- Files ---------------------------------------------------------------
 
-static int(__cdecl *read_file_original)(const char *filename, void *destination);
-static int(__cdecl *read_file_range_original)(const char *filename, int offset, int size, void *destination);
-static int(__cdecl *load_file_original)(void **destination, const char *filename);
+static uint32_t read_file_replace_id, read_file_range_replace_id;
+
+static int read_file_original(const char *filename, void *destination)
+{
+    unreplace_function(read_file_replace_id);
+    const int ret = int(ff8_externals.sm_pc_read(const_cast<char *>(filename), destination));
+    rereplace_function(read_file_replace_id);
+
+    return ret;
+}
+
+static int read_file_range_original(const char *filename, int offset, int size, void *destination)
+{
+    unreplace_function(read_file_range_replace_id);
+    const int ret = ff8_externals.sm_pc_read_range_sub_52D670(filename, offset, size, destination);
+    rereplace_function(read_file_range_replace_id);
+
+    return ret;
+}
 
 static std::string lower_base_name(const char *filename)
 {
@@ -525,7 +610,9 @@ static bool is_original_room(const std::string &room, const char *texts_filename
 {
     std::string file;
     if (!ff8_read_text_file(("room/" + room + ".org").c_str(), file) || file.size() != sizeof(original_room))
+    {
         return false;
+    }
 
     const original_room original = read<original_room>(file, 0);
     std::vector<char> script(0x100000);
@@ -550,11 +637,15 @@ static std::string translate_room_texts(const std::string &room, const char *fil
 static std::string translate_room_script(const std::string &room, std::string_view data)
 {
     if (whole_room == room)
+    {
         return whole_room_script;
+    }
 
     std::string ret(data), changes;
     if (ff8_read_text_file(("field/" + room + ".win").c_str(), changes))
+    {
         translate_windows(ret, changes);
+    }
 
     return ret;
 }
@@ -566,12 +657,18 @@ static std::string translate_pages(const std::string &name, std::string_view dat
     constexpr uint32_t RECORD_SIZE = 68;
     std::string ret(data), pages;
     if (!ff8_read_text_file(name.c_str(), pages))
+    {
         return ret;
+    }
 
     const size_t half = pages.size() / 2;
     for (size_t i = 0; i + RECORD_SIZE <= std::min(data.size(), half); i += RECORD_SIZE)
+    {
         if (data.compare(i, RECORD_SIZE, pages, i, RECORD_SIZE) == 0)
+        {
             ret.replace(i, RECORD_SIZE, pages, half + i, RECORD_SIZE);
+        }
+    }
 
     return ret;
 }
@@ -579,20 +676,26 @@ static std::string translate_pages(const std::string &name, std::string_view dat
 static void load_mngrp(const char *header_filename)
 {
     if (mngrp.loaded)
+    {
         return;
+    }
     mngrp.loaded = true;
 
     constexpr uint32_t HEADER_SIZE = 8 * MNGRP_SLOT_COUNT, MAX_SIZE = 0x4000000;
     std::vector<char> header(0x100000);
     if (read_file_original(header_filename, header.data()) != HEADER_SIZE)
+    {
         return;
+    }
     uint64_t size = 0;
     for (uint32_t i = 0; i < MNGRP_SLOT_COUNT; ++i)
     {
         const std::string_view entry(header.data() + 8 * i, 8);
         const uint32_t offset = read<uint32_t>(entry, 0);
         if (offset != 0xFFFFFFFF)
+        {
             size = std::max(size, uint64_t(offset & ~1u) + read<uint32_t>(entry, sizeof(uint32_t)));
+        }
     }
     if (size > MAX_SIZE)
     {
@@ -620,21 +723,33 @@ static int __cdecl read_file(const char *filename, void *destination)
 
     const int size = read_file_original(filename, destination);
     if (size <= 0 || name.size() < 5)
+    {
         return size;
+    }
 
     const std::string data((const char *)destination, size);
     const std::string stem = name.substr(0, name.size() - 4);
     std::string translated;
     if (name.ends_with(".msd"))
+    {
         translated = translate_room_texts(stem, filename, data);
+    }
     else if (name.ends_with(".jsm"))
+    {
         translated = translate_room_script(stem, data);
+    }
     else if (name == "wmsetus.obj")
+    {
         translated = translate_world(data);
+    }
     else if (name == "mmag.bin" || name == "mmag2.bin")
+    {
         translated = translate_pages(name, data);
+    }
     else
+    {
         return size;
+    }
     memcpy(destination, translated.data(), translated.size());
 
     return int(translated.size());
@@ -658,37 +773,26 @@ static int __cdecl read_file_range(const char *filename, int offset, int size, v
 // The files the menus keep in memory, in a buffer of their size
 static int __cdecl load_file(void **destination, const char *filename)
 {
-    const int size = load_file_original(destination, filename);
+    const int size = ff8_externals.open_file_menu_sub_4B9530(destination, const_cast<char *>(filename));
     const std::string name = lower_base_name(filename);
     if (size > 0 && *destination != nullptr && (name == "mmag.bin" || name == "mmag2.bin"))
+    {
         memcpy(*destination, translate_pages(name, std::string((const char *)*destination, size)).data(), size);
+    }
 
     return size;
-}
-
-// Replaces a function and returns another way to call it: its first instructions, of `moved_size` bytes, are copied
-static void *hook(uint32_t function, uint32_t moved_size, void *replacement)
-{
-    constexpr uint32_t JUMP_SIZE = 5;
-    uint8_t *original = (uint8_t *)VirtualAlloc(nullptr, moved_size + JUMP_SIZE, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
-    memcpy(original, (const void *)function, moved_size);
-    original[moved_size] = 0xE9;
-    const uint32_t distance = function + moved_size - (uint32_t(original) + moved_size + JUMP_SIZE);
-    memcpy(original + moved_size + 1, &distance, sizeof(distance));
-    replace_function(function, replacement);
-
-    return original;
 }
 
 void ff8_text_files_init()
 {
     if (!ff8_text_layer_enabled())
+    {
         return;
+    }
 
-    const uint32_t read_file_function = uint32_t(ff8_externals.sm_pc_read);
-    read_file_original = (decltype(read_file_original))hook(read_file_function, 6, (void *)read_file);
-    read_file_range_original = (decltype(read_file_range_original))hook(read_file_function + 0x270, 6, (void *)read_file_range);
-    load_file_original = (decltype(load_file_original))hook(uint32_t(ff8_externals.open_file_menu_sub_4B9530), 5, (void *)load_file);
+    read_file_replace_id = replace_function(uint32_t(ff8_externals.sm_pc_read), (void *)read_file);
+    read_file_range_replace_id = replace_function(uint32_t(ff8_externals.sm_pc_read_range_sub_52D670), (void *)read_file_range);
+    replace_call(ff8_externals.load_file_in_memory_sub_4B96C0 + 0x2C, (void *)load_file);
 }
 
 // ---- Battle --------------------------------------------------------------
@@ -699,7 +803,9 @@ static std::string translate_battle_scripts(const std::string &data, const ff8_t
     const uint32_t list = read<uint32_t>(data, 8);
     const uint32_t texts_start = read<uint32_t>(data, 12);
     if (list >= texts_start || texts_start > data.size())
+    {
         return data;
+    }
 
     std::string ret = data.substr(0, texts_start), texts;
     text_writer writer(texts);
@@ -708,10 +814,14 @@ static std::string translate_battle_scripts(const std::string &data, const ff8_t
         const size_t entry = list + i * sizeof(uint16_t);
         const uint32_t offset = read<uint16_t>(data, entry);
         if (i > 0 && offset == 0)
+        {
             continue; // the first text again, or the end of the list filling 4 bytes
+        }
         const auto text = text_at(data, texts_start + offset);
         if (!text)
+        {
             return data;
+        }
         write(ret, entry, uint16_t(writer.add(layer.apply(*text, i + 1))));
     }
     align(texts);
@@ -723,12 +833,16 @@ void ff8_translate_battle_file(const char *filename, uint8_t *data)
 {
     constexpr uint32_t SECTION_COUNT = 11, HEADER_SIZE = (SECTION_COUNT + 2) * sizeof(uint32_t), MAX_SIZE = 0x100000, INFORMATION = 6, SCRIPTS = 7, NAME_SIZE = 24;
     if (!ff8_text_layer_enabled())
+    {
         return;
+    }
 
     const std::string name = lower_base_name(filename);
     const uint32_t *header = (const uint32_t *)data; // The number of sections, their offsets and the size of the file
     if (!name.starts_with("c0m") || !name.ends_with(".dat") || header[0] != SECTION_COUNT)
+    {
         return;
+    }
     if (header[1] < HEADER_SIZE || !std::is_sorted(header + 1, header + SECTION_COUNT + 2) || header[SECTION_COUNT + 1] > MAX_SIZE)
     {
         ffnx_warning("Text layer: %s is damaged, it is not translated.\n", name.c_str());
@@ -750,7 +864,9 @@ void ff8_translate_battle_file(const char *filename, uint8_t *data)
             section.replace(0, NAME_SIZE, translated);
         }
         else if (i == SCRIPTS)
+        {
             section = translate_battle_scripts(section, layer);
+        }
         write(ret, (i + 1) * sizeof(uint32_t), uint32_t(ret.size()));
         ret += section;
     }
@@ -764,11 +880,15 @@ uint8_t *ff8_translate_exe_texts(const char *name, uint8_t *data, int &size)
 {
     const ff8_text_layer layer(name);
     if (!ff8_text_layer_enabled() || (data == nullptr && layer.count() == 0))
+    {
         return data;
+    }
 
     std::string translated;
     if (data != nullptr)
+    {
         translated = translate_msd(std::string_view((const char *)data, size), layer);
+    }
     else
     {
         translated.assign(layer.count() * sizeof(uint32_t), '\0');
@@ -782,7 +902,9 @@ uint8_t *ff8_translate_exe_texts(const char *name, uint8_t *data, int &size)
 
     uint8_t *ret = (uint8_t *)driver_malloc(uint32_t(translated.size())); // Allocated once, never freed
     if (ret == nullptr)
+    {
         return data;
+    }
     memcpy(ret, translated.data(), translated.size());
     size = int(translated.size());
 

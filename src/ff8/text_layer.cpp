@@ -41,13 +41,17 @@ bool ff8_read_text_file(const char *name, std::string &data)
         snprintf(filename, sizeof(filename), "%s/%s/text/%s", basedir, direct_mode_path.c_str(), name);
         normalize_path(filename);
         if (!fileExists(filename))
+        {
             return false;
+        }
     }
 
     std::ifstream file(filename, std::ios::binary);
     data.assign((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
     if (trace_all || trace_direct)
+    {
         ffnx_info("Direct file using %s\n", filename);
+    }
 
     return true;
 }
@@ -58,7 +62,6 @@ constexpr uint8_t FIRST_TWO_LETTERS = 0xE8;
 static const uint8_t two_letters[][2] = {
     {0x67, 0x6C}, {0x63, 0x20}, {0x6C, 0x63}, {0x72, 0x6D}, {0x70, 0x63}, {0x4C, 0x54}, {0x6A, 0x20}, {0x6A, 0x6A}, {0x4B, 0x4A}, {0x6C, 0x72}, {0x67, 0x6A}, {0x6D, 0x20}, {0x63, 0x64}, {0x6D, 0x6C}, {0x20, 0x75}, {0x20, 0x70}, {0x75, 0x67}, {0x64, 0x67}, {0x49, 0x47}, {0x71, 0x20}, {0x5F, 0x70}, {0x4A, 0x49}, {0x20, 0x57}, {0x5F, 0x65},
 };
-static_assert(sizeof(two_letters) == 2 * (0x100 - FIRST_TWO_LETTERS));
 
 constexpr uint8_t SPACE = 0x20;
 constexpr uint8_t FIRST_DIGIT = 0x21;
@@ -84,11 +87,15 @@ static std::vector<std::string> read_texts(const char *name)
 {
     std::string data;
     if (!ff8_read_text_file((std::string(name) + ".msd").c_str(), data))
+    {
         return {};
+    }
 
     uint32_t list_size = 0;
     if (data.size() >= sizeof(list_size))
+    {
         memcpy(&list_size, data.data(), sizeof(list_size));
+    }
     if (list_size == 0 || list_size % (2 * sizeof(uint32_t)) != 0 || list_size > data.size())
     {
         ffnx_warning("Text layer: %s.msd is not a list of original and translated texts.\n", name);
@@ -117,10 +124,14 @@ static const std::vector<std::string> &original_words()
     static const std::vector<std::string> words = [] {
         std::vector<std::string> ret;
         if (!FF8_US_VERSION)
+        {
             return ret;
+        }
         const std::vector<std::string> texts = read_texts("namedic");
         for (size_t i = 0; i < texts.size(); i += 2)
+        {
             ret.push_back(texts[i]);
+        }
         return ret;
     }();
 
@@ -145,9 +156,13 @@ static std::string spell_words(std::string_view text)
         }
         const size_t word = i + 1 < text.size() ? size_t(uint8_t(text[i + 1])) - FIRST_WORD : SIZE_MAX;
         if (text[i] == WORD_CODE && word < original_words().size() && !original_words()[word].empty())
+        {
             ret += original_words()[word];
+        }
         else
+        {
             ret += text.substr(i, 2);
+        }
         ++i;
     }
 
@@ -166,9 +181,13 @@ static std::string spell_letters(std::string_view text)
             ++i;
         }
         else if (code >= FIRST_TWO_LETTERS)
+        {
             ret.append((const char *)two_letters[code - FIRST_TWO_LETTERS], 2);
+        }
         else
+        {
             ret += text[i];
+        }
     }
 
     return ret;
@@ -178,7 +197,9 @@ std::string ff8_text_layer::keep(std::string_view coded_text, bool has_links)
 {
     const std::string words = spell_words(coded_text);
     if (!uses_japanese_font())
+    {
         return words;
+    }
 
     constexpr uint8_t ICON_CODE = 5, FIRST_BUTTON = 0x20, LAST_BUTTON = 0x2F, LINK_CODE = 0xB;
     const std::string text = spell_letters(words);
@@ -191,15 +212,21 @@ std::string ff8_text_layer::keep(std::string_view coded_text, bool has_links)
             uint8_t parameter = text[++i];
             // The Japanese mode takes the buttons of the texts for the ones of the Japanese game
             if (code == ICON_CODE && parameter >= FIRST_BUTTON && parameter <= LAST_BUTTON)
+            {
                 parameter = uint8_t(FIRST_BUTTON + ff8_engine_action_to_japanese(parameter - FIRST_BUTTON));
+            }
             ret += char(code);
             ret += char(parameter);
             if (code == LINK_CODE && has_links && i + 1 < text.size())
+            {
                 ret += text[++i];
+            }
             continue;
         }
         if (code >= SPACE)
+        {
             ret += char(FF8_WESTERN_FONT);
+        }
         ret += char(code);
     }
 
@@ -213,13 +240,21 @@ std::string ff8_japanese_capitals(std::string_view text)
     {
         const uint8_t code = letter;
         if (code >= FIRST_DIGIT && code < FIRST_DIGIT + 10)
+        {
             letter = char(JAPANESE_DIGIT + code - FIRST_DIGIT);
+        }
         else if (code >= FIRST_CAPITAL && code < FIRST_CAPITAL + LETTER_COUNT)
+        {
             letter = char(JAPANESE_CAPITAL + code - FIRST_CAPITAL);
+        }
         else if (code >= FIRST_SMALL && code < FIRST_SMALL + LETTER_COUNT)
+        {
             letter = char(JAPANESE_CAPITAL + code - FIRST_SMALL);
+        }
         else
+        {
             letter = char(JAPANESE_SPACE);
+        }
     }
 
     return ret;
@@ -241,7 +276,9 @@ std::string ff8_text_layer::keep_name(std::string_view text, size_t size)
 bool ff8_is_japanese(std::string_view texts)
 {
     if (!uses_japanese_font())
+    {
         return false;
+    }
 
     // Nearly all the Japanese texts have letters of the other font pages (kanji). The others have few of the codes of the
     // western letters.
@@ -251,13 +288,21 @@ bool ff8_is_japanese(std::string_view texts)
     {
         const uint8_t code = texts[i];
         if (code >= FIRST_PAGE && code <= LAST_PAGE)
+        {
             ++pages;
+        }
         else if (code == SPACE || (code >= FIRST_CAPITAL && code <= LAST_LETTER))
+        {
             ++letters;
+        }
         else if (code > LAST_LETTER && code < FIRST_TWO_LETTERS)
+        {
             ++others;
+        }
         if (has_parameter(code))
+        {
             ++i;
+        }
     }
 
     return pages * 50 > texts.size() || others > letters;
@@ -274,7 +319,9 @@ static std::string comparable(std::string_view coded_text)
 ff8_text_layer::ff8_text_layer(const char *name)
 {
     if (!ff8_text_layer_enabled())
+    {
         return;
+    }
 
     const std::vector<std::string> texts = read_texts(name);
     for (size_t i = 0; i < texts.size(); i += 2)
@@ -298,18 +345,28 @@ const std::string *ff8_text_layer::find(std::string_view text, uint32_t position
 {
     const std::string original = comparable(text);
     if (original.empty())
+    {
         return nullptr;
+    }
 
     // The closest one, several texts can be the same in English but not in the translation
     position = std::clamp(position, first, last);
     for (uint32_t distance = 0; distance <= last - first; ++distance)
     {
         if (position + distance < last)
+        {
             if (const std::string *ret = at(original, position + distance))
+            {
                 return ret;
+            }
+        }
         if (distance > 0 && position >= first + distance)
+        {
             if (const std::string *ret = at(original, position - distance))
+            {
                 return ret;
+            }
+        }
     }
 
     return nullptr;
@@ -320,7 +377,6 @@ const std::string *ff8_text_layer::find(std::string_view text, uint32_t position
 constexpr uint32_t NEW_GAME_EXE_NAMES = 5;
 constexpr uint32_t DEFAULT_NAME_COUNT = G_FORCE_NUM + NEW_GAME_EXE_NAMES;
 constexpr const char *NEW_GAME_NAMES = "new_game_names";
-static uint32_t new_game_original;
 static void forget_loaded_names();
 
 // The names of the original game, then the default ones of other western languages when the file has them: they can be in
@@ -328,8 +384,12 @@ static void forget_loaded_names();
 static const std::string *find_default_name(const ff8_text_layer &names, const std::string &text, uint32_t position)
 {
     for (uint32_t first = 0; first + position < names.count(); first += DEFAULT_NAME_COUNT)
+    {
         if (const std::string *ret = names.find(text, first + position, first + position, first + position + 1))
+        {
             return ret;
+        }
+    }
 
     return nullptr;
 }
@@ -345,15 +405,17 @@ void ff8_translate_name(uint8_t (&name)[12], uint32_t position, const ff8_text_l
 // After init.out is read in the savemap
 static int __cdecl new_game()
 {
-    int ret = ((int (*)())new_game_original)();
+    int ret = ff8_externals.new_game_sub_56DA10();
     forget_loaded_names();
     ff8_text_layer names(NEW_GAME_NAMES);
     if (names.count() > 0)
+    {
         for (uint32_t i = 0; i < G_FORCE_NUM; ++i)
         {
             const std::string current((const char *)ff8_externals.savemap->gfs[i].name, strnlen((const char *)ff8_externals.savemap->gfs[i].name, sizeof(ff8_externals.savemap->gfs[i].name)));
             ff8_translate_name(ff8_externals.savemap->gfs[i].name, i, names, current.c_str());
         }
+    }
 
     return ret;
 }
@@ -408,7 +470,9 @@ static std::vector<saved_name> savemap_names()
 {
     std::vector<saved_name> ret = header_names(ff8_externals.savemap->header);
     for (uint32_t i = 0; i < G_FORCE_NUM; ++i)
+    {
         ret.push_back({&ff8_externals.savemap->gfs[i].name, i});
+    }
     ret.push_back({&ff8_externals.savemap->griever_name, G_FORCE_NUM + 4});
 
     return ret;
@@ -463,15 +527,25 @@ static bool to_western(const std::string &text, uint32_t position, std::string &
     {
         const uint8_t code = text[i];
         if (code == FF8_WESTERN_FONT && i + 1 < text.size())
+        {
             western += text[++i];
+        }
         else if (code == JAPANESE_SPACE)
+        {
             western += char(SPACE);
+        }
         else if (code >= JAPANESE_DIGIT && code < JAPANESE_DIGIT + 10)
+        {
             western += char(FIRST_DIGIT + code - JAPANESE_DIGIT);
+        }
         else if (code >= JAPANESE_CAPITAL && code < JAPANESE_CAPITAL + LETTER_COUNT)
+        {
             western += char(FIRST_CAPITAL + code - JAPANESE_CAPITAL);
+        }
         else
+        {
             return false;
+        }
     }
 
     return true;
@@ -490,19 +564,20 @@ static void forget_loaded_names()
     saved_language = 0;
 }
 
-static uint32_t load_save_original, save_image_original, draw_save_entry_original;
-static uint8_t **menu_data;
-
 static void __cdecl load_save(const void *source, void *destination, uint32_t size)
 {
-    ((void (*)(const void *, void *, uint32_t))load_save_original)(source, destination, size);
+    ff8_externals.load_save_sub_49A7B0(source, destination, size);
     if (!translates_save_names())
+    {
         return;
+    }
 
     const std::vector<saved_name> names = savemap_names();
     forget_loaded_names();
     if (!are_western(names))
+    {
         return;
+    }
     saved_language = find_saved_language(names);
     for (const saved_name &saved : names)
     {
@@ -514,9 +589,10 @@ static void __cdecl load_save(const void *source, void *destination, uint32_t si
 
 static int __cdecl save_image(int slot, uint8_t *image)
 {
-    const auto original = (int (*)(int, uint8_t *))save_image_original;
     if (!translates_save_names())
-        return original(slot, image);
+    {
+        return ff8_externals.create_save_image_sub_4E2EF0(slot, image);
+    }
 
     const std::vector<saved_name> names = savemap_names();
     std::vector<std::string> japanese(names.size()), western(names.size());
@@ -524,16 +600,24 @@ static int __cdecl save_image(int slot, uint8_t *image)
     {
         japanese[i] = name_text(*names[i].name);
         if (i < loaded_names.size() && loaded_names[i].japanese == japanese[i])
+        {
             western[i] = loaded_names[i].western;
+        }
         else if (!to_western(japanese[i], names[i].position, western[i]))
-            return original(slot, image);
+        {
+            return ff8_externals.create_save_image_sub_4E2EF0(slot, image);
+        }
     }
 
     for (size_t i = 0; i < names.size(); ++i)
+    {
         write_name(*names[i].name, western[i]);
-    const int ret = original(slot, image);
+    }
+    const int ret = ff8_externals.create_save_image_sub_4E2EF0(slot, image);
     for (size_t i = 0; i < names.size(); ++i)
+    {
         write_name(*names[i].name, japanese[i]);
+    }
 
     return ret;
 }
@@ -541,19 +625,25 @@ static int __cdecl save_image(int slot, uint8_t *image)
 // The list of the files shows the names too
 static int __cdecl draw_save_entry(uint8_t *menu, int a2, int a3, int x, int y, int entry)
 {
-    const auto original = (int (*)(uint8_t *, int, int, int, int, int))draw_save_entry_original;
+    const auto original = (int (*)(uint8_t *, int, int, int, int, int))ff8_externals.render_save_entry_sub_4E6020;
     if (!translates_save_names())
+    {
         return original(menu, a2, a3, x, y, entry);
+    }
 
     // The menu keeps the start of the save data of each file
     constexpr uint32_t ENTRIES = 135168, ENTRY_SIZE = 128;
-    uint8_t *data = *menu_data + ENTRIES + ENTRY_SIZE * entry;
+    uint8_t *data = *ff8_externals.menu_save_data_off_B86D30 + ENTRIES + ENTRY_SIZE * entry;
     savemap_ff8_header &header = *(savemap_ff8_header *)(data + offsetof(savemap_ff8, header));
     const savemap_ff8_header saved_header = header;
     const std::vector<saved_name> names = header_names(header);
     if (are_western(names))
+    {
         for (const saved_name &saved : names)
+        {
             ff8_translate_name(*saved.name, saved.position, save_names(), name_text(*saved.name).c_str());
+        }
+    }
     const int ret = original(menu, a2, a3, x, y, entry);
     header = saved_header;
 
@@ -563,23 +653,19 @@ static int __cdecl draw_save_entry(uint8_t *menu, int a2, int a3, int x, int y, 
 void ff8_text_layer_init()
 {
     if (!ff8_text_layer_enabled())
+    {
         return;
+    }
 
-    const uint32_t load_save_call = ff8_externals.main_menu_controller + 0x1E8E;
-    load_save_original = get_relative_call(load_save_call, 0);
-    replace_call(load_save_call, (void *)load_save);
-    save_image_original = get_relative_call(ff8_externals.main_menu_controller, 0xB20);
-    menu_data = (uint8_t **)get_absolute_value(save_image_original, 0x1);
+    replace_call(ff8_externals.main_menu_controller + 0x1E8E, (void *)load_save);
     replace_call(ff8_externals.main_menu_controller + 0xB20, (void *)save_image);
     replace_call(ff8_externals.main_menu_controller + 0xB81, (void *)save_image);
-    draw_save_entry_original = ff8_externals.render_save_entry_sub_4E6020;
     replace_call(ff8_externals.main_menu_render_sub_4E5550 + 0x528, (void *)draw_save_entry);
     replace_call(ff8_externals.main_menu_render_sub_4E5550 + 0x56A, (void *)draw_save_entry);
-
-    const uint32_t new_game_call = ff8_externals.main_menu_controller + 0x1371;
-    new_game_original = get_relative_call(new_game_call, 0);
-    replace_call(new_game_call, (void *)new_game);
+    replace_call(ff8_externals.main_menu_controller + 0x1371, (void *)new_game);
     void *copies[NEW_GAME_EXE_NAMES] = {(void *)copy_exe_name<0>, (void *)copy_exe_name<1>, (void *)copy_exe_name<2>, (void *)copy_exe_name<3>, (void *)copy_exe_name<4>};
     for (uint32_t i = 0; i < NEW_GAME_EXE_NAMES; ++i)
+    {
         replace_call(ff8_externals.main_menu_controller + 0x1385 + 0xF * i, copies[i]);
+    }
 }

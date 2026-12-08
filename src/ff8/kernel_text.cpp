@@ -22,6 +22,7 @@
 #include <string_view>
 #include <vector>
 
+#include "../cfg.h"
 #include "../log.h"
 #include "kernel.h"
 #include "text_layer.h"
@@ -67,13 +68,17 @@ uint32_t ff8_kernel_translate(char *data, uint32_t size, uint32_t capacity)
 {
     const ff8_kernel_file file(data, size);
     if (!ff8_text_layer_enabled() || !file.valid())
+    {
         return size;
+    }
 
     const ff8_text_layer layer("kernel");
 
     const uint32_t text_start = file.header().section_offsets[uint32_t(sections[0].text)];
     if (ff8_is_japanese(std::string_view(data, size).substr(text_start)))
+    {
         return size;
+    }
     std::string image(data, text_start);
     std::vector<uint32_t> offsets(std::begin(file.header().section_offsets), std::end(file.header().section_offsets));
     uint32_t translated = 0, kept = 0, first = 0;
@@ -95,7 +100,9 @@ uint32_t ff8_kernel_translate(char *data, uint32_t size, uint32_t capacity)
             uint16_t offset;
             memcpy(&offset, field, sizeof(offset));
             if (offset == NO_TEXT)
+            {
                 continue;
+            }
             const void *end = offset < old_texts.size() ? memchr(old_texts.data() + offset, 0, old_texts.size() - offset) : nullptr;
             if (end == nullptr)
             {
@@ -106,7 +113,9 @@ uint32_t ff8_kernel_translate(char *data, uint32_t size, uint32_t capacity)
             // A mod can also use a name of another section
             const std::string *translation = layer.find(text, first + i, first, last);
             if (translation == nullptr)
+            {
                 translation = layer.find(text, first + i, 0, layer.count());
+            }
             if (translation != nullptr)
             {
                 text = *translation;
@@ -119,7 +128,9 @@ uint32_t ff8_kernel_translate(char *data, uint32_t size, uint32_t capacity)
             }
             auto [entry, added] = written.try_emplace(text, uint16_t(texts.size()));
             if (added)
+            {
                 texts.append(text.c_str(), text.size() + 1);
+            }
             if (texts.size() >= NO_TEXT)
             {
                 ffnx_warning("Text layer: the texts of kernel.bin section %u are too long, the file is not translated.\n", index + 1);
@@ -138,11 +149,16 @@ uint32_t ff8_kernel_translate(char *data, uint32_t size, uint32_t capacity)
         return size;
     }
     if (layer.count() != 0 && layer.count() != first)
+    {
         ffnx_warning("Text layer: the kernel translation has %u texts, expected %u.\n", layer.count(), first);
+    }
 
     memcpy(image.data() + sizeof(file.header().section_count), offsets.data(), offsets.size() * sizeof(uint32_t));
     memcpy(data, image.data(), image.size());
-    ffnx_info("Text layer: %u kernel.bin texts translated, %u kept.\n", translated, kept);
+    if (trace_all || trace_direct)
+    {
+        ffnx_info("Text layer: %u kernel.bin texts translated, %u kept.\n", translated, kept);
+    }
 
     return uint32_t(image.size());
 }

@@ -848,6 +848,10 @@ void ff8_find_externals()
 
     if (FF8_US_VERSION)
     {
+        ff8_externals.create_save_image_sub_4E2EF0 = (int (*)(int, uint8_t *))get_relative_call(ff8_externals.main_menu_controller, 0xB20);
+        ff8_externals.menu_save_data_off_B86D30 = (uint8_t **)get_absolute_value(uint32_t(ff8_externals.create_save_image_sub_4E2EF0), 0x1);
+        ff8_externals.new_game_sub_56DA10 = (int (*)())get_relative_call(ff8_externals.main_menu_controller, 0x1371);
+        ff8_externals.load_save_sub_49A7B0 = (void (*)(const void *, void *, uint32_t))get_relative_call(ff8_externals.main_menu_controller, 0x1E8E);
         ff8_externals.worldmap_wmset_path = (char **)get_absolute_value(ff8_externals.worldmap_sub_53F310, 0x51);
         ff8_externals.worldmap_sub_53F310_call_24D = ff8_externals.worldmap_sub_53F310 + 0x24D;
         ff8_externals.worldmap_wmset_set_pointers_sub_542DA0 = get_relative_call(ff8_externals.worldmap_sub_53F310, 0x24D);
@@ -867,6 +871,7 @@ void ff8_find_externals()
         ff8_externals.worldmap_sub_53F310_call_3B5 = ff8_externals.worldmap_sub_53F310 + 0x3B5;
         ff8_externals.worldmap_sub_554AA0 = get_relative_call(ff8_externals.worldmap_sub_53F310, 0x3B5);
         ff8_externals.worldmap_sub_554AA0_call_C2 = ff8_externals.worldmap_sub_554AA0 + 0xC2;
+        ff8_externals.sm_pc_read_range_sub_52D670 = (int (*)(const char *, int, int, void *))get_relative_call(ff8_externals.worldmap_sub_53F310, 0x48E);
         ff8_externals.worldmap_sub_53F310_loc_53F7EE = ff8_externals.worldmap_sub_53F310 + 0x4DE;
         ff8_externals.worldmap_sub_541970_upload_tim = get_relative_call(ff8_externals.worldmap_sub_53F310, 0x330);
         ff8_externals.worldmap_sub_545E20 = get_relative_call(ff8_externals.worldmap_sub_53F310, 0x60C);

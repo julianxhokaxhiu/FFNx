@@ -69,7 +69,9 @@ class ff8_text_layer
     std::string apply(std::string_view text, uint32_t position, bool has_links = false) const
     {
         if (text.empty())
+        {
             return added(position);
+        }
         const std::string *translation = find(text, position, 0, count());
         return translation != nullptr ? *translation : keep(text, has_links);
     }
