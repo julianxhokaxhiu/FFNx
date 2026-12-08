@@ -81,22 +81,19 @@ uint32_t ff8_kernel_translate(char *data, uint32_t size, uint32_t capacity)
     }
     std::string image(data, text_start);
     std::vector<uint32_t> offsets(std::begin(file.header().section_offsets), std::end(file.header().section_offsets));
-    uint32_t translated = 0, kept = 0, first = 0, text_count = 0;
+    uint32_t translated = 0, kept = 0, first = 0, original_first = 0, text_count = 0;
 
     for (const kernel_texts &section : sections)
     {
         text_count += uint32_t(file.bytes(section.data).size()) / ff8_kernel_record_size(section.data) * section.fields;
     }
-    // A mod that adds records can bring the translation made for its own kernel.bin
-    const bool has_added_texts = layer.count() == text_count;
 
     for (const kernel_texts &section : sections)
     {
         const uint32_t index = uint32_t(section.data);
         const uint32_t record_size = ff8_kernel_record_size(section.data);
         const uint32_t records = uint32_t(file.bytes(section.data).size()) / record_size;
-        // Otherwise the translation only has the texts of the original kernel.bin
-        const uint32_t count = (has_added_texts ? records : (ff8_kernel_vanilla_offsets[index + 1] - ff8_kernel_vanilla_offsets[index]) / record_size) * section.fields;
+        const uint32_t original_count = (ff8_kernel_vanilla_offsets[index + 1] - ff8_kernel_vanilla_offsets[index]) / record_size * section.fields;
         const auto old_texts = file.bytes(section.text);
         std::string texts;
         std::map<std::string, uint16_t> written;
@@ -117,7 +114,19 @@ uint32_t ff8_kernel_translate(char *data, uint32_t size, uint32_t capacity)
                 return size;
             }
             std::string text(old_texts.data() + offset, (const char *)end);
-            const std::string *translation = i < count ? layer.find(text, first + i) : nullptr;
+            const std::string *translation = nullptr;
+            for (const ff8_text_list &list : layer.lists())
+            {
+                // The list of a mod that adds records has the texts of its own kernel.bin, not the original ones
+                if (translation == nullptr && list.count() == text_count)
+                {
+                    translation = list.find(text, first + i);
+                }
+                else if (translation == nullptr && i < original_count)
+                {
+                    translation = list.find(text, original_first + i);
+                }
+            }
             if (translation != nullptr)
             {
                 text = *translation;
@@ -143,16 +152,20 @@ uint32_t ff8_kernel_translate(char *data, uint32_t size, uint32_t capacity)
         texts.resize((texts.size() + 3) / 4 * 4);
         offsets[uint32_t(section.text)] = uint32_t(image.size());
         image += texts;
-        first += count;
+        first += records * section.fields;
+        original_first += original_count;
     }
     if (image.size() > capacity)
     {
         ffnx_warning("Text layer: the translated kernel.bin is too big.\n");
         return size;
     }
-    if (layer.count() != 0 && layer.count() != first)
+    for (const ff8_text_list &list : layer.lists())
     {
-        ffnx_warning("Text layer: the kernel translation has %u texts, expected %u.\n", layer.count(), first);
+        if (list.count() != text_count && list.count() != original_first)
+        {
+            ffnx_warning("Text layer: a kernel translation has %u texts, expected %u.\n", list.count(), original_first);
+        }
     }
 
     memcpy(image.data() + sizeof(file.header().section_count), offsets.data(), offsets.size() * sizeof(uint32_t));

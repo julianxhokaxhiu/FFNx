@@ -12,7 +12,7 @@ the file comes from. The game must be the English one. FFNx only looks for the t
 
 ## Files
 
-FFNx looks for `direct/<language>/text/<file>`, then for `direct/text/<file>` (see [Direct mode](direct_mode.md)).
+The files are in `direct/text/`, or in `direct/<language>/text/` (see [Direct mode](direct_mode.md)).
 
 The `.msd` files are normal ones: a list of 32-bit offsets from the start of the file, then the texts, each ending with
 a 0 byte. They have **two texts for each text of the original file**: the original one, then its translation. Write
@@ -39,9 +39,17 @@ the original text twice to keep it.
 The original texts are compared with the words of the list and the codes that draw two letters spelled out, and without
 the spaces at the end, so a file saved again by a tool still matches.
 
-A text is only compared with the original one at the same position. A mod that adds texts can translate them too: it brings
-the file with its own texts after the original ones in `direct/<language>/text/`. For `kernel.msd`, the list is the one of
-its own `kernel.bin`.
+A text is only compared with the original one at the same position.
+
+## Translation of a mod
+
+The language mod has its files in `direct/text/`. A mod can translate the texts it changed or added in
+`direct/<language>/text/`, with the same files: its text then the translation, and two empty texts for each one it did not
+change. FFNx uses the `.msd` of both folders, the one of the mod first. The other files are only taken from one folder.
+
+The texts a mod added are after the original ones. For `kernel.msd`, the list is the one of its own `kernel.bin`.
+
+## FF8 Remastered
 
 On FF8 Remastered, use the texts of the same language as `game_language`. The files of the game and the ones in
 `direct/<language>/` are already in this language, so only the files the mods have in `direct/` are translated.

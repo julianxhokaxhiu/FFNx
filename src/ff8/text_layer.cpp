@@ -29,21 +29,25 @@
 #include "file.h"
 #include "input.h"
 
-bool ff8_read_text_file(const char *name, std::string &data)
+// The folders of the texts: the ones of a mod for its own texts, then the ones of the language mod
+constexpr uint32_t FOLDER_COUNT = 2;
+
+static bool read_text_file(uint32_t folder, const char *name, std::string &data)
 {
-    char lang[16] = "";
-    ff8_fs_lang_string(lang);
-    char filename[MAX_PATH] = {};
-    snprintf(filename, sizeof(filename), "%s/%s/%s/text/%s", basedir, direct_mode_path.c_str(), lang, name);
+    char lang[16] = "", filename[MAX_PATH] = {};
+    if (folder == 0)
+    {
+        ff8_fs_lang_string(lang);
+        snprintf(filename, sizeof(filename), "%s/%s/%s/text/%s", basedir, direct_mode_path.c_str(), lang, name);
+    }
+    else
+    {
+        snprintf(filename, sizeof(filename), "%s/%s/text/%s", basedir, direct_mode_path.c_str(), name);
+    }
     normalize_path(filename);
     if (!fileExists(filename))
     {
-        snprintf(filename, sizeof(filename), "%s/%s/text/%s", basedir, direct_mode_path.c_str(), name);
-        normalize_path(filename);
-        if (!fileExists(filename))
-        {
-            return false;
-        }
+        return false;
     }
 
     std::ifstream file(filename, std::ios::binary);
@@ -54,6 +58,19 @@ bool ff8_read_text_file(const char *name, std::string &data)
     }
 
     return true;
+}
+
+bool ff8_read_text_file(const char *name, std::string &data)
+{
+    for (uint32_t folder = 0; folder < FOLDER_COUNT; ++folder)
+    {
+        if (read_text_file(folder, name, data))
+        {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 // The western fonts have codes drawing two letters. Tools do not use the same ones when they save a text again,
@@ -83,10 +100,10 @@ constexpr uint8_t WORD_CODE = 0x0E;
 constexpr uint8_t FIRST_WORD = 0x20;
 
 // The texts of a .msd, none when the file does not exist
-static std::vector<std::string> read_texts(const char *name)
+static std::vector<std::string> read_texts(uint32_t folder, const char *name)
 {
     std::string data;
-    if (!ff8_read_text_file((std::string(name) + ".msd").c_str(), data))
+    if (!read_text_file(folder, (std::string(name) + ".msd").c_str(), data))
     {
         return {};
     }
@@ -127,10 +144,13 @@ static const std::vector<std::string> &original_words()
         {
             return ret;
         }
-        const std::vector<std::string> texts = read_texts("namedic");
-        for (size_t i = 0; i < texts.size(); i += 2)
+        for (uint32_t folder = 0; folder < FOLDER_COUNT && ret.empty(); ++folder)
         {
-            ret.push_back(texts[i]);
+            const std::vector<std::string> texts = read_texts(folder, "namedic");
+            for (size_t i = 0; i < texts.size(); i += 2)
+            {
+                ret.push_back(texts[i]);
+            }
         }
         return ret;
     }();
@@ -323,11 +343,19 @@ ff8_text_layer::ff8_text_layer(const char *name)
         return;
     }
 
-    const std::vector<std::string> texts = read_texts(name);
-    for (size_t i = 0; i < texts.size(); i += 2)
+    for (uint32_t folder = 0; folder < FOLDER_COUNT; ++folder)
     {
-        originals_.push_back(comparable(texts[i]));
-        translations_.push_back(texts[i + 1]);
+        const std::vector<std::string> texts = read_texts(folder, name);
+        ff8_text_list list;
+        for (size_t i = 0; i < texts.size(); i += 2)
+        {
+            list.originals.push_back(comparable(texts[i]));
+            list.translations.push_back(texts[i + 1]);
+        }
+        if (list.count() != 0)
+        {
+            lists_.push_back(std::move(list));
+        }
     }
 }
 
@@ -336,14 +364,77 @@ bool ff8_text_layer_enabled()
     return !original_words().empty();
 }
 
-const std::string *ff8_text_layer::find(std::string_view text, uint32_t position) const
+const std::string *ff8_text_list::find(std::string_view text, uint32_t position) const
 {
-    if (position >= count() || originals_[position].empty() || originals_[position] != comparable(text))
+    if (position >= count() || originals[position].empty() || originals[position] != comparable(text))
     {
         return nullptr;
     }
 
-    return &translations_[position];
+    return &translations[position];
+}
+
+uint32_t ff8_text_layer::count() const
+{
+    uint32_t ret = 0;
+    for (const ff8_text_list &list : lists_)
+    {
+        ret = std::max(ret, list.count());
+    }
+
+    return ret;
+}
+
+const std::string *ff8_text_layer::find(std::string_view text, uint32_t position) const
+{
+    for (const ff8_text_list &list : lists_)
+    {
+        if (const std::string *ret = list.find(text, position))
+        {
+            return ret;
+        }
+    }
+
+    return nullptr;
+}
+
+std::string ff8_text_layer::text(uint32_t position) const
+{
+    for (const ff8_text_list &list : lists_)
+    {
+        if (position < list.count() && !list.translations[position].empty())
+        {
+            return list.translations[position];
+        }
+    }
+
+    return {};
+}
+
+std::string ff8_text_layer::original(uint32_t position) const
+{
+    for (const ff8_text_list &list : lists_)
+    {
+        if (position < list.count() && !list.originals[position].empty())
+        {
+            return list.originals[position];
+        }
+    }
+
+    return {};
+}
+
+std::string ff8_text_layer::added(uint32_t position) const
+{
+    for (const ff8_text_list &list : lists_)
+    {
+        if (position < list.count() && list.originals[position].empty() && !list.translations[position].empty())
+        {
+            return list.translations[position];
+        }
+    }
+
+    return {};
 }
 
 // ---- New Game names ------------------------------------------------------

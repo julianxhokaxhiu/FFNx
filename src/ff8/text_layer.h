@@ -38,9 +38,25 @@ std::string ff8_japanese_capitals(std::string_view text);
 // Whether the texts of a file are already Japanese ones, in the Japanese mode: a mod can bring its own.
 bool ff8_is_japanese(std::string_view texts);
 
-// Translated texts put over the texts of a game file once it is loaded, so one language mod works with any version of
-// the file another mod brings. Read from text/<name>.msd (see ff8_read_text_file): a .msd with two texts for each text of
+// The original texts of a game file and their translations, from a text/<name>.msd: a .msd with two texts for each text of
 // the game file, the original one then its translation.
+struct ff8_text_list
+{
+    std::vector<std::string> originals;
+    std::vector<std::string> translations;
+
+    uint32_t count() const
+    {
+        return uint32_t(originals.size());
+    }
+
+    // The translation of a text, nullptr when it is not the original one.
+    const std::string *find(std::string_view text, uint32_t position) const;
+};
+
+// Translated texts put over the texts of a game file once it is loaded, so one language mod works with any version of
+// the file another mod brings. A mod can have the translation of its own texts in direct/<lang>/text, used before the one of
+// the language mod in direct/text.
 //
 // A text is translated only while it is still the original one: a mod keeps the texts it changed or added.
 class ff8_text_layer
@@ -48,10 +64,13 @@ class ff8_text_layer
   public:
     explicit ff8_text_layer(const char *name);
 
-    // Number of texts the original game file has, 0 when there is no translation.
-    uint32_t count() const
+    // Number of texts of the longest list, 0 when there is no translation.
+    uint32_t count() const;
+
+    // The list of the mod, then the one of the language mod, when they exist.
+    const std::vector<ff8_text_list> &lists() const
     {
-        return uint32_t(originals_.size());
+        return lists_;
     }
 
     // A text that is not translated, with its words spelled out: it uses the original word list. In the Information menu,
@@ -76,26 +95,16 @@ class ff8_text_layer
     }
 
     // The text to use when the file is the original one.
-    const std::string &text(uint32_t position) const
-    {
-        return translations_[position];
-    }
+    std::string text(uint32_t position) const;
 
     // The original text, with the codes drawing two letters spelled out.
-    const std::string &original(uint32_t position) const
-    {
-        return originals_[position];
-    }
+    std::string original(uint32_t position) const;
 
     // A text the language adds at a position where the original file has none, empty otherwise.
-    std::string added(uint32_t position) const
-    {
-        return position < count() && originals_[position].empty() ? translations_[position] : std::string();
-    }
+    std::string added(uint32_t position) const;
 
   private:
-    std::vector<std::string> originals_;
-    std::vector<std::string> translations_;
+    std::vector<ff8_text_list> lists_;
 };
 
 // Writes the translation of a name of the save data, or the same name.
