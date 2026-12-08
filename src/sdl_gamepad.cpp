@@ -64,7 +64,7 @@ bool SDLGamepad::init()
 
     SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS3, "1");
     SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS3_SIXAXIS_DRIVER, "1");
-    if (ff8 && ff8_always_capture_input && !SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1"))
+    if (((ff8 && ff8_always_capture_input) || (!ff8 && ff7_always_capture_input)) && !SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1"))
         ffnx_warning("SDL gamepad: failed to enable background input\n");
 
     if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD))

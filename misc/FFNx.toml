@@ -772,6 +772,11 @@ ff7_advanced_blinking = false
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ff7_psx_mode = false
 
+# Allows keyboard and gamepad inputs while the window is not focused
+# By default this is false
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ff7_always_capture_input = false
+
 ###############################################################################
 # OPTIONS ONLY FOR FF8
 ###############################################################################

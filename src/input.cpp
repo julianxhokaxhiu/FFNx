@@ -21,9 +21,11 @@
 
 #include <windowsx.h>
 #include <dinput.h>
+#include "cfg.h"
 #include "input.h"
 #include "gamehacks.h"
 #include "globals.h"
+#include "log.h"
 
 byte keys[256];
 bool blockKeys = false;
@@ -167,6 +169,25 @@ byte *GetGameKeyState()
     IDirectInputDeviceA *keyboard_device = *common_externals.keyboard_device;
     if (keyboard_device != NULL)
     {
+        static IDirectInputDeviceA *background_keyboard_device = nullptr;
+        if (!ff8 && ff7_always_capture_input && keyboard_device != background_keyboard_device)
+        {
+            background_keyboard_device = keyboard_device;
+            keyboard_device->Unacquire();
+
+            const HRESULT cooperative_level_result = keyboard_device->SetCooperativeLevel(gameHwnd, DISCL_NONEXCLUSIVE | DISCL_BACKGROUND);
+            if (FAILED(cooperative_level_result))
+            {
+                ffnx_warning("DirectInput keyboard: failed to enable background input (0x%08X)\n", cooperative_level_result);
+            }
+            else
+            {
+                const HRESULT acquire_result = keyboard_device->Acquire();
+                if (FAILED(acquire_result))
+                    ffnx_warning("DirectInput keyboard: failed to acquire background input (0x%08X)\n", acquire_result);
+            }
+        }
+
         if (blockKeys || !gamehacks.canInputBeProcessed())
         {
             std::memset(keys, 0, 256);
