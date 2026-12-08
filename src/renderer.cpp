@@ -462,21 +462,23 @@ void Renderer::renderFrame()
 {
     bgfx::TextureHandle frameTexture = bgfx::getTexture(backendFrameBuffer);
     const uint16_t displayWidth = framebufferDisplayWidth ? framebufferDisplayWidth * scalingFactor : framebufferWidth;
+    const uint16_t displayHeight = framebufferDisplayHeight ? framebufferDisplayHeight * scalingFactor : framebufferHeight;
     float rightU = static_cast<float>(displayWidth) / getFramebufferTextureWidth();
+    float heightV = static_cast<float>(displayHeight) / framebufferHeight;
+    const float displayY = static_cast<float>(framebufferDisplayY * scalingFactor) / framebufferHeight;
+    float topV = getCaps()->originBottomLeft ? 1.0f - displayY : displayY;
+    float bottomV = getCaps()->originBottomLeft ? topV - heightV : topV + heightV;
 
     // Do staged down-sampling for high-quality super-sampling
     if (!downsampleTargets.empty())
     {
         const float fullWidth = widescreen_enabled ? wide_game_width : game_width;
         const float fullHeight = widescreen_enabled ? wide_game_height : game_height;
-        const float bottomV = getCaps()->originBottomLeft ? 1.0f : 0.0f;
-        const float topV = getCaps()->originBottomLeft ? 0.0f : 1.0f;
-
         struct nvertex downsampleVertices[] = {
-            {0.0f, 0.0f, 1.0f, 1.0f, 0xff000000, 0, 0.0f, bottomV},
-            {0.0f, fullHeight, 1.0f, 1.0f, 0xff000000, 0, 0.0f, topV},
-            {fullWidth, 0.0f, 1.0f, 1.0f, 0xff000000, 0, rightU, bottomV},
-            {fullWidth, fullHeight, 1.0f, 1.0f, 0xff000000, 0, rightU, topV},
+            {0.0f, 0.0f, 1.0f, 1.0f, 0xff000000, 0, 0.0f, topV},
+            {0.0f, fullHeight, 1.0f, 1.0f, 0xff000000, 0, 0.0f, bottomV},
+            {fullWidth, 0.0f, 1.0f, 1.0f, 0xff000000, 0, rightU, topV},
+            {fullWidth, fullHeight, 1.0f, 1.0f, 0xff000000, 0, rightU, bottomV},
         };
         WORD downsampleIndices[] = {0, 1, 2, 1, 3, 2};
 
@@ -498,8 +500,13 @@ void Renderer::renderFrame()
             draw(false, true, false, target.frameBuffer, target.width, target.height);
             frameTexture = bgfx::getTexture(target.frameBuffer);
             downsampleVertices[2].u = downsampleVertices[3].u = 1.0f;
+            topV = getCaps()->originBottomLeft ? 1.0f : 0.0f;
+            bottomV = getCaps()->originBottomLeft ? 0.0f : 1.0f;
+            downsampleVertices[0].v = downsampleVertices[2].v = topV;
+            downsampleVertices[1].v = downsampleVertices[3].v = bottomV;
         }
         rightU = 1.0f;
+        heightV = 1.0f;
     }
 
     /*  y0    y2
@@ -519,12 +526,12 @@ void Renderer::renderFrame()
         x0 = 0.0f;
     float y0 = 0.0f;
     float u0 = 0.0f;
-    float v0 = getCaps()->originBottomLeft ? 1.0f : 0.0f;
+    float v0 = topV;
     // 1
     float x1 = x0;
     float y1 = game_height;
     float u1 = u0;
-    float v1 = getCaps()->originBottomLeft ? 0.0f : 1.0f;
+    float v1 = bottomV;
     // 2
     float x2 = x0 + framebufferVertexWidth;
     if (aspect_ratio == AR_STRETCH)
@@ -564,11 +571,11 @@ void Renderer::renderFrame()
         {
             const float projectionWidth = widescreen_enabled ? wide_game_width : game_width;
             const float projectionHeight = widescreen_enabled ? wide_game_height : game_height;
-            const float heightScale = projectionHeight / game_height;
+            const float heightScale = heightV * projectionHeight / game_height;
             postprocessingUV[0] = rightU * projectionWidth / ((x2 - x0) * window_size_x);
             postprocessingUV[1] = heightScale / window_size_y;
             postprocessingUV[2] = -rightU * x0 / (x2 - x0);
-            postprocessingUV[3] = getCaps()->originBottomLeft ? 1.0f - heightScale : 0.0f;
+            postprocessingUV[3] = getCaps()->originBottomLeft ? topV - heightScale : topV;
         }
         setUniform(RendererUniform::POSTPROCESSING_UV, postprocessingUV);
 
@@ -1644,10 +1651,12 @@ void Renderer::reserveFramebufferWidth(uint16_t width)
     reservedFramebufferWidth = width;
 }
 
-void Renderer::setFramebufferRegion(uint16_t drawWidth, uint16_t displayWidth)
+void Renderer::setFramebufferRegion(uint16_t drawWidth, uint16_t displayWidth, uint16_t displayHeight, uint16_t displayY)
 {
     framebufferDrawWidth = drawWidth;
     framebufferDisplayWidth = displayWidth;
+    framebufferDisplayHeight = displayHeight;
+    framebufferDisplayY = displayY;
     calcBackendProjMatrix();
 }
 

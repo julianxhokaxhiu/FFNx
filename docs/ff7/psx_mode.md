@@ -54,3 +54,8 @@ to return to the bundled font.
 
 If your mod also supports normal mode, test it separately: that mode can use
 different fonts, window textures and UI coordinates.
+
+Fort Condor presents the original 320x216 PSX scanout at 4:3. Keep replacement
+assets in their native coordinates; the complete frame is scaled together,
+including the battlefield, units, cursor and HUD. Other modes keep their own
+display regions.

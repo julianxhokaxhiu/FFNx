@@ -712,6 +712,8 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
 
     ff7_externals.condor_enter = get_absolute_value(main_loop, 0xA28);
     ff7_externals.condor_exit = get_absolute_value(main_loop, 0xA2F);
+    ff7_externals.psx_condor_callbacks[0] = main_loop + 0xA28;
+    ff7_externals.psx_condor_callbacks[1] = main_loop + 0xA2F;
     ff7_externals.sub_5F7756 = get_relative_call(ff7_externals.condor_enter, 0x1B0);
     ff7_externals.sub_5F4273 = get_relative_call(ff7_externals.sub_5F7756, 0xA2);
     ff7_externals.sub_5F342C = get_relative_call(ff7_externals.sub_5F4273, 0xBF);

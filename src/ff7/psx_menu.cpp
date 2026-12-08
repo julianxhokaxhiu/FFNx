@@ -3117,6 +3117,21 @@ struct CondorTexture
 const CondorTexture *condor_textures;
 int (*draw_condor_quad)(int, int, int, int, int, int, int, int, uint32_t, uint32_t, float, float, ff7_graphics_object *);
 
+int enter_condor(ff7_game_obj *game)
+{
+    const int result = reinterpret_cast<int (*)(ff7_game_obj *)>(ff7_externals.condor_enter)(game);
+    // PC draws two lines below PSX; select the equivalent 216-line scanout.
+    newRenderer.setFramebufferRegion(0, 0, 216, 2);
+    return result;
+}
+
+short exit_condor(ff7_game_obj *game)
+{
+    const short result = reinterpret_cast<short (*)(ff7_game_obj *)>(ff7_externals.condor_exit)(game);
+    newRenderer.setFramebufferRegion(0, 0);
+    return result;
+}
+
 void flush_condor_buttons(ff7_game_obj *game_object)
 {
     universal_buttons_draw(game_object);
@@ -3201,6 +3216,12 @@ void install_condor_layout()
     if (!ff7_psx_mode)
         return;
 
+    if (get_absolute_value(ff7_externals.psx_condor_callbacks[0], 0) != ff7_externals.condor_enter || get_absolute_value(ff7_externals.psx_condor_callbacks[1], 0) != ff7_externals.condor_exit)
+    {
+        ffnx_error("FF7 PSX Fort Condor: native loop callbacks do not match executable version %u.\n", version);
+        return;
+    }
+
     const uint32_t render = call_target(ff7_externals.sub_5F5042 + 0x15);
     const uint32_t update = call_target(ff7_externals.sub_5F5042 + 0xC0);
     const uint32_t active = update ? call_target(update + 0x1F) : 0;
@@ -3231,6 +3252,8 @@ void install_condor_layout()
 
     condor_textures = reinterpret_cast<const CondorTexture *>(get_absolute_value(resources, 0xA));
     draw_condor_quad = reinterpret_cast<decltype(draw_condor_quad)>(quad);
+    patch_code_uint(ff7_externals.psx_condor_callbacks[0], reinterpret_cast<uint32_t>(enter_condor));
+    patch_code_uint(ff7_externals.psx_condor_callbacks[1], reinterpret_cast<uint32_t>(exit_condor));
     replace_call_function(render + 0x3C8, flush_condor_buttons);
     replace_call_function(sprite + 0x9C4, draw_condor_ui_quad);
 }

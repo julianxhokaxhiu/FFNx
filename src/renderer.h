@@ -469,6 +469,8 @@ class Renderer
     uint16_t reservedFramebufferWidth = 0;
     uint16_t framebufferDrawWidth = 0;
     uint16_t framebufferDisplayWidth = 0;
+    uint16_t framebufferDisplayHeight = 0;
+    uint16_t framebufferDisplayY = 0;
     bool stableFramebufferSampling = false;
 
     uint16_t scissorOffsetX = 0;
@@ -561,7 +563,7 @@ class Renderer
 
     void setScissor(uint16_t x, uint16_t y, uint16_t width, uint16_t height);
     void reserveFramebufferWidth(uint16_t width);
-    void setFramebufferRegion(uint16_t drawWidth, uint16_t displayWidth);
+    void setFramebufferRegion(uint16_t drawWidth, uint16_t displayWidth, uint16_t displayHeight = 0, uint16_t displayY = 0);
     void setStableFramebufferSampling(bool enabled);
     uint32_t getGameViewportWidth() const;
     void setClearFlags(bool doClearColor = false, bool doClearDepth = false);
