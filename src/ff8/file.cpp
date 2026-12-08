@@ -157,6 +157,28 @@ bool ff8_fs_direct_file_exists(const char *archive_path)
     return set_direct_path(archive_path, direct_path, sizeof(direct_path));
 }
 
+bool ff8_fs_is_localized_file(const char *path)
+{
+    if (!ff8_remastered_edition || game_language <= GAME_LANGUAGE_EN)
+    {
+        return false;
+    }
+
+    char archive_path[MAX_PATH] = {}, direct_path[MAX_PATH] = {}, lang[16] = {}, lang_directory[MAX_PATH] = {};
+
+    snprintf(archive_path, sizeof(archive_path), "%s%s", path[0] == '\\' ? "c:" : "", path);
+
+    if (!set_direct_path(archive_path, direct_path, sizeof(direct_path)))
+    {
+        return true;
+    }
+
+    ff8_fs_lang_string(lang);
+    snprintf(lang_directory, sizeof(lang_directory), "%s/%s/%s\\", basedir, direct_mode_path.c_str(), lang);
+
+    return strnicmp(direct_path, lang_directory, strlen(lang_directory)) == 0;
+}
+
 bool set_classic_mch_path(const char *fullpath, char *output, size_t output_size)
 {
     const size_t fullpath_length = strlen(fullpath);

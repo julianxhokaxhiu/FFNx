@@ -27,6 +27,7 @@
 #include "../globals.h"
 #include "../log.h"
 #include "../patch.h"
+#include "file.h"
 #include "text_layer.h"
 
 template <typename T> static T read(std::string_view data, size_t offset)
@@ -681,6 +682,12 @@ static void load_mngrp(const char *header_filename)
     }
     mngrp.loaded = true;
 
+    const std::string filename = with_end(header_filename, strlen("mngrphd.bin"), "mngrp.bin");
+    if (ff8_fs_is_localized_file(filename.c_str()))
+    {
+        return;
+    }
+
     constexpr uint32_t HEADER_SIZE = 8 * MNGRP_SLOT_COUNT, MAX_SIZE = 0x4000000;
     std::vector<char> header(0x100000);
     if (read_file_original(header_filename, header.data()) != HEADER_SIZE)
@@ -704,7 +711,7 @@ static void load_mngrp(const char *header_filename)
     }
     mngrp.header.assign(header.data(), HEADER_SIZE);
     mngrp.data.resize(size_t(size));
-    read_file_range_original(with_end(header_filename, strlen("mngrphd.bin"), "mngrp.bin").c_str(), 0, int(size), mngrp.data.data());
+    read_file_range_original(filename.c_str(), 0, int(size), mngrp.data.data());
     translate_mngrp();
 }
 
@@ -722,7 +729,7 @@ static int __cdecl read_file(const char *filename, void *destination)
     }
 
     const int size = read_file_original(filename, destination);
-    if (size <= 0 || name.size() < 5)
+    if (size <= 0 || name.size() < 5 || ff8_fs_is_localized_file(filename))
     {
         return size;
     }
@@ -775,7 +782,7 @@ static int __cdecl load_file(void **destination, const char *filename)
 {
     const int size = ff8_externals.open_file_menu_sub_4B9530(destination, const_cast<char *>(filename));
     const std::string name = lower_base_name(filename);
-    if (size > 0 && *destination != nullptr && (name == "mmag.bin" || name == "mmag2.bin"))
+    if (size > 0 && *destination != nullptr && (name == "mmag.bin" || name == "mmag2.bin") && !ff8_fs_is_localized_file(filename))
     {
         memcpy(*destination, translate_pages(name, std::string((const char *)*destination, size)).data(), size);
     }
@@ -839,7 +846,7 @@ void ff8_translate_battle_file(const char *filename, uint8_t *data)
 
     const std::string name = lower_base_name(filename);
     const uint32_t *header = (const uint32_t *)data; // The number of sections, their offsets and the size of the file
-    if (!name.starts_with("c0m") || !name.ends_with(".dat") || header[0] != SECTION_COUNT)
+    if (!name.starts_with("c0m") || !name.ends_with(".dat") || header[0] != SECTION_COUNT || ff8_fs_is_localized_file((ff8_externals.archive_path_prefix_battle + name).c_str()))
     {
         return;
     }

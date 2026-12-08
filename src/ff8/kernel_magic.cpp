@@ -15,6 +15,7 @@
 /****************************************************************************/
 
 #include "kernel_magic.h"
+#include "file.h"
 #include "kernel.h"
 #include "kernel_ability.h"
 #include "kernel_text.h"
@@ -638,7 +639,10 @@ static int __cdecl ff8_kernel_load_hook(const char *filename, char *dest)
 
     if (size <= 0)
         return size;
-    size = int(ff8_kernel_translate(ff8_kernel_stash, uint32_t(size), KERNEL_FILE_MAX));
+    if (!ff8_fs_is_localized_file(filename))
+    {
+        size = int(ff8_kernel_translate(ff8_kernel_stash, uint32_t(size), KERNEL_FILE_MAX));
+    }
     ff8_kernel_file file(ff8_kernel_stash, (uint32_t)size);
     if (!file.valid())
     {

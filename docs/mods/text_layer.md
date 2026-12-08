@@ -40,6 +40,9 @@ The original texts are compared with the words of the list and the codes that dr
 the spaces at the end, so a file saved again by a tool still matches. A text a mod moved is searched around its original
 place.
 
+On FF8 Remastered, use the texts of the same language as `game_language`. The files of the game and the ones in
+`direct/<language>/` are already in this language, so only the files the mods have in `direct/` are translated.
+
 ## Places of the texts
 
 Some languages also move the text windows. The same rule applies: only what is still the original one changes.
