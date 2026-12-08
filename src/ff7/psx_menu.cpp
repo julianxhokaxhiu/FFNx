@@ -1483,13 +1483,20 @@ void install_limit_layout(uint32_t portrait)
         {0, 0, 320, 60},
         {0, 60, 320, 26},
         {0, 81, 320, 159},
-        {version == VERSION_FF7_102_FR ? short(72) : short(81), 31, version == VERSION_FF7_102_FR ? short(165) : short(158), 89},
+        {version == VERSION_FF7_102_FR   ? short(72)
+         : version == VERSION_FF7_102_SP ? short(71)
+                                         : short(81),
+         31,
+         version == VERSION_FF7_102_FR   ? short(165)
+         : version == VERSION_FF7_102_SP ? short(178)
+                                         : short(158),
+         89},
     };
     constexpr short psx_rects[][4] = {{0, 5, 364, 56}, {0, 61, 364, 24}, {0, 81, 364, 143}, {88, 37, 189, 83}};
     const bool japanese = ff7_japanese_edition;
     const uint32_t command_pitch = version == VERSION_FF7_102_FR ? 60 : version == VERSION_FF7_102_DE ? 57 : 40;
     LayoutOperand page_bytes[] = {
-        {0x629, 42, 44}, {0x631, command_pitch, 48}, {0x65A, 41, 32}, {0x656, 69, 64}, {0x688, 7, 6}, {0x68B, 21, 24}, {0x69F, 42, 44}, {0x6A8, command_pitch, 48}, {0x6CD, 42, 44}, {0x6D6, command_pitch, 48}, {0x6FD, 69, 64}, {0x701, 42, 32}, {0x72F, 7, 6}, {0x732, 21, 24}, {0x74D, 42, 44}, {0x756, command_pitch, 48}, {0x77A, 69, 64}, {0x77E, 5, 4}, {0x786, 17, 16}, {0x78A, 48, 45}, {0x79A, 14, 16}, {0x7FD, 7, 6}, {0x800, 21, 24}, {0x826, 61, 56}, {0x833, 44, 50}, {0x852, 7, 6}, {0x860, 7, japanese ? 18u : 8u}, {0x87E, 24, 22}, {0x88C, 7, japanese ? 14u : 8u}, {0x8AB, 41, 38}, {0x8B8, 7, 8}, {0x8D7, 58, 54}, {0x8E5, 67, 76}, {0x903, 71, 66}, {0x911, 67, 76}, {0x9C0, 69, 64}, {0x9C4, 15, japanese ? 14u : 8u}, {0x9D1, 28, 32}, {0xA95, 69, 64}, {0xA99, 7, 14}, {0xA9F, 17, 16}, {0xAA3, 22, 12}, {0xAB0, 38, 45},
+        {0x629, 42, 44}, {0x631, command_pitch, 48}, {0x65A, 41, 32}, {0x656, 69, 64}, {0x688, 7, 6}, {0x68B, 21, 24}, {0x69F, 42, 44}, {0x6A8, command_pitch, 48}, {0x6CD, 42, 44}, {0x6D6, command_pitch, 48}, {0x6FD, 69, 64}, {0x701, 42, 32}, {0x72F, 7, 6}, {0x732, 21, 24}, {0x74D, 42, 44}, {0x756, command_pitch, 48}, {0x77A, 69, 64}, {0x77E, 5, 4}, {0x786, 17, 16}, {0x78A, 48, 45}, {0x79A, 14, 16}, {0x7FD, 7, 6}, {0x800, 21, 24}, {0x826, 61, 56}, {0x833, 44, 50}, {0x852, 7, 6}, {0x860, 7, japanese ? 18u : 8u}, {0x87E, 24, 22}, {0x88C, 7, japanese ? 14u : 8u}, {0x8AB, 41, 38}, {0x8B8, 7, 8}, {0x8D7, 58, 54}, {0x8E5, 67, 76}, {0x903, 71, 66}, {0x911, 67, 76}, {0x9C0, 69, 64}, {0x9C4, 15, 14}, {0x9D1, 28, 32}, {0xA95, 69, 64}, {0xA99, 7, 14}, {0xA9F, 17, 16}, {0xAA3, 22, 12}, {0xAB0, 38, 45},
     };
     LayoutOperand page_dwords[] = {
         {0x633, 147, 176}, {0x664, 146, 166}, {0x6AB, 147, 176}, {0x6D9, 147, 176}, {0x70A, 146, 166}, {0x759, 147, 176}, {0x794, 146, 166}, {0x9CB, 146, 166}, {0xAAA, 146, 166},
@@ -1534,13 +1541,13 @@ void install_battle_results_layout(uint32_t portrait)
     const uint32_t items = call_target(results + 0xE0);
     const bool japanese = ff7_japanese_edition;
     const LayoutOperand experience_bytes[] = {
-        {0x37, 35, 32}, {0x250, 35, 32}, {0x27C, 26, 24}, {0x2A8, 26, 24}, {0x310, 60, 56}, {0x313, 60, 56}, {0x939, 60, 56}, {0x13D, 10, 8}, {0x166, 9, 8}, {0x192, 10, 8}, {0x1BA, 9, 8}, {0x16D, 87, 95}, {0x1C1, 87, 95}, {0x1E6, 13, 12}, {0x1ED, 14, 16}, {0x212, 7, 6}, {0x219, 29, 32}, {0x23E, 7, 6}, {0x245, 60, 48}, {0x774, 37, japanese ? 35u : 36u}, {0x777, 89, japanese ? 117u : 107u}, {0x79E, 37, 36}, {0x7CF, 12, 14}, {0x7D2, 72, 76}, {0x7FD, 26, 25}, {0x828, 26, 24}, {0x856, 14, 12}, {0x884, 40, 36}, {0x8B2, 13, 12}, {0x8E0, 39, 36}, {0x910, 39, 36}, {0x913, 120, 120}, {0x92C, 5, 4}, {0x92F, 18, 22},
+        {0x37, 35, 32}, {0x250, 35, 32}, {0x27C, 26, 24}, {0x2A8, 26, 24}, {0x310, 60, 56}, {0x313, 60, 56}, {0x939, 60, 56}, {0x13D, 10, 8}, {0x166, 9, 8}, {0x192, 10, 8}, {0x1BA, 9, 8}, {0x16D, 87, 95}, {0x1C1, 87, 95}, {0x1E6, 13, 12}, {0x1ED, 14, 16}, {0x212, 7, 6}, {0x219, 29, 32}, {0x23E, 7, 6}, {0x245, 60, 48}, {0x774, 37, japanese ? 35u : 34u}, {0x777, 89, japanese ? 117u : 107u}, {0x79E, 37, japanese ? 36u : 34u}, {0x7CF, 12, 11}, {0x7D2, 72, 88}, {0x7FD, 26, 25}, {0x828, 26, 24}, {0x856, 14, 12}, {0x884, 40, 36}, {0x8B2, 13, 12}, {0x8E0, 39, 36}, {0x910, 39, 36}, {0x913, 120, 120}, {0x92C, 5, 4}, {0x92F, 18, 22},
     };
     constexpr LayoutOperand experience_dwords[] = {
         {0x41, 35, 32}, {0x6C, 35, 32}, {0x8B, 35, 32}, {0x53, 147, 184}, {0x60, 147, 184}, {0x79, 141, 176}, {0x252, 320, 364}, {0x93B, 320, 364}, {0x27E, 176, 184}, {0x2AA, 179, 188}, {0x144, 141, 158}, {0x198, 141, 158}, {0x74A, 189, 226}, {0x7A1, 154, 184}, {0x800, 224, 281}, {0x82B, 224, 280}, {0x859, 285, 338}, {0x887, 285, 338}, {0x8B5, 225, 267}, {0x8E3, 225, 267},
     };
     constexpr LayoutOperand items_bytes[] = {
-        {0x6FB, 35, 32}, {0x72A, 35, 32}, {0x752, 35, 32}, {0x723, 26, 24}, {0x74B, 26, 24}, {0x789, 60, 56}, {0x7B4, 60, 56}, {0x7E4, 60, 56}, {0x341, 43, 40}, {0x35F, 43, 40}, {0x384, 43, 40}, {0x3A3, 43, 40}, {0x3A5, 98, 111}, {0x40E, 34, 32}, {0x49B, 34, 32}, {0x49E, 89, 85}, {0x4DF, 34, 32}, {0x4E2, 89, 85}, {0x50D, 42, 38}, {0x50F, 27, 32}, {0x52F, 42, 38}, {0x561, 13, 12}, {0x563, 14, 16}, {0x583, 67, 62}, {0x585, 25, 24}, {0x5A5, 67, 62}, {0x5CF, 25, 24}, {0x651, 34, 32}, {0x654, 89, 85}, {0x69D, 34, 32}, {0x6A0, 89, 85}, {0x6CD, 13, 12}, {0x6CF, 14, 16}, {0x6EF, 67, 62}, {0x6F1, 20, 24},
+        {0x6FB, 35, 32}, {0x72A, 35, 32}, {0x752, 35, 32}, {0x723, 26, 24}, {0x74B, 26, 24}, {0x789, 60, 56}, {0x7B4, 60, 56}, {0x7E4, 60, 56}, {0x341, 43, 40}, {0x35F, 43, 40}, {0x384, 43, 40}, {0x3A3, 43, 40}, {0x3A5, 98, 111}, {0x40E, 34, 32}, {0x49B, 34, 32}, {0x49E, 89, 85}, {0x4DF, 34, 32}, {0x4E2, 89, 85}, {0x50D, 42, 38}, {0x50F, 27, 32}, {0x52F, 42, 38}, {0x561, 13, 12}, {0x563, 14, 16}, {0x583, 67, 62}, {0x585, 25, 24}, {0x5A5, 67, 62}, {0x5CF, 25, 24}, {0x651, 34, 32}, {0x654, 89, 83}, {0x69D, 34, 32}, {0x6A0, 89, 83}, {0x6CD, 13, 12}, {0x6CF, 14, 16}, {0x6EF, 67, 62}, {0x6F1, 20, 24},
     };
     constexpr LayoutOperand items_dwords[] = {
         {0x6FD, 320, 364}, {0x7DF, 320, 364}, {0x725, 176, 184}, {0x784, 176, 184}, {0x74D, 179, 188}, {0x7AF, 179, 188}, {0x754, 141, 176}, {0x7B6, 141, 176}, {0x77F, 180, 168}, {0x7AA, 180, 168}, {0x7DA, 180, 168}, {0x343, 296, 336}, {0x361, 235, 266}, {0x386, 141, 160}, {0x4A1, 153, 156}, {0x4E5, 300, 332}, {0x531, 189, 200}, {0x5A7, 183, 192}, {0x5CA, 217, 202}, {0x6A3, 209, 224},
@@ -2698,7 +2705,7 @@ void install_shop_layout()
         {0x92C, 20, 24, 1},
     };
     const ShopOperand attribute_operands[] = {
-        {0x68, 12, ff7_japanese_edition ? 11u : 12u, 1}, {0x6B, 165, ff7_japanese_edition ? 150u : 154u, 4}, {0x71, 150, 180, 4}, {0x97, 12, ff7_japanese_edition ? 11u : 12u, 1}, {0x99, 165, ff7_japanese_edition ? 150u : 154u, 4}, {0x9F, 150, 180, 4}, {0xD9, 12, ff7_japanese_edition ? 11u : 12u, 1}, {0xDC, 165, ff7_japanese_edition ? 152u : 154u, 4}, {0xE2, 157, 188, 4}, {0x109, 12, ff7_japanese_edition ? 11u : 12u, 1}, {0x10C, 163, ff7_japanese_edition ? 150u : 152u, 4}, {0x112, 100, 120, 1}, {0x132, 12, ff7_japanese_edition ? 11u : 12u, 1}, {0x135, 164, ff7_japanese_edition ? 150u : 154u, 4}, {0x13B, 169, 202, 4},
+        {0x68, 12, 11, 1}, {0x6B, 165, ff7_japanese_edition ? 150u : 154u, 4}, {0x71, 150, 180, 4}, {0x97, 12, 11, 1}, {0x99, 165, ff7_japanese_edition ? 150u : 154u, 4}, {0x9F, 150, 180, 4}, {0xD9, 12, 11, 1}, {0xDC, 165, ff7_japanese_edition ? 152u : 154u, 4}, {0xE2, 157, 188, 4}, {0x109, 12, 11, 1}, {0x10C, 163, ff7_japanese_edition ? 150u : 152u, 4}, {0x112, 100, 120, 1}, {0x132, 12, 11, 1}, {0x135, 164, ff7_japanese_edition ? 150u : 154u, 4}, {0x13B, 169, 202, 4},
     };
     // Explicit shop portraits are 24x24, independently of the standard 48px
     // portrait scope. The native pulse rectangle must match the square too.
@@ -2858,21 +2865,23 @@ void install_battle_item_layout()
 
 void install_battle_gil_layout()
 {
-    if (!use_psx_japanese_font())
-        return;
-
+    const bool japanese = use_psx_japanese_font();
+    const bool shifted_labels = version == VERSION_FF7_102_DE || version == VERSION_FF7_102_SP;
+    const byte native_x = shifted_labels ? 66 : 72;
     const uint32_t gil = call_target(ff7_externals.display_battle_menu_6D797C + 0x3E5);
+    const uint32_t text = gil ? call_target(gil + 0x19) : 0;
     constexpr struct
     {
         uint32_t call;
         byte y;
     } labels[] = {{0x34, 193}, {0x4F, 202}, {0x6A, 217}};
-    bool compatible = gil != 0;
+    bool compatible = gil && text && (!japanese || text == ff7_externals.psx_japanese_menu_text);
     if (compatible)
         for (const auto &label : labels)
         {
-            const byte position[] = {0x68, label.y, 0, 0, 0, 0x6A, 72};
-            compatible &= std::memcmp(reinterpret_cast<const void *>(gil + label.call - 7), position, sizeof(position)) == 0 && call_target(gil + label.call) == ff7_externals.psx_japanese_menu_text;
+            const byte y = shifted_labels && label.call == 0x4F ? 205 : label.y;
+            const byte position[] = {0x68, y, 0, 0, 0, 0x6A, native_x};
+            compatible &= std::memcmp(reinterpret_cast<const void *>(gil + label.call - 7), position, sizeof(position)) == 0 && call_target(gil + label.call) == text;
         }
     if (!compatible)
     {
@@ -2882,8 +2891,9 @@ void install_battle_gil_layout()
 
     for (const auto &label : labels)
     {
-        patch_code_byte(gil + label.call - 1, 82);
-        replace_call_function(gil + label.call, draw_small_menu_text);
+        patch_code_byte(gil + label.call - 1, native_x + 10);
+        if (japanese)
+            replace_call_function(gil + label.call, draw_small_menu_text);
     }
     patch_code_uint(gil + 0x49, 205);
 }
