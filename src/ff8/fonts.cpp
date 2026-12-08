@@ -758,6 +758,8 @@ void ff8_fonts_jp_render_kernel_menus(ff8_draw_menu_sprite_texture_infos_short *
 
 int get_character_width(int character)
 {
+    const uint8_t *font_char_width = ff8_remastered_edition && ff8_is_remastered_font_asset() ? ff8_remastered_font_jp_alignment_data : reinterpret_cast<uint8_t *>(ff8_externals.dword_1D2B808 + 0x10);
+
     if (is_western_character(character))
     {
         const int letter = get_western_letter(character);
@@ -768,8 +770,6 @@ int get_character_width(int character)
 
         return (ff8_western_font_widths[letter >> 1] >> ((letter & 1) * 4)) & 0xF;
     }
-
-    const uint8_t *font_char_width = ff8_remastered_edition && ff8_is_remastered_font_asset() ? ff8_remastered_font_jp_alignment_data : reinterpret_cast<uint8_t *>(ff8_externals.dword_1D2B808 + 0x10);
 
     if ((character & 0x400) != 0)
     {
