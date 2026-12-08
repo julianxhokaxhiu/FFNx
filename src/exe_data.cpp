@@ -28,12 +28,14 @@
 #include "patch.h"
 #include "saveload.h"
 #include "ff8/file.h"
+#include "ff8/text_files.h"
 #include "ff8/battle/monsters.h"
 
 constexpr char *FF8_EXE_BATTLE_SCANS = "battle_scans";
 constexpr char *FF8_EXE_CARD_NAMES = "card_names";
 constexpr char *FF8_EXE_DRAW_POINT = "draw_point";
 constexpr char *FF8_EXE_CARD_TEXTS = "card_texts";
+constexpr char *FF8_EXE_CARD_LOCATIONS = "card_locations";
 
 uint8_t *ff8_exe_scan_texts = nullptr;
 bool ff8_exe_scan_texts_file_absent = false;
@@ -41,8 +43,6 @@ uint8_t *ff8_exe_card_names = nullptr;
 bool ff8_exe_card_names_file_absent = false;
 uint8_t *ff8_exe_draw_point = nullptr;
 bool ff8_exe_draw_point_file_absent = false;
-uint8_t *ff8_exe_card_texts = nullptr;
-bool ff8_exe_card_texts_file_absent = false;
 
 uint8_t *ff8_remastered_scan_texts = nullptr;
 uint8_t *ff8_remastered_card_names = nullptr;
@@ -231,9 +231,9 @@ void ff8_dump_card_names()
     fclose(f);
 }
 
-void ff8_dump_card_texts()
+// The card texts and the card locations: a 16-bit number, then 32-bit offsets from the start of the data
+void ff8_dump_card_texts(const char *name, uint8_t *data)
 {
-    uint8_t *data = *ff8_externals.card_texts_off_B96968;
     uint16_t *offsets = (uint16_t *)(data + 2);
     uint32_t first_offset = *offsets;
     int text_count = first_offset / 4;
@@ -259,7 +259,7 @@ void ff8_dump_card_texts()
     }
 
     char filename[MAX_PATH] = {};
-    if (ff8_get_exe_path(FF8_EXE_CARD_TEXTS, filename))
+    if (ff8_get_exe_path(name, filename))
     {
         ffnx_warning("Save exe file skipped because the file [ %s ] already exists.\n", filename);
 
@@ -325,40 +325,46 @@ uint8_t *ff8_override_msd_data(const char *name, uint8_t *&msd_texts, bool &file
     }
 
     char filename[MAX_PATH] = {};
-    if (!ff8_get_exe_path(name, filename))
+    int size = 0;
+    if (ff8_get_exe_path(name, filename))
     {
-        file_is_absent = true;
-
-        return nullptr;
+        msd_texts = ff8_open_msd(filename, &size);
     }
 
-    msd_texts = ff8_open_msd(filename, data_size);
+    msd_texts = ff8_translate_exe_texts(name, msd_texts, size);
+    file_is_absent = msd_texts == nullptr;
+
+    if (data_size != nullptr)
+    {
+        *data_size = size;
+    }
 
     return msd_texts;
 }
 
-uint8_t *ff8_override_card_texts()
+uint8_t *ff8_override_card_texts(const char *name, const uint8_t *game_data)
 {
     int data_size = 0;
-    uint8_t *ff8_exe_card_texts_msd = nullptr;
-    ff8_exe_card_texts_msd = ff8_override_msd_data(FF8_EXE_CARD_TEXTS, ff8_exe_card_texts_msd, ff8_exe_card_texts_file_absent, &data_size);
+    uint8_t *msd = nullptr;
+    bool file_is_absent = false;
+    ff8_override_msd_data(name, msd, file_is_absent, &data_size);
 
-    if (ff8_exe_card_texts_msd == nullptr)
+    if (msd == nullptr)
     {
         return nullptr;
     }
 
-    ff8_exe_card_texts = (uint8_t *)driver_malloc(data_size + 16); // Allocated once, never freed
+    uint8_t *card_texts = (uint8_t *)driver_malloc(data_size + 16); // Allocated once, never freed
 
-    if (ff8_exe_card_texts == nullptr)
+    if (card_texts == nullptr)
     {
-        driver_free(ff8_exe_card_texts_msd);
+        driver_free(msd);
 
         return nullptr;
     }
 
-    uint32_t *msd_offsets = (uint32_t *)ff8_exe_card_texts_msd;
-    *(uint16_t *)ff8_exe_card_texts = *(uint16_t *)*ff8_externals.card_texts_off_B96968;
+    uint32_t *msd_offsets = (uint32_t *)msd;
+    *(uint16_t *)card_texts = *(uint16_t *)game_data;
     int text_count = 256;
 
     for (int i = 0; i < text_count; ++i)
@@ -370,13 +376,13 @@ uint8_t *ff8_override_card_texts()
     }
 
     // We shift the positions (+2)
-    memcpy(ff8_exe_card_texts + 2, ff8_exe_card_texts_msd, text_count * 4);
+    memcpy(card_texts + 2, msd, text_count * 4);
     // But not the texts!
-    memcpy(ff8_exe_card_texts + text_count * 4, ff8_exe_card_texts_msd + text_count * 4, data_size - text_count * 4);
+    memcpy(card_texts + text_count * 4, msd + text_count * 4, data_size - text_count * 4);
 
-    driver_free(ff8_exe_card_texts_msd);
+    driver_free(msd);
 
-    return ff8_exe_card_texts;
+    return card_texts;
 }
 
 uint8_t *ff8_battle_get_scan_text(uint8_t target_id)
@@ -511,7 +517,8 @@ void dump_exe_data()
             ff8_dump_msd(dirname, *(uint8_t **)ff8_externals.drawpoint_messages);
         }
 
-        ff8_dump_card_texts();
+        ff8_dump_card_texts(FF8_EXE_CARD_TEXTS, *ff8_externals.card_texts_off_B96968);
+        ff8_dump_card_texts(FF8_EXE_CARD_LOCATIONS, *ff8_externals.card_locations_off_B96500);
     }
 }
 
@@ -585,7 +592,7 @@ void exe_data_init()
         {
             patch_code_uint(ff8_externals.drawpoint_messages, uint32_t(msd));
         }
-        msd = ff8_override_card_texts();
+        msd = ff8_override_card_texts(FF8_EXE_CARD_TEXTS, *ff8_externals.card_texts_off_B96968);
         if (msd == nullptr && ff8_remastered_edition)
         {
             msd = ff8_remastered_open_exe_file("byte_card_texts");
@@ -594,6 +601,11 @@ void exe_data_init()
         {
             patch_code_uint(uint32_t(ff8_externals.card_texts_off_B96504), uint32_t(msd));
             patch_code_uint(uint32_t(ff8_externals.card_texts_off_B96968), uint32_t(msd));
+        }
+        msd = ff8_override_card_texts(FF8_EXE_CARD_LOCATIONS, *ff8_externals.card_locations_off_B96500);
+        if (msd != nullptr)
+        {
+            patch_code_uint(uint32_t(ff8_externals.card_locations_off_B96500), uint32_t(msd));
         }
     }
 }

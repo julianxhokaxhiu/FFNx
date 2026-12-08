@@ -17,6 +17,8 @@
 #include "kernel.h"
 #include "kernel_magic.h"
 #include "kernel_ability.h"
+#include "text_files.h"
+#include "text_layer.h"
 
 static constexpr uint32_t record_sizes[] = {
     sizeof(ff8_kernel_battle_command),    sizeof(ff8_kernel_magic),      sizeof(ff8_kernel_junctionable_gf), sizeof(ff8_kernel_enemy_attack), sizeof(ff8_kernel_weapon), sizeof(ff8_kernel_renzokuken_finisher), sizeof(ff8_kernel_character), sizeof(ff8_kernel_battle_item), sizeof(ff8_kernel_non_battle_item), sizeof(ff8_kernel_non_junctionable_gf), sizeof(ff8_kernel_command_ability_data), sizeof(ff8_kernel_junction_ability), sizeof(ff8_kernel_command_ability), sizeof(ff8_kernel_stat_percentage_ability), sizeof(ff8_kernel_character_ability), sizeof(ff8_kernel_party_ability), sizeof(ff8_kernel_gf_ability), sizeof(ff8_kernel_menu_ability), sizeof(ff8_kernel_temporary_character_limit), sizeof(ff8_kernel_blue_magic), sizeof(ff8_kernel_blue_magic_parameter), sizeof(ff8_kernel_shot), sizeof(ff8_kernel_duel), sizeof(ff8_kernel_duel_parameters), sizeof(ff8_kernel_rinoa_limit_part1),
@@ -54,8 +56,15 @@ std::span<const char> ff8_kernel_file::bytes(ff8_kernel_section section) const
     return {data_ + begin, end - begin};
 }
 
+uint32_t ff8_kernel_record_size(ff8_kernel_section section)
+{
+    return record_sizes[static_cast<uint32_t>(section)];
+}
+
 void ff8_kernel_init()
 {
+    ff8_text_layer_init();
+    ff8_text_files_init();
     // The magic hook also reads the item and battle command sections when kernel.bin loads
     ff8_kernel_magic_init();
     ff8_kernel_ability_init();

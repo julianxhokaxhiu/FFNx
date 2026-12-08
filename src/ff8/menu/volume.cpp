@@ -21,6 +21,7 @@
 #include "../../common.h"
 #include "../../patch.h"
 #include "../engine.h"
+#include "../text_layer.h"
 
 #include <algorithm>
 #include <cmath>
@@ -206,10 +207,12 @@ void ff8_menu_volume_init()
             t = &translation;
     }
 
+    const ff8_text_layer layer("sound_menu");
+
     for (int i = 0; i <= SOUND_COUNT; ++i)
     {
-        texts[i][0] = ff8_encode_text(t->names[i]);
-        texts[i][1] = ff8_encode_text(t->helps[i]);
+        texts[i][0] = layer.apply(ff8_encode_text(t->names[i]), 2 * i);
+        texts[i][1] = layer.apply(ff8_encode_text(t->helps[i]), 2 * i + 1);
     }
 
     ff8_menu_config_input &sound_row = ff8_externals.menu_config_input_desc[CONFIG_SOUND_ROW];

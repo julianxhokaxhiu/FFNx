@@ -1614,6 +1614,7 @@ struct ff8_externals
     char (*menu_use_items_sub_4F81F0)(int);
     uint32_t menu_cards_render;
     uint32_t sub_534AD0;
+    uint8_t **card_locations_off_B96500;
     uint8_t **card_texts_off_B96504;
     uint32_t sub_4EFC00;
     uint32_t sub_4EFCD0;
