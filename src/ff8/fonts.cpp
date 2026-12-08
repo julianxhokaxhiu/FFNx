@@ -1092,19 +1092,6 @@ ff8_draw_menu_sprite_texture_infos *ff8_fonts_draw_text_font8(int *a1, ff8_draw_
     return ((ff8_draw_menu_sprite_texture_infos * (*)(int *, ff8_draw_menu_sprite_texture_infos *, int, int, uint8_t *, int)) ff8_externals.draw_icons_sub_49F850)(a1, texture_infos, x, y, text_data, current_color);
 }
 
-// The game writes the names of the keys and of the buttons with the western codes
-ff8_draw_menu_sprite_texture_infos *ff8_fonts_draw_key_name(int *a1, ff8_draw_menu_sprite_texture_infos *texture_infos, int x, int y, const uint8_t *name, int current_color)
-{
-    uint8_t text[64] = {};
-    for (size_t i = 0; name[i] != 0 && 2 * i + 2 < sizeof(text); ++i)
-    {
-        text[2 * i] = FF8_WESTERN_FONT;
-        text[2 * i + 1] = name[i];
-    }
-
-    return ff8_fonts_parse_and_render_menu_texts_1(a1, texture_infos, x, y, text, current_color);
-}
-
 ff8_draw_menu_sprite_texture_infos *ff8_jp_display_text(int *a1, ff8_draw_menu_sprite_texture_infos *a2, int a3, int a4, int a5)
 {
     int dword_209D070 = *(int *)ff8_externals.dword_209D070;
@@ -1949,10 +1936,10 @@ void fonts_init_jp()
 
     // Font size reduction (mostly sub-menus entries)
     replace_call(ff8_externals.sub_49AB80 + 0x91, ff8_fonts_draw_text_font8);
-    replace_call(ff8_externals.draw_controller_or_keyboard_icons + 0x252, ff8_fonts_draw_key_name); // Keyboard keys
-    replace_call(ff8_externals.battle_menu_sub_4A5800 + 0x4FC, ff8_fonts_draw_text_font8);          // After Battle menu
-    replace_call(ff8_externals.battle_menu_sub_4A5800 + 0x524, ff8_fonts_draw_text_font8);          // After Battle menu
-    replace_call(ff8_externals.battle_menu_sub_4A5800 + 0x545, ff8_fonts_draw_text_font8);          // After Battle menu
+    replace_call(ff8_externals.draw_controller_or_keyboard_icons + 0x252, (void *)ff8_externals.draw_icons_sub_49F850); // Keyboard keys
+    replace_call(ff8_externals.battle_menu_sub_4A5800 + 0x4FC, ff8_fonts_draw_text_font8);                              // After Battle menu
+    replace_call(ff8_externals.battle_menu_sub_4A5800 + 0x524, ff8_fonts_draw_text_font8);                              // After Battle menu
+    replace_call(ff8_externals.battle_menu_sub_4A5800 + 0x545, ff8_fonts_draw_text_font8);                              // After Battle menu
     replace_call(ff8_externals.sub_4BF520 + 0x3F, ff8_fonts_draw_text_font8);
     replace_call(ff8_externals.sub_4BF520 + 0xCA, ff8_fonts_draw_text_font8);
     replace_call(ff8_externals.sub_4C0020 + 0xBF, ff8_fonts_draw_text_font8);
