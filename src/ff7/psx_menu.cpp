@@ -3141,8 +3141,8 @@ void flush_condor_buttons(ff7_game_obj *game_object)
 
 int draw_condor_ui_quad(int x, int y, int width, int height, int u, int v, int u_size, int v_size, uint32_t color, uint32_t flags, float depth, float rhw, ff7_graphics_object *object)
 {
-    // Window CLUTs already encode PSX transparency; do not halve their alpha again.
-    if (object == condor_textures[3].object || object == condor_textures[4].object)
+    // HUD and window CLUTs already encode PSX transparency; do not halve their alpha again.
+    if (object == condor_textures[2].object || object == condor_textures[3].object || object == condor_textures[4].object)
         color |= 0xFF000000u;
 
     if (object == condor_textures[1].object && width == 16 && height == 16 && (u == 224 || u == 240) && (v == 168 || v == 184))
@@ -3166,21 +3166,39 @@ int draw_condor_ui_quad(int x, int y, int width, int height, int u, int v, int u
         }
         else if (height == 16 && ((width == 64 && v >= 32 && v <= 112) || (width == 8 && u >= 128 && v == 0)))
         {
-            // The following atlas row begins inside the native 16-pixel rectangle.
-            --height;
-            --v_size;
+            if (width == 64)
+            {
+                --y;
+                --v;
+            }
+            else
+            {
+                --height;
+                --v_size;
+            }
         }
     }
     else if (object == condor_textures[5].object)
     {
         if (width == 40 && height == 16 && v == 224 && (u == 0 || u == 40))
-            y += 4;
+        {
+            y += 3;
+            --v;
+        }
         else if (width == 256 && height == 16 && u == 0 && v >= 0 && v <= 208 && v % 16 == 0)
         {
             if (v == 208)
                 ++y;
-            --height;
-            --v_size;
+            if (v > 0)
+            {
+                --y;
+                --v;
+            }
+            else
+            {
+                --height;
+                --v_size;
+            }
         }
     }
     else if (object == condor_textures[8].object && width == 80 && height == 32)
@@ -3197,8 +3215,12 @@ int draw_condor_ui_quad(int x, int y, int width, int height, int u, int v, int u
             --y;
             --v;
         }
-        else if (width == 48 && height == 16 && u == 192 && v == 48)
-            ++y;
+        else if (width == 48 && height == 16 && u == 192 && v >= 0 && v <= 80 && v % 16 == 0)
+        {
+            y += v == 48 ? 1 : 2;
+            // Native command text shares depth 0.5 with its translucent window.
+            depth = 0.4f;
+        }
     }
     else if (object == condor_textures[1].object)
     {
@@ -3238,9 +3260,11 @@ void install_condor_layout()
     if (use_psx_japanese_font())
     {
         const uint32_t hud = call_target(ui + 0x234);
+        const uint32_t summary = call_target(ui + 0x311);
         constexpr LayoutOperand counter_bytes[] = {{0x15B, 66, 63}, {0x539, 21, 19}, {0x55E, 33, 31}};
-        constexpr LayoutOperand counter_dwords[] = {{0x13F, 189, 186}, {0x5DB, 141, 139}, {0x61C, 159, 157}, {0x66C, 172, 170}, {0x6B3, 185, 183}};
-        if (!hud || call_target(ui + 0x46D) != hud || !layout_matches<byte>(hud, counter_bytes) || !layout_matches<uint32_t>(hud, counter_dwords))
+        constexpr LayoutOperand counter_dwords[] = {{0x13F, 189, 186}, {0x61C, 159, 157}, {0x66C, 172, 171}, {0x6B3, 185, 183}};
+        constexpr LayoutOperand summary_bytes[] = {{0x66, 21, 19}};
+        if (!hud || !summary || call_target(ui + 0x46D) != hud || call_target(ui + 0x460) != summary || !layout_matches<byte>(hud, counter_bytes) || !layout_matches<uint32_t>(hud, counter_dwords) || !layout_matches<byte>(summary, summary_bytes))
         {
             ffnx_error("FF7 PSX Fort Condor: native HUD layout does not match executable version %u.\n", version);
             return;
@@ -3248,6 +3272,7 @@ void install_condor_layout()
 
         patch_layout_bytes(hud, counter_bytes);
         patch_layout_dwords(hud, counter_dwords);
+        patch_layout_bytes(summary, summary_bytes);
     }
 
     condor_textures = reinterpret_cast<const CondorTexture *>(get_absolute_value(resources, 0xA));
