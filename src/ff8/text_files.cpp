@@ -24,6 +24,7 @@
 #include <string_view>
 #include <vector>
 
+#include "../common.h"
 #include "../globals.h"
 #include "../log.h"
 #include "../patch.h"
@@ -735,7 +736,17 @@ static int __cdecl read_file(const char *filename, void *destination)
     }
 
     const std::string data((const char *)destination, size);
-    const std::string stem = name.substr(0, name.size() - 4);
+    std::string stem = name.substr(0, name.size() - 4);
+    if (ff8_remastered_edition)
+    {
+        // The rooms have one file for each language: bgroom_1_en.msd
+        char suffix[8] = "_";
+        concat_lang_str(suffix);
+        if (stem.ends_with(suffix))
+        {
+            stem.erase(stem.size() - strlen(suffix));
+        }
+    }
     std::string translated;
     if (name.ends_with(".msd"))
     {
