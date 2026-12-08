@@ -10,7 +10,7 @@ archive described below.
 | --- | --- |
 | Field, battle, world and other textures | The textures dumped in PSX mode, using the normal [external texture workflow](../mods/external_textures.md). |
 | Window frames, Materia stars, numeric counters and small labels (LV/HP/MP) | The dumped `menu/btl_win_*` textures. Dump both field and menu screens; their sheets can differ. Numeric counters and small text use separate glyph cells on the same sheets. |
-| Non-Japanese letters and symbols | The dumped `menu/usfont_l` texture and its palette variants. It is shared by field dialogue and menus. External images and direct `usfont_l.tex` replacements override the restored native glyph pixels. |
+| Non-Japanese letters and symbols | The dumped `menu/usfont_l` texture and its palette variants. It is shared by field dialogue and menus. Both external images and direct `usfont_l.tex` replacements are supported. |
 | Japanese letters and symbols | `data\lang-ja\kernel\window_psx.bin`; see below. Normal-mode `jafont_*` textures do not replace this font. |
 | Japanese Fort Condor cursors | The dumped `eunit01` sheet, preserving the extra cursor palettes supplied by `eunit01a`. |
 | Dialogue and menu wording | The usual PC text resources. Preserve control codes, character encoding and fixed-size string allocations. |
@@ -54,8 +54,3 @@ to return to the bundled font.
 
 If your mod also supports normal mode, test it separately: that mode can use
 different fonts, window textures and UI coordinates.
-
-Fort Condor presents the original 320x216 PSX scanout at 4:3. Keep replacement
-assets in their native coordinates; the complete frame is scaled together,
-including the battlefield, units, cursor and HUD. Other modes keep their own
-display regions.
