@@ -1844,6 +1844,11 @@ void fonts_init_jp()
 
     ff8_fonts_jp_set_lv_icon_palette(true);
 
+    // Names of the keys and of the buttons: the game converts them from ASCII to the codes of the western font
+    patch_code_byte(ff8_externals.draw_controller_or_keyboard_icons + 0x20B, 0xCE - 'A');          // Letters: add al, 4
+    patch_code_byte(ff8_externals.draw_controller_or_keyboard_icons + 0x217, uint8_t('0' - 0x53)); // Digits: sub al, 15
+    patch_code_byte(ff8_externals.draw_controller_or_keyboard_icons + 0x21B, 0x5F);                // Others: space
+
     // Load save entries
     replace_call(ff8_externals.render_save_entry_sub_4E6020 + 0x82, ff8_jp_ff8_jp_load_save_render_entry_text_disc0);
     replace_call(ff8_externals.render_save_entry_sub_4E6020 + 0xC3, ff8_jp_load_save_render_entry_text_disc);

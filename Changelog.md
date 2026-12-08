@@ -39,7 +39,7 @@
 - Core: Fix Scan not saving scanned enemies in the vanilla savemap field when no loose scene.out is found ( https://github.com/julianxhokaxhiu/FFNx/issues/1077 )
 - Core: Fix the countdown (Fire Cavern...) and the game time still running while the game is paused on the field or the world map with a rumble gamepad ( https://github.com/julianxhokaxhiu/FFNx/pull/1126 )
 - Core: Fix the Doom countdown drawn lower than on PSX and overlapping the second status countdown above battle models ( https://github.com/julianxhokaxhiu/FFNx/pull/1086 )
-- Core: Fix the letter spacing and the color of "Lv" when `game_language` is Japanese ( https://github.com/julianxhokaxhiu/FFNx/pull/1134 )
+- Core: Fix the letter spacing, the button names and the color of "Lv" when `game_language` is Japanese ( https://github.com/julianxhokaxhiu/FFNx/pull/1134 )
 - Core: Fix the missing light on Cure, Cura, Potion and Hi-Potion, the missing swirl on Hypnotize, and the missing flash on Boko's ChocoBocle ( https://github.com/julianxhokaxhiu/FFNx/pull/1083 )
 - Core: Fix the missing sword slash on Gilgamesh's Masamune, the Eden sparkles drawn off screen and the long spikes Magic Summon throws across the screen ( https://github.com/julianxhokaxhiu/FFNx/pull/1088 )
 - Core: Fix the world map check that lifts the camera when terrain hides the player: it tested a point near the top-left corner of the screen instead of the player ( https://github.com/julianxhokaxhiu/FFNx/pull/1089 )
