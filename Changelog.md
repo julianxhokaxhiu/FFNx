@@ -49,6 +49,7 @@
 - Renderer: Restore world-map UV precision automatically without affecting unrelated polygons. The `ff8_fix_uv_coords_precision` option is no longer needed and is ignored.
 - Renderer: Fix UV gemotry for Roads and Rail tracks in World
 - Renderer: Keep world-map rail textures aligned when rotating the camera or pausing, with or without texture mods ( https://github.com/julianxhokaxhiu/FFNx/issues/1100 )
+- SFX: Fix a crash when loading a save on a field that plays a sound as it starts, like the Fire Cavern, when `use_external_sfx` is enabled
 
 ## FF8 Remastered
 
