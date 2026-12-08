@@ -2869,7 +2869,7 @@ void install_battle_gil_layout()
         for (const auto &label : labels)
         {
             const byte position[] = {0x68, label.y, 0, 0, 0, 0x6A, 72};
-            compatible &= std::memcmp(reinterpret_cast<const void *>(gil + label.call - 7), position, sizeof(position)) == 0 && call_target(gil + label.call) == reinterpret_cast<uint32_t>(draw_menu_text);
+            compatible &= std::memcmp(reinterpret_cast<const void *>(gil + label.call - 7), position, sizeof(position)) == 0 && call_target(gil + label.call) == ff7_externals.psx_japanese_menu_text;
         }
     if (!compatible)
     {
