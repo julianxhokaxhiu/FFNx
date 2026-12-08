@@ -3126,6 +3126,10 @@ void flush_condor_buttons(ff7_game_obj *game_object)
 
 int draw_condor_ui_quad(int x, int y, int width, int height, int u, int v, int u_size, int v_size, uint32_t color, uint32_t flags, float depth, float rhw, ff7_graphics_object *object)
 {
+    // Window CLUTs already encode PSX transparency; do not halve their alpha again.
+    if (object == condor_textures[3].object || object == condor_textures[4].object)
+        color |= 0xFF000000u;
+
     if (object == condor_textures[1].object && width == 16 && height == 16 && (u == 224 || u == 240) && (v == 168 || v == 184))
     {
         if (universal_buttons_draw_psx_prompt(u == 240 ? 5 : 6, x, y, depth) != x)
@@ -3155,7 +3159,7 @@ int draw_condor_ui_quad(int x, int y, int width, int height, int u, int v, int u
     else if (object == condor_textures[5].object)
     {
         if (width == 40 && height == 16 && v == 224 && (u == 0 || u == 40))
-            y += 3;
+            y += 4;
         else if (width == 256 && height == 16 && u == 0 && v >= 0 && v <= 208 && v % 16 == 0)
         {
             if (v == 208)
@@ -3172,6 +3176,11 @@ int draw_condor_ui_quad(int x, int y, int width, int height, int u, int v, int u
         {
             --height;
             --v_size;
+        }
+        else if (width == 32 && height == 16 && u == 32 && v == 32)
+        {
+            --y;
+            --v;
         }
         else if (width == 48 && height == 16 && u == 192 && v == 48)
             ++y;
@@ -3208,8 +3217,8 @@ void install_condor_layout()
     if (use_psx_japanese_font())
     {
         const uint32_t hud = call_target(ui + 0x234);
-        constexpr LayoutOperand counter_bytes[] = {{0x15B, 66, 64}};
-        constexpr LayoutOperand counter_dwords[] = {{0x13F, 189, 187}};
+        constexpr LayoutOperand counter_bytes[] = {{0x15B, 66, 63}, {0x539, 21, 19}, {0x55E, 33, 31}};
+        constexpr LayoutOperand counter_dwords[] = {{0x13F, 189, 186}, {0x5DB, 141, 139}, {0x61C, 159, 157}, {0x66C, 172, 170}, {0x6B3, 185, 183}};
         if (!hud || call_target(ui + 0x46D) != hud || !layout_matches<byte>(hud, counter_bytes) || !layout_matches<uint32_t>(hud, counter_dwords))
         {
             ffnx_error("FF7 PSX Fort Condor: native HUD layout does not match executable version %u.\n", version);
