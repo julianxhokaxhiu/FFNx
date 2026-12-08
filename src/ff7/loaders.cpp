@@ -394,6 +394,7 @@ struct ff7_tex_header *load_tex_file(struct file_context *file_context, char *fi
 
     ff7_psx_restore_chocobo_panels(ret);
     ff7_psx_restore_chocobo_minimap(ret);
+    ff7_psx_restore_highway_hud(ret);
     ff7_psx_restore_condor_palette(ret, file_context);
     close_file(file);
     return ret;

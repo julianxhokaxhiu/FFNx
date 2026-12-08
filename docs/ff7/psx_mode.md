@@ -15,6 +15,7 @@ archive described below.
 | Japanese Fort Condor cursors | The dumped `eunit01` sheet, preserving the extra cursor palettes supplied by `eunit01a`. |
 | Chocobo betting panels and shoulder labels | The dumped `chocobo/ax`, `chocobo/an`, `chocobo/ad` and `chocobo/bh` sheets (classes C/B/A/S). Stock sheets receive the original PSX preview panel, Gil panel and L1/L2 artwork; custom images and direct texture replacements are preserved. |
 | Chocobo race balloons and minimaps | The dumped `chocobo/rz`, `chocobo/sb` and `chocobo/sc` sheets. Balloons use 24x24 cells; minimaps keep opaque course lines and a half-transparent black backing. Preserve that alpha in replacements. |
+| G-Bike score panels and digits | The dumped `high/juaa`, `high/kuaa` and `high/luaa` sheets. Stock English/Japanese labels and score digits receive the original PSX artwork in the PC atlas layout. Custom images, localized labels and palette recolors are preserved. |
 | Dialogue and menu wording | The usual PC text resources. Preserve control codes, character encoding and fixed-size string allocations. |
 
 ### Installing texture replacements

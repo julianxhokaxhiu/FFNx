@@ -3235,6 +3235,27 @@ void install_chocobo_race_hud()
     replace_call_function(hud + 0xB47, submit_chocobo_minimap);
 }
 
+void install_highway_layout()
+{
+    if (!ff7_psx_mode)
+        return;
+
+    const uint32_t step = call_target(ff7_externals.highway_loop_sub_650F36 + 0xF2);
+    const uint32_t hud = step ? call_target(step + 9) : 0;
+    const uint32_t score = hud ? call_target(hud + 0x13) : 0;
+    const uint32_t number = score ? call_target(score + 0x130) : 0;
+    constexpr LayoutOperand score_dwords[] = {{0x122, 253, 248}};
+    constexpr LayoutOperand number_bytes[] = {{0x11C, 10, 12}, {0x1A4, 10, 12}};
+    if (!number || !layout_matches<uint32_t>(score, score_dwords) || !layout_matches<byte>(number, number_bytes) || *reinterpret_cast<const uint16_t *>(number + 0x11A) != 0xC96B || *reinterpret_cast<const uint16_t *>(number + 0x1A2) != 0xD26B || call_target(score + 0x8B) != call_target(number + 0x137) || call_target(number + 0x137) != call_target(number + 0x1BF))
+    {
+        ffnx_error("FF7 PSX G-Bike: native score layout does not match executable version %u.\n", version);
+        return;
+    }
+
+    patch_layout_dwords(score, score_dwords);
+    patch_layout_bytes(number, number_bytes);
+}
+
 struct CondorTexture
 {
     ff7_graphics_object *object;
@@ -3539,6 +3560,65 @@ void ff7_psx_restore_chocobo_panels(ff7_tex_header *header)
     }
 }
 
+void ff7_psx_restore_highway_hud(ff7_tex_header *header)
+{
+    if (!ff7_psx_mode || ff7_is_replacement_texture(reinterpret_cast<const tex_header *>(header)))
+        return;
+
+    constexpr struct
+    {
+        const char *name;
+        const char *image_hash;
+        uint32_t height;
+    } textures[] = {
+        {"high/juaa", "819059b66b28077b10f2fccabd0d527f", 128},
+        {"high/kuaa", "f34332dd641d55f12599ed6d0fb2c1fa", 64},
+        {"high/luaa", "2699575dde2479ee1865e831cab3f0d6", 32},
+    };
+    for (size_t i = 0; i < std::size(textures); ++i)
+    {
+        if (_stricmp(header->file.pc_name, textures[i].name))
+            continue;
+
+        auto &format = header->tex_format;
+        if (!header->image_data || !format.use_palette || !format.palette_data || header->palettes != 1 || header->palette_entries != 256 || format.palette_size != 256 || format.width != 256 || format.height != textures[i].height || format.bytesperpixel != 1 || !header->color_key || header->use_palette_colorkey || md5_hash(header->image_data, 256 * textures[i].height) != textures[i].image_hash)
+        {
+            if (trace_all || trace_loaders)
+                ffnx_trace("FF7 PSX G-Bike: preserving custom or localized %s artwork.\n", textures[i].name);
+            return;
+        }
+
+        const auto artwork = cmrc::FFNx::get_filesystem().open("misc/psx/highway_hud.bin");
+        if (artwork.size() != 8943)
+        {
+            ffnx_error("FF7 PSX G-Bike: embedded HUD artwork has an incompatible size.\n");
+            return;
+        }
+        constexpr struct
+        {
+            size_t texture, x, y, width, height, count, columns;
+        } regions[] = {{0, 0, 0, 109, 27, 1, 1}, {0, 0, 32, 108, 20, 1, 1}, {1, 0, 0, 16, 16, 10, 5}, {2, 0, 0, 8, 16, 10, 10}};
+        auto source = artwork.begin();
+        for (const auto &region : regions)
+        {
+            if (region.texture != i)
+            {
+                source += region.width * region.height * region.count;
+                continue;
+            }
+            // Retain the PC's 2x atlas coordinates without changing the original PSX pixels.
+            for (size_t tile = 0; tile < region.count; ++tile)
+                for (size_t y = 0; y < region.height; ++y)
+                    for (size_t x = 0; x < region.width; ++x)
+                    {
+                        auto *target = header->image_data + 2 * (region.y + tile / region.columns * region.height + y) * 256 + 2 * (region.x + tile % region.columns * region.width + x);
+                        target[0] = target[1] = target[256] = target[257] = *source++;
+                    }
+        }
+        return;
+    }
+}
+
 void ff7_psx_restore_chocobo_minimap(ff7_tex_header *header)
 {
     if (!ff7_psx_mode || ff7_is_replacement_texture(reinterpret_cast<const tex_header *>(header)))
@@ -3641,6 +3721,7 @@ void ff7_init_psx_menu()
     newRenderer.setStableFramebufferSampling(true);
     install_chocobo_layout();
     install_chocobo_race_hud();
+    install_highway_layout();
     install_condor_layout();
     install_title_layout();
     install_battle_command_layout();
