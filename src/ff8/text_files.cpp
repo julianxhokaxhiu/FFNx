@@ -847,6 +847,19 @@ static std::string translate_battle_scripts(const std::string &data, const ff8_t
     return ret + texts;
 }
 
+// A mod can bring a section of the file only, in <name>.chunk.N
+static bool is_localized_section(const std::string &path, uint32_t section)
+{
+    if (!ff8_remastered_edition)
+    {
+        return false;
+    }
+
+    const std::string chunk = path + ".chunk." + std::to_string(section + 1);
+
+    return ff8_fs_is_localized_file(ff8_fs_direct_file_exists(chunk.c_str()) ? chunk.c_str() : path.c_str());
+}
+
 void ff8_translate_battle_file(const char *filename, uint8_t *data)
 {
     constexpr uint32_t SECTION_COUNT = 11, HEADER_SIZE = (SECTION_COUNT + 2) * sizeof(uint32_t), MAX_SIZE = 0x100000, INFORMATION = 6, SCRIPTS = 7, NAME_SIZE = 24;
@@ -857,7 +870,7 @@ void ff8_translate_battle_file(const char *filename, uint8_t *data)
 
     const std::string name = lower_base_name(filename);
     const uint32_t *header = (const uint32_t *)data; // The number of sections, their offsets and the size of the file
-    if (!name.starts_with("c0m") || !name.ends_with(".dat") || header[0] != SECTION_COUNT || ff8_fs_is_localized_file((ff8_externals.archive_path_prefix_battle + name).c_str()))
+    if (!name.starts_with("c0m") || !name.ends_with(".dat") || header[0] != SECTION_COUNT)
     {
         return;
     }
@@ -866,6 +879,7 @@ void ff8_translate_battle_file(const char *filename, uint8_t *data)
         ffnx_warning("Text layer: %s is damaged, it is not translated.\n", name.c_str());
         return;
     }
+    const std::string path = std::string("c:") + ff8_externals.archive_path_prefix_battle + name;
     const ff8_text_layer layer(("battle/" + name.substr(0, name.size() - 4)).c_str());
     const std::string file((const char *)data, header[SECTION_COUNT + 1]);
     std::string ret = file.substr(0, HEADER_SIZE);
@@ -873,7 +887,7 @@ void ff8_translate_battle_file(const char *filename, uint8_t *data)
     {
         const uint32_t start = read<uint32_t>(file, (i + 1) * sizeof(uint32_t));
         std::string section = file.substr(start, read<uint32_t>(file, (i + 2) * sizeof(uint32_t)) - start);
-        if (i == INFORMATION && section.size() >= NAME_SIZE)
+        if (i == INFORMATION && section.size() >= NAME_SIZE && !is_localized_section(path, i))
         {
             const std::string original = section.substr(0, strnlen(section.data(), NAME_SIZE));
             const std::string *text = layer.find(original, 0);
@@ -881,7 +895,7 @@ void ff8_translate_battle_file(const char *filename, uint8_t *data)
             translated.resize(NAME_SIZE);
             section.replace(0, NAME_SIZE, translated);
         }
-        else if (i == SCRIPTS)
+        else if (i == SCRIPTS && !is_localized_section(path, i))
         {
             section = translate_battle_scripts(section, layer);
         }
