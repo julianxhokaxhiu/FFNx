@@ -21,6 +21,7 @@
 #include <fstream>
 #include <iterator>
 
+#include "../common.h"
 #include "../globals.h"
 #include "../log.h"
 #include "../patch.h"
@@ -34,10 +35,14 @@ constexpr uint32_t FOLDER_COUNT = 2;
 
 static bool read_text_file(uint32_t folder, const char *name, std::string &data)
 {
-    char lang[16] = "", filename[MAX_PATH] = {};
+    char lang[16] = "", wmset_lang[4] = "", filename[MAX_PATH] = {};
     if (folder == 0)
     {
-        ff8_fs_lang_string(lang);
+        // The language of the player, also when the files of the game are the English ones
+        if (!ff8_language_paths(lang, wmset_lang))
+        {
+            ff8_fs_lang_string(lang);
+        }
         snprintf(filename, sizeof(filename), "%s/%s/%s/text/%s", basedir, direct_mode_path.c_str(), lang, name);
     }
     else

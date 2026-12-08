@@ -368,6 +368,7 @@ void blit_framebuffer_texture(struct texture_set *texture_set, struct tex_header
 
 void get_data_lang_path(PCHAR buffer, bool absolute = true);
 void concat_lang_str(PCHAR buffer);
+bool ff8_language_paths(char *fs_lang, char *wmset_lang);
 void get_userdata_path(PCHAR buffer, size_t bufSize, bool isSavegameFile);
 
 #if defined(__cplusplus)

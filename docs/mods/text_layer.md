@@ -43,9 +43,11 @@ A text is only compared with the original one at the same position.
 
 ## Translation of a mod
 
-The language mod has its files in `direct/text/`. A mod can translate the texts it changed or added in
-`direct/<language>/text/`, with the same files: its text then the translation, and two empty texts for each one it did not
+The language mod has its files in `direct/text/`, and sets `game_language`. A mod can translate the texts it changed or added
+in `direct/<language>/text/`, with the same files: its text then the translation, and two empty texts for each one it did not
 change. FFNx uses the `.msd` of both folders, the one of the mod first. The other files are only taken from one folder.
+
+`<language>` is the one of `game_language`: `eng`, `fre`, `ger`, `spa`, `ita` or `jp`.
 
 The texts a mod added are after the original ones. For `kernel.msd`, the list is the one of its own `kernel.bin`.
 
