@@ -529,16 +529,16 @@ static int jp_draw_field_letter(uint16_t letter, int x, int y, float z, bgra_byt
     return x + (int)width;
 }
 
-static int jp_draw_field_fd_control(byte control, int x, int y, float z, bgra_byte color, int color_index)
+static int jp_draw_field_fd_control(byte control, int x, int y, float z, bgra_byte color, int color_index, bool line_start)
 {
     if (control <= 0xFD)
-        return universal_buttons_draw_field_jp_control(control & 0x0F, x, y, z);
+        return universal_buttons_draw_field_jp_control(control & 0x0F, x, y, z, line_start);
 
     if (control == 0xFE)
     {
-        x = universal_buttons_draw_field_jp_control(4, x, y, z);
+        x = universal_buttons_draw_field_jp_control(4, x, y, z, line_start);
         x = jp_draw_field_letter(0xFAE7, x, y, z, color, color_index);
-        return universal_buttons_draw_field_jp_control(5, x, y, z);
+        return universal_buttons_draw_field_jp_control(5, x, y, z, false);
     }
 
     x = jp_draw_field_letter(0xFA7D, x, y, z, color, color_index);
@@ -557,15 +557,15 @@ static int jp_measure_field_letter(uint16_t letter, bool use_fixed_spacing)
     return jp_center_advance(letter, left_padding, char_width);
 }
 
-static int jp_measure_field_fd_control(byte control, bool use_fixed_spacing)
+static int jp_measure_field_fd_control(byte control, bool use_fixed_spacing, bool line_start)
 {
     if (use_psx_japanese_font())
     {
         // The shared autosizer accumulates twice the native pixel width.
         if (control <= 0xFD)
-            return 32;
+            return 2 * universal_buttons_jp_control_width(control & 15, line_start);
         if (control == 0xFE)
-            return 80;
+            return 2 * (universal_buttons_jp_control_width(4, line_start) + 8 + universal_buttons_jp_control_width(5, false));
         const auto *window = get_psx_japanese_window();
         if (!window)
         {
@@ -586,9 +586,9 @@ static int jp_measure_field_fd_control(byte control, bool use_fixed_spacing)
         return 2 * width;
     }
     if (control <= 0xFD)
-        return universal_buttons_field_prompt_width();
+        return universal_buttons_jp_control_width(control & 15, line_start);
     if (control == 0xFE)
-        return 2 * universal_buttons_field_prompt_width() + jp_measure_field_letter(0xFAE7, use_fixed_spacing);
+        return universal_buttons_jp_control_width(4, line_start) + jp_measure_field_letter(0xFAE7, use_fixed_spacing) + universal_buttons_jp_control_width(5, false);
     return jp_measure_field_letter(0xFA7D, use_fixed_spacing) + jp_measure_field_letter(0xFD33, use_fixed_spacing);
 }
 
@@ -725,7 +725,7 @@ int16_t field_submit_draw_text_640x480_6E706D_jp(int16_t character_x, int16_t ch
                 else if (*ff7_externals.word_DC3CC0)
                     color_index = (((*ff7_externals.word_DC3CC8) >> 2) & 1) ? color_index : 0;
 
-                character_x = jp_draw_field_fd_control(buffer_text[1], character_x, character_y, z_value, get_character_color(color_index), color_index);
+                character_x = jp_draw_field_fd_control(buffer_text[1], character_x, character_y, z_value, get_character_color(color_index), color_index, character_x == *ff7_externals.field_current_window_pos_x_DC3CB4 + 20);
                 buffer_text += 2;
                 *ff7_externals.field_text_box_curr_n_characters_DC3CB0 += 2;
                 --(*ff7_externals.field_remaining_character_length_DC3CCC);
@@ -996,9 +996,10 @@ int16_t field_submit_draw_text_640x480_6E706D_jp(int16_t character_x, int16_t ch
                             color_index = ((unsigned __int8)(*ff7_externals.word_DC3CC8 >> 2) - character_count) & 7;
                         else if (*ff7_externals.word_DC3CC0)
                             color_index = ((*ff7_externals.word_DC3CC8 >> 2) & 1) ? *ff7_externals.word_91F028 : 0;
-                        const int drawn_x = universal_buttons_draw_field_prompt(prompt_button, character_x, character_y, z_value);
+                        const bool line_start = character_x == *ff7_externals.field_current_window_pos_x_DC3CB4 + 20;
+                        const int drawn_x = universal_buttons_draw_field_prompt(prompt_button, character_x, character_y, z_value, line_start);
                         if (drawn_x != character_x)
-                            character_x = followedByText ? drawn_x : prompt_x + universal_buttons_field_prompt_width(followsUniversalPrompt, precedesUniversalPrompt);
+                            character_x = followedByText ? drawn_x : prompt_x + universal_buttons_field_prompt_width(followsUniversalPrompt, precedesUniversalPrompt, prompt_button, line_start);
                         previousUniversalPrompt = true;
                         if (prompt_byte_count == 2)
                         {
@@ -2824,7 +2825,7 @@ void auto_resize_text_box(int16_t WINDOW_ID, byte *buffer_text, int16_t *pOutW, 
         case 0xFDu:
             if ((usePsxFont || ff7_japanese_edition) && next_character >= 0xF0)
             {
-                const int controlWidth = jp_measure_field_fd_control(next_character, useFixedSpacing);
+                const int controlWidth = jp_measure_field_fd_control(next_character, useFixedSpacing, W == 0);
                 if (controlWidth < 0)
                     return;
                 W += controlWidth;
@@ -2913,8 +2914,8 @@ void auto_resize_text_box(int16_t WINDOW_ID, byte *buffer_text, int16_t *pOutW, 
             int next_prompt_button;
             int next_prompt_byte_count;
             const bool precedesUniversalPrompt = universal_buttons_parse_field_prompt(&buffer_text[i + prompt_byte_count], &next_prompt_button, &next_prompt_byte_count);
-            int promptWidth = universal_buttons_field_prompt_width(followsUniversalPrompt, precedesUniversalPrompt);
-            W += usePsxFont ? 32 : useNativeFieldFont ? 2 * promptWidth : promptWidth;
+            int promptWidth = universal_buttons_field_prompt_width(followsUniversalPrompt, precedesUniversalPrompt, prompt_button, W == 0);
+            W += useNativeFieldFont ? 2 * promptWidth : promptWidth;
             previousUniversalPrompt = true;
             if (prompt_byte_count == 2)
                 ++i;

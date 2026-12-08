@@ -256,14 +256,14 @@ static int draw_native_button(int button, int x, int y, float z)
 {
     if (!submit_quad(psx_fonts[0].object, float(x), float(y - 2), z, 16, 16, 16.0f * button / 256, (7 * 256.0f + 224) / 2048, 16.0f / 256, 16.0f / 2048, 14))
         ffnx_warning("Could not submit native PSX button %d\n", button);
-    return x + 16;
+    return x + universal_buttons_field_prompt_width();
 }
 
-static int draw_control(byte control, int x, int y, int color, float z, bool field, bool small = false)
+static int draw_control(byte control, int x, int y, int color, float z, bool field, bool small = false, bool line_start = true)
 {
     if (control <= 0xFD)
     {
-        const int next_x = field ? universal_buttons_draw_field_jp_control(control & 15, x, y, z) : universal_buttons_draw_menu_jp_control(control & 15, x, y, z);
+        const int next_x = field ? universal_buttons_draw_field_jp_control(control & 15, x, y, z, line_start) : universal_buttons_draw_menu_jp_control(control & 15, x, y, z, line_start);
         if (next_x != x)
             return next_x;
         if (control <= 0xF3)
@@ -281,14 +281,14 @@ static int draw_control(byte control, int x, int y, int color, float z, bool fie
             if (!submit_quad(*ff7_externals.menu_font_blend_4_graphics_object_DC1048, float(x) + 16.0f * i / count, float(y + (small ? 0 : 2)), z, 16.0f / count, 8, 12.0f * (character % 21) / 256, 12.0f * (character / 21) / 256, 12.0f / 256, 12.0f / 256, byte(2 * (color & 7))))
                 ffnx_warning("Could not submit native controller label %s\n", label);
         }
-        return x + 16;
+        return x + universal_buttons_field_prompt_width();
     }
     if (control == 0xFE)
     {
-        x = draw_control(0xF4, x, y, color, z, field, small);
+        x = draw_control(0xF4, x, y, color, z, field, small, line_start);
         if (!submit_quad(*ff7_externals.menu_font_blend_4_graphics_object_DC1048, float(x), float(y), z, 8, small ? 8 : 12, 132.0f / 256, 0, 12.0f / 256, 12.0f / 256, byte(2 * (color & 7))))
             ffnx_warning("Could not submit native controller combination separator\n");
-        return draw_control(0xF5, x + 8, y, color, z, field, small);
+        return draw_control(0xF5, x + 8, y, color, z, field, small, false);
     }
     x = draw_glyph(0xFA7D, x, y, color, z, false, true, small);
     return draw_glyph(0xFD33, x, y, color, z, false, true, small);
@@ -300,6 +300,7 @@ static int draw_text(int x, int y, byte *text, byte color, float z, int limit, b
         return x;
     const int origin = *ff7_externals.menu_viewport_x_DC105C;
     x += origin;
+    const int line_x = x;
     y += *ff7_externals.menu_viewport_y_DC1060 + (small ? small_text_vertical_inset : 0);
     const byte *cursor = text;
     for (int i = 0; i < limit && *cursor != 0xFF; ++i)
@@ -309,7 +310,7 @@ static int draw_text(int x, int y, byte *text, byte color, float z, int limit, b
             continue;
         if ((letter >> 8) == 0xFD && (letter & 0xFF) >= 0xF0)
         {
-            x = draw_control(byte(letter), x, y, color, z, false, small);
+            x = draw_control(byte(letter), x, y, color, z, false, small, x == line_x);
             continue;
         }
         if (small && letter <= 0xFF)
@@ -364,7 +365,7 @@ static int text_width(byte *text, int limit, bool small = false)
                 }
             }
             else
-                width += (letter & 0xFF) == 0xFE ? 40 : 16;
+                width += (letter & 0xFF) == 0xFE ? universal_buttons_jp_control_width(4, width == 0) + 8 + universal_buttons_jp_control_width(5, false) : universal_buttons_jp_control_width(letter & 15, width == 0);
             continue;
         }
         if (small && letter <= 0xFF)
@@ -728,7 +729,7 @@ int16_t psx_japanese_draw_field(int16_t x, int16_t y, int16_t right, byte *text,
         int button, bytes;
         if (universal_buttons_parse_field_prompt(text, &button, &bytes))
         {
-            const int next_x = universal_buttons_draw_field_prompt(button, x, y, z);
+            const int next_x = universal_buttons_draw_field_prompt(button, x, y, z, x == origin + 8);
             x = next_x != x ? next_x : draw_native_button(*text - 0xF6, x, y, z);
             text += bytes;
             *ff7_externals.field_text_box_curr_n_characters_DC3CB0 += bytes;
@@ -742,7 +743,7 @@ int16_t psx_japanese_draw_field(int16_t x, int16_t y, int16_t right, byte *text,
             const uint16_t letter = next_letter(cursor);
             if ((letter >> 8) == 0xFD && (letter & 0xFF) >= 0xF0)
             {
-                x = draw_control(byte(letter), x, y, color, z, true);
+                x = draw_control(byte(letter), x, y, color, z, true, false, x == origin + 8);
                 *ff7_externals.field_do_draw_text_boxes_DC3CE8 = 1;
             }
             else

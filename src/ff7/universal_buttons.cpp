@@ -18,6 +18,7 @@
 
 static constexpr int prompt_size = 40;
 static constexpr int config_prompt_size = 32;
+static constexpr int native_prompt_spacing = 2;
 static constexpr int vanilla_prompt_advance = 32;
 static constexpr int vanilla_prompt_x_offset = (prompt_size - vanilla_prompt_advance) / 2 + 1;
 
@@ -840,7 +841,42 @@ static int button_for_action(prompt_atlas atlas, int button)
     return button;
 }
 
-int universal_buttons_draw_field_prompt(int button, int x, int y, float z)
+struct native_prompt_metrics
+{
+    int offset;
+    int advance;
+};
+
+static native_prompt_metrics native_prompt_layout(int button, bool line_start)
+{
+    int left = 0, right = 16;
+    // Native atlas silhouettes; arrows use the foreground, not their drop shadows.
+    switch (button)
+    {
+    case 8:
+        left = 1;
+        right = 15;
+        break;
+    case 11:
+        left = 1;
+        right = 14;
+        break;
+    case 12:
+    case 14:
+        left = 4;
+        right = 11;
+        break;
+    case 13:
+    case 15:
+        left = 6;
+        right = 10;
+        break;
+    }
+    const int offset = line_start ? 0 : -left;
+    return {offset, right + offset + native_prompt_spacing};
+}
+
+int universal_buttons_draw_field_prompt(int button, int x, int y, float z, bool line_start)
 {
     prompt_sprite sprite;
     button = button_for_action(current_prompt_atlas, button);
@@ -849,7 +885,8 @@ int universal_buttons_draw_field_prompt(int button, int x, int y, float z)
 
     const bool native = ff7_psx_mode;
     const int size = native ? 16 : prompt_size;
-    if (!submit_prompt_quad(sprite, (float)x, (float)y - (native ? 2.0f : size / 4.0f), z, size, size))
+    const auto layout = native_prompt_layout(button, line_start);
+    if (!submit_prompt_quad(sprite, float(x + (native ? layout.offset : 0)), (float)y - (native ? 2.0f : size / 4.0f), z, size, size))
     {
         static bool logged_submit_failure = false;
         if (!logged_submit_failure)
@@ -859,7 +896,7 @@ int universal_buttons_draw_field_prompt(int button, int x, int y, float z)
         }
         return x;
     }
-    return x + size;
+    return x + (native ? layout.advance : size);
 }
 
 int universal_buttons_submit_chocobo_quad(chocobo_ui_quad *quad)
@@ -918,7 +955,7 @@ int universal_buttons_draw_psx_prompt(int button, int x, int y, float z)
     return x + 16;
 }
 
-int universal_buttons_draw_menu_prompt(int button, int x, int y, float z)
+int universal_buttons_draw_menu_prompt(int button, int x, int y, float z, bool line_start)
 {
     prompt_sprite sprite;
     if (ff7_psx_mode)
@@ -933,9 +970,10 @@ int universal_buttons_draw_menu_prompt(int button, int x, int y, float z)
         return x;
 
     const int size = ff7_psx_mode ? 16 : config_prompt_size;
-    if (!submit_prompt_quad(sprite, (float)x, (float)y - (ff7_psx_mode ? 2.0f : size / 4.0f), z, size, size))
+    const auto layout = native_prompt_layout(button, line_start);
+    if (!submit_prompt_quad(sprite, float(x + (ff7_psx_mode ? layout.offset : 0)), (float)y - (ff7_psx_mode ? 2.0f : size / 4.0f), z, size, size))
         return x;
-    return x + size;
+    return x + (ff7_psx_mode ? layout.advance : size);
 }
 
 static int button_for_jp_control(int control)
@@ -948,14 +986,19 @@ static int button_for_jp_control(int control)
     return buttons[control];
 }
 
-int universal_buttons_draw_field_jp_control(int control, int x, int y, float z)
+int universal_buttons_draw_field_jp_control(int control, int x, int y, float z, bool line_start)
 {
-    return universal_buttons_draw_field_prompt(button_for_jp_control(control), x, y, z);
+    return universal_buttons_draw_field_prompt(button_for_jp_control(control), x, y, z, line_start);
 }
 
-int universal_buttons_draw_menu_jp_control(int control, int x, int y, float z)
+int universal_buttons_draw_menu_jp_control(int control, int x, int y, float z, bool line_start)
 {
-    return universal_buttons_draw_menu_prompt(button_for_jp_control(control), x, y, z);
+    return universal_buttons_draw_menu_prompt(button_for_jp_control(control), x, y, z, line_start);
+}
+
+int universal_buttons_jp_control_width(int control, bool line_start)
+{
+    return universal_buttons_field_prompt_width(false, false, button_for_jp_control(control), line_start);
 }
 
 int universal_buttons_draw_config_binding(int x, int y, byte *buffer, byte color, float z)
@@ -1110,10 +1153,10 @@ bool universal_buttons_parse_field_prompt(const byte *buffer, int *button, int *
     }
 }
 
-int universal_buttons_field_prompt_width(bool follows_prompt, bool precedes_prompt)
+int universal_buttons_field_prompt_width(bool follows_prompt, bool precedes_prompt, int button, bool line_start)
 {
     if (ff7_psx_mode)
-        return 16;
+        return native_prompt_layout(button_for_action(current_prompt_atlas, button), line_start).advance;
     if (precedes_prompt)
         return prompt_size * 3 / 4;
     return follows_prompt ? prompt_size : prompt_size / 2;
@@ -1131,8 +1174,14 @@ int universal_buttons_submit_vanilla_prompt(void *caller_frame, int use_alpha, s
     int16_t y = *(int16_t *)((byte *)caller_frame + 0x0C);
     float z = *(float *)((byte *)caller_frame + 0x18);
     const int prompt_x = ff7_psx_mode ? x : x - vanilla_prompt_x_offset;
-    if (universal_buttons_draw_field_prompt(button, prompt_x, y, z) == prompt_x)
+    const bool line_start = ff7_psx_mode && x == *ff7_externals.field_current_window_pos_x_DC3CB4 + *ff7_externals.menu_viewport_x_DC105C + 8;
+    const int next_x = universal_buttons_draw_field_prompt(button, prompt_x, y, z, line_start);
+    if (next_x == prompt_x)
         return common_externals.draw_graphics_object(use_alpha, graphics_object);
+
+    // The native renderer still adds its original 16-pixel prompt advance.
+    if (ff7_psx_mode)
+        x += next_x - prompt_x - 16;
 
     if (byte_count == 2)
     {
