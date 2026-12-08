@@ -2477,7 +2477,7 @@ void install_shop_layout()
          version == VERSION_FF7_102_FR ? 111u
          : localized                   ? 86u
                                        : 94u,
-         ff7_japanese_edition ? 111u : 113u, 1},
+         113, 1},
         {0x1DEC, 7, 6, 1},
         {0x1DFA, version == VERSION_FF7_102_DE || version == VERSION_FF7_102_SP ? 19u : 32u, 38, 1},
         {0x1E19, 3, 3, 1},
@@ -2494,9 +2494,9 @@ void install_shop_layout()
         {0x1F4E, 34, 40, 1},
         {0x1F82, 25, 23, 1},
         {0x1F90, 34, 40, 1},
-        {0x1FAF, 9, ff7_japanese_edition ? 10u : 8u, 1},
+        {0x1FAF, 9, 8, 1},
         {0x1FBC, 5, 6, 1},
-        {0x1FDB, 23, ff7_japanese_edition ? 23u : 21u, 1},
+        {0x1FDB, 23, 21, 1},
         {0x1FE9, 5, 6, 1},
         {0x2066, 10, 9, 1},
         {0x206E, 14, 16, 1},
@@ -2695,12 +2695,12 @@ void install_shop_layout()
         {0x92C, 20, 24, 1},
     };
     const ShopOperand attribute_operands[] = {
-        {0x68, 12, ff7_japanese_edition ? 11u : 12u, 1}, {0x6B, 165, ff7_japanese_edition ? 152u : 154u, 4}, {0x71, 150, 180, 4}, {0x97, 12, ff7_japanese_edition ? 11u : 12u, 1}, {0x99, 165, ff7_japanese_edition ? 152u : 154u, 4}, {0x9F, 150, 180, 4}, {0xD9, 12, ff7_japanese_edition ? 11u : 12u, 1}, {0xDC, 165, ff7_japanese_edition ? 152u : 154u, 4}, {0xE2, 157, 188, 4}, {0x109, 12, ff7_japanese_edition ? 11u : 12u, 1}, {0x10C, 163, ff7_japanese_edition ? 150u : 152u, 4}, {0x112, 100, 120, 1}, {0x132, 12, ff7_japanese_edition ? 11u : 12u, 1}, {0x135, 164, ff7_japanese_edition ? 152u : 154u, 4}, {0x13B, 169, 202, 4},
+        {0x68, 12, ff7_japanese_edition ? 11u : 12u, 1}, {0x6B, 165, ff7_japanese_edition ? 150u : 154u, 4}, {0x71, 150, 180, 4}, {0x97, 12, ff7_japanese_edition ? 11u : 12u, 1}, {0x99, 165, ff7_japanese_edition ? 150u : 154u, 4}, {0x9F, 150, 180, 4}, {0xD9, 12, ff7_japanese_edition ? 11u : 12u, 1}, {0xDC, 165, ff7_japanese_edition ? 152u : 154u, 4}, {0xE2, 157, 188, 4}, {0x109, 12, ff7_japanese_edition ? 11u : 12u, 1}, {0x10C, 163, ff7_japanese_edition ? 150u : 152u, 4}, {0x112, 100, 120, 1}, {0x132, 12, ff7_japanese_edition ? 11u : 12u, 1}, {0x135, 164, ff7_japanese_edition ? 150u : 154u, 4}, {0x13B, 169, 202, 4},
     };
     // Explicit shop portraits are 24x24, independently of the standard 48px
     // portrait scope. The native pulse rectangle must match the square too.
     const ShopOperand comparison_operands[] = {
-        {0x52, 96, 114, 1}, {0x55, 12, 14, 1}, {0x68, 156, 145, 4}, {0x96, 26, 24, 1}, {0x98, 20, 24, 1}, {0x10B, 96, 114, 1}, {0x10E, 12, 14, 1}, {0x121, 156, 145, 4}, {0x132, 26, 24, 1}, {0x134, 20, 24, 1}, {0x2EC, 15, ff7_japanese_edition ? 16u : 14u, 1}, {0x2F3, 24, 29, 1}, {0x30E, 2, ff7_japanese_edition ? 4u : 2u, 1}, {0x315, 24, 29, 1}, {0x331, 5, 4, 1}, {0x338, 40, 48, 1}, {0x353, 5, 4, 1}, {0x35A, 58, 69, 1}, {0x378, 5, 4, 1}, {0x37F, 64, 77, 1}, {0x3C4, 17, 16, 1}, {0x3CB, 40, 48, 1}, {0x3E6, 17, 16, 1}, {0x3ED, 58, 69, 1}, {0x40B, 17, 16, 1}, {0x412, 64, 77, 1},
+        {0x66, 27, 25, 1}, {0x11F, 27, 25, 1}, {0x52, 96, 114, 1}, {0x55, 12, 14, 1}, {0x68, 156, 145, 4}, {0x96, 26, 24, 1}, {0x98, 20, 24, 1}, {0x10B, 96, 114, 1}, {0x10E, 12, 14, 1}, {0x121, 156, 145, 4}, {0x132, 26, 24, 1}, {0x134, 20, 24, 1}, {0x2EC, 15, ff7_japanese_edition ? 16u : 14u, 1}, {0x2F3, 24, 29, 1}, {0x30E, 2, ff7_japanese_edition ? 4u : 2u, 1}, {0x315, 24, 29, 1}, {0x331, 5, 4, 1}, {0x338, 40, 48, 1}, {0x353, 5, 4, 1}, {0x35A, 58, 69, 1}, {0x378, 5, 4, 1}, {0x37F, 64, 77, 1}, {0x3C4, 17, 16, 1}, {0x3CB, 40, 48, 1}, {0x3E6, 17, 16, 1}, {0x3ED, 58, 69, 1}, {0x40B, 17, 16, 1}, {0x412, 64, 77, 1},
     };
     constexpr ShopOperand socket_operands[] = {
         {0x5A, 14, 16, 1}, {0x87, 14, 16, 1}, {0xF8, 14, 16, 1}, {0xFF, 249, 248, 1}, {0x121, 107, 128, 2}, {0x127, 12, 11, 2},
@@ -2716,7 +2716,7 @@ void install_shop_layout()
     {
         uint32_t call, target, replacement;
     } hooks[] = {
-        {entry + 0x84, loop, reinterpret_cast<uint32_t>(shop_draw_loop)}, {shop_site(loop, 0x1D62, true), number, ff7_japanese_edition ? reinterpret_cast<uint32_t>(shop_number_offset<21>) : reinterpret_cast<uint32_t>(shop_number_offset<23>)}, {shop_site(loop, 0x219D, true), text, reinterpret_cast<uint32_t>(shop_text_offset<24>)}, {shop_site(loop, 0x2E07, true), number, ff7_japanese_edition ? reinterpret_cast<uint32_t>(shop_number_offset<16>) : reinterpret_cast<uint32_t>(shop_number_offset<20>)}, {shop_site(loop, 0x2DCF, true), glyph, reinterpret_cast<uint32_t>(shop_glyph_offset)}, {detail + 0x18E, number, reinterpret_cast<uint32_t>(shop_number_offset<25>)}, {detail + 0x1BE, number, reinterpret_cast<uint32_t>(shop_number_offset<24>)}, {detail + 0x1D8, text, reinterpret_cast<uint32_t>(shop_text_offset<25>)},
+        {entry + 0x84, loop, reinterpret_cast<uint32_t>(shop_draw_loop)}, {shop_site(loop, 0x1D62, true), number, reinterpret_cast<uint32_t>(shop_number_offset<23>)}, {shop_site(loop, 0x219D, true), text, reinterpret_cast<uint32_t>(shop_text_offset<24>)}, {shop_site(loop, 0x2E07, true), number, ff7_japanese_edition ? reinterpret_cast<uint32_t>(shop_number_offset<16>) : reinterpret_cast<uint32_t>(shop_number_offset<20>)}, {shop_site(loop, 0x2DCF, true), glyph, reinterpret_cast<uint32_t>(shop_glyph_offset)}, {detail + 0x18E, number, reinterpret_cast<uint32_t>(shop_number_offset<25>)}, {detail + 0x1BE, number, reinterpret_cast<uint32_t>(shop_number_offset<24>)}, {detail + 0x1D8, text, reinterpret_cast<uint32_t>(shop_text_offset<25>)},
     };
     for (const auto &hook : hooks)
         compatible &= call_target(hook.call) == hook.target;
