@@ -881,7 +881,7 @@ void Renderer::init()
         internalState.bIsHDR = true;
         ffnx_info("HDR monitor detected. HDR enabled.\n");
 
-        bgfxInit.reset |= BGFX_RESET_HDR10;
+        bgfxInit.swapChain.flags |= BGFX_SWAP_CHAIN_HDR10;
         bgfxInit.swapChain.formatColor = bgfx::TextureFormat::RGB10A2;
 
         if (hdr_max_nits <= 0)
