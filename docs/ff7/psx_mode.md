@@ -50,6 +50,7 @@ to return to the bundled font.
 - External [button atlases](universal_buttons.md), including keyboard atlases.
   Shared prompts use native PSX symbols for every input device; bindings still work.
   Config shows keyboard bindings as text and controller bindings as PSX glyphs.
+  Button glyphs retain their original palettes and proportions in the wide menu scanout.
 - Narrow non-Japanese high-font replacements (`usfont_h`) on the native UI path.
   Customize the low font instead. Explicit multibyte font configurations retain
   their own handling.

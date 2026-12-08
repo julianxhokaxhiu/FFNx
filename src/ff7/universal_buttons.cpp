@@ -14,6 +14,7 @@
 #include "psx_menu.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string.h>
 
 static constexpr int prompt_size = 40;
@@ -772,6 +773,12 @@ static bool sprite_for_button(prompt_atlas atlas, int button, prompt_sprite *spr
     return true;
 }
 
+static float native_prompt_scale_x()
+{
+    // The 364-dot menu scanout is presented in the game's 320-dot output.
+    return ff7_psx_mode && newRenderer.getGameViewportWidth() == 384 ? 364.0f / 320 : 1.0f;
+}
+
 static bool submit_prompt_quad(const prompt_sprite &sprite, float x, float y, float z, int width, int height)
 {
     if (!common_externals.draw_graphics_object(1, (struct graphics_object *)sprite.graphics_object))
@@ -787,7 +794,7 @@ static bool submit_prompt_quad(const prompt_sprite &sprite, float x, float y, fl
     vertices[1].position.y = y + height;
     vertices[1].v += (float)sprite.height / sprite.texture_height;
     vertices[2] = vertices[0];
-    vertices[2].position.x = x + width;
+    vertices[2].position.x = x + width * native_prompt_scale_x();
     vertices[2].u += (float)sprite.width / sprite.texture_width;
     vertices[3] = vertices[2];
     vertices[3].position.y = y + height;
@@ -872,6 +879,9 @@ static native_prompt_metrics native_prompt_layout(int button, bool line_start)
         right = 10;
         break;
     }
+    const float scale = native_prompt_scale_x();
+    left = int(std::lround(left * scale));
+    right = int(std::lround(right * scale));
     const int offset = line_start ? 0 : -left;
     return {offset, right + offset + native_prompt_spacing};
 }
@@ -1037,7 +1047,7 @@ int universal_buttons_draw_config_binding(int x, int y, byte *buffer, byte color
     const float prompt_y = (float)y + (native ? *ff7_externals.menu_viewport_y_DC1060 : 0);
     if (!submit_prompt_quad(sprite, prompt_x, prompt_y - (native ? 0.0f : size / 4.0f), z, size, size))
         return draw_text();
-    return x + size;
+    return x + int(std::lround(size * native_prompt_scale_x()));
 }
 
 bool universal_buttons_parse_field_prompt(const byte *buffer, int *button, int *byte_count)

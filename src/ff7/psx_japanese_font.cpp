@@ -56,7 +56,7 @@ static std::vector<uint32_t> decode_psx_buttons(const PsxJapaneseWindow &window)
     {
         int u, v, palette;
     } sprites[] = {
-        {112, 64, 160}, {96, 64, 160}, {144, 64, 160}, {128, 64, 160}, {128, 80, 0}, {96, 80, 0}, {144, 80, 0}, {112, 80, 0}, {112, 96, 112}, {96, 96, 112},
+        {112, 64, 160}, {96, 64, 160}, {144, 64, 160}, {128, 64, 160}, {128, 80, 112}, {96, 80, 112}, {144, 80, 112}, {112, 80, 112}, {112, 96, 112}, {96, 96, 112},
     };
     const auto &ui = window.images[0];
     const auto pixel = [&](int x, int y, int palette) {
