@@ -26,6 +26,7 @@ the original text twice to keep it.
 | `esc_menu.msd` | Texts of FFNx | The rows of the Esc menu: "Return to game", "Restart game", "Exit game" |
 | `sound_menu.msd` | Texts of FFNx | The name then the help of "Sound effects", "Music", "Voice", "Ambient", "Movie" and "Sound" (Config menu) |
 | `worldmap.msd`, `world_places.msd` | `wmsetus.obj` | Sections 13 (messages) and 31 (place names) |
+| `pet_exp.msd` | `pet_exp.bin` and `pet_exp.msg` | For each move of Angelo, its name then its description |
 | `battle/c0mNNN.msd` | `c0mNNN.dat` | The name of the monster, then its battle texts |
 | `field/<room>.msd` | `<room>.msd` | As in the room |
 | `mngrp/000.msd` to `002.msd` | `mngrp.bin` slots 0 to 2 | The texts of each table, one table after the other |

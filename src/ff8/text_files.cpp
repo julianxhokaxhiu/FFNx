@@ -675,6 +675,55 @@ static std::string translate_pages(const std::string &name, std::string_view dat
     return ret;
 }
 
+// pet_exp.bin: for each move of Angelo, the offsets of its name and of its description in pet_exp.msg, then the points to learn
+// it. Returns the new content of one of the two files.
+static std::optional<std::string> translate_angelo_moves(const char *filename)
+{
+    constexpr uint32_t RECORD_SIZE = 8, TEXT_COUNT = 2, FILE_SIZE_MAX = 0x10000;
+    const std::string records_filename = with_end(filename, 4, ".bin"), texts_filename = with_end(filename, 4, ".msg");
+    if (ff8_fs_is_localized_file(records_filename.c_str()) || ff8_fs_is_localized_file(texts_filename.c_str()))
+    {
+        return std::nullopt;
+    }
+
+    std::string records(FILE_SIZE_MAX, '\0'), source(FILE_SIZE_MAX, '\0'), translated;
+    records.resize(std::max(read_file_original(records_filename.c_str(), records.data()), 0));
+    source.resize(std::max(read_file_original(texts_filename.c_str(), source.data()), 0));
+    const ff8_text_layer layer("pet_exp");
+    text_writer texts(translated);
+    for (uint32_t i = 0; i < records.size() / RECORD_SIZE; ++i)
+    {
+        for (uint32_t j = 0; j < TEXT_COUNT; ++j)
+        {
+            const size_t field = i * RECORD_SIZE + j * sizeof(uint16_t);
+            const auto text = text_at(source, read<uint16_t>(records, field));
+            if (!text)
+            {
+                return std::nullopt;
+            }
+            write(records, field, uint16_t(texts.add(layer.apply(*text, i * TEXT_COUNT + j))));
+        }
+    }
+
+    return lower_base_name(filename).ends_with(".bin") ? records : translated;
+}
+
+// The files the menus keep in memory
+static std::string translate_menu_file(const char *filename, const std::string &data)
+{
+    const std::string name = lower_base_name(filename);
+    if (name == "mmag.bin" || name == "mmag2.bin")
+    {
+        return translate_pages(name, data);
+    }
+    if (name == "pet_exp.bin" || name == "pet_exp.msg")
+    {
+        return translate_angelo_moves(filename).value_or(data);
+    }
+
+    return data;
+}
+
 static void load_mngrp(const char *header_filename)
 {
     if (mngrp.loaded)
@@ -760,13 +809,9 @@ static int __cdecl read_file(const char *filename, void *destination)
     {
         translated = translate_world(data);
     }
-    else if (name == "mmag.bin" || name == "mmag2.bin")
-    {
-        translated = translate_pages(name, data);
-    }
     else
     {
-        return size;
+        translated = translate_menu_file(filename, data);
     }
     memcpy(destination, translated.data(), translated.size());
 
@@ -788,17 +833,24 @@ static int __cdecl read_file_range(const char *filename, int offset, int size, v
     return read_file_range_original(filename, offset, size, destination);
 }
 
-// The files the menus keep in memory, in a buffer of their size
+// The game allocates a buffer of the size of the file, and reads the file again in it later
 static int __cdecl load_file(void **destination, const char *filename)
 {
     const int size = ff8_externals.open_file_menu_sub_4B9530(destination, const_cast<char *>(filename));
-    const std::string name = lower_base_name(filename);
-    if (size > 0 && *destination != nullptr && (name == "mmag.bin" || name == "mmag2.bin") && !ff8_fs_is_localized_file(filename))
+    if (size <= 0 || *destination == nullptr || ff8_fs_is_localized_file(filename))
     {
-        memcpy(*destination, translate_pages(name, std::string((const char *)*destination, size)).data(), size);
+        return size;
     }
 
-    return size;
+    const std::string translated = translate_menu_file(filename, std::string((const char *)*destination, size));
+    if (translated.size() > size_t(size))
+    {
+        external_free(*destination);
+        *destination = external_malloc(translated.size());
+    }
+    memcpy(*destination, translated.data(), translated.size());
+
+    return int(translated.size());
 }
 
 void ff8_text_files_init()
