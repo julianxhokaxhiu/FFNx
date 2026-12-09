@@ -85,6 +85,8 @@ font, where the texts of the western games would show other letters. So a text t
 before each of its letters, and FFNx draws these letters with the western font. The texts a mod changed or added get it by
 themselves. Write it in the translations where the Japanese game has no text.
 
+- The western font is `menu/hires/sysfld00.TEX` and `sysfld01.TEX`. The Japanese files of FF8 Remastered do not have them, so the
+  language mod brings the ones of the English game in `direct/`. Without them, FFNx uses the capitals of the Japanese font.
 - A name that gets too long (11 bytes in the save data, 23 for a monster) is written with the capitals of the Japanese font.
 - The save files keep the names with the codes of the western games, so a save works in all the languages. FFNx translates
   the default names when it loads the file, and shows the others with the western letters. When the player writes a name with
