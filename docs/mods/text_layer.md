@@ -35,12 +35,40 @@ the original text twice to keep it.
 | `mngrp/196.msd` to `200.msd` | `mngrp.bin`, same slot (refine texts) | One for each record of slots 188 to 192 |
 | `mngrp/177.msd` | `mngrp.bin` slots 177 and 179 (save data the tutorials show) | The 16 GF names. At most 11 bytes each |
 | `mngrp/information.msd` | `mngrp.bin` slots 127 to 133 | For each page, its title then its text |
-| `namedic.msd` | `namedic.bin` | The word list the other texts use through codes. Always needed. The language mod brings its own `namedic.bin`; FFNx only takes the original words here, to compare the texts and to write them in full in the ones it does not translate |
+| `namedic.msd` | `namedic.bin` | The words. Always needed, see [The word list](#the-word-list) |
 
 The original texts are compared with the words of the list and the codes that draw two letters spelled out, and without
 the spaces at the end, so a file saved again by a tool still matches.
 
 A text is only compared with the original one at the same position.
+
+## The word list
+
+FF8 does not write all its texts in full: some words are only a number, and the game takes the word in the list of
+`namedic.bin`. The rooms, `kernel.bin`, the world map and `areames.dc1` (names of the places) do this. The description of the
+Potion is stored as "[word 19] HP by 200".
+
+**The list is not a translation from one language to another.** Each language has the words its own texts use the most, so the
+same number is another word:
+
+| | Word 19 | "[word 19] HP by 200" |
+|---|---|---|
+| English | Restores | Restores HP by 200 |
+| French | Associer Magie à | Associer Magie à HP by 200 |
+
+So a text can only be read with the list of the language it was written in. With a language mod, the game has texts of two
+languages, and needs two lists:
+
+| Texts | Written in | List | Used by |
+|---|---|---|---|
+| The translations | The language of the player | `namedic.bin`, which the language mod brings as a whole file | The game |
+| The texts of the mods that are not translated | English | The original texts of `namedic.msd` | FFNx, which writes the words in full in these texts |
+
+This is why `namedic.msd` has the English words in all the languages: the mods are written in English, whatever the language of
+the player is. It has two texts for each word like the other files, but FFNx only reads the English one. Without `namedic.msd`,
+FFNx does not translate anything.
+
+A gameplay mod has nothing to do for this, and must not bring a `namedic.bin`: it would replace the one the translations need.
 
 ## Translation of a mod
 
