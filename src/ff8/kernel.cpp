@@ -15,6 +15,7 @@
 /****************************************************************************/
 
 #include "kernel.h"
+#include "kernel_enemy_attack.h"
 #include "kernel_magic.h"
 #include "kernel_ability.h"
 
@@ -57,6 +58,7 @@ std::span<const char> ff8_kernel_file::bytes(ff8_kernel_section section) const
 void ff8_kernel_init()
 {
     // The magic hook also reads the item and battle command sections when kernel.bin loads
+    ff8_kernel_enemy_attack_init();
     ff8_kernel_magic_init();
     ff8_kernel_ability_init();
 }
