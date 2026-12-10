@@ -361,7 +361,12 @@ int draw_config_palette_cursor(int x, int y, float depth)
 
 int draw_config_sound_cursor(int x, int y, float depth)
 {
-    return draw_menu_cursor(x + 50, y, depth);
+    return draw_menu_cursor(x + 33, y, depth);
+}
+
+int hide_config_sound_parent_cursor(int, int, float)
+{
+    return 0;
 }
 
 int draw_config_rgb_cursor(int x, int y, float depth)
@@ -1225,9 +1230,9 @@ void install_config_layout()
         {0x44A, 7, 11}, {0x44C, 8, 16}, {0x461, 20, 18}, {0x472, 3, 12}, {0x497, 20, 18}, {0x4A7, 3, 12}, {0x4EF, 20, 18}, {0x500, 3, 12}, {0x527, 38, 36}, {0x53E, 31, 29}, {0x74A, 26, 24}, {0x74C, 51, 64}, {0x759, 5, 4},
     };
     constexpr LayoutOperand page_dwords[] = {
-        {0x515, 139, 189}, {0x54C, 132, 165}, {0x767, 132, 165}, {0x5AE, 177, 194}, {0x60E, 177, 194}, {0x64F, 177, 194}, {0x6C3, 136, 186}, {0x6F2, 136, 186},
+        {0x515, 139, 172}, {0x54C, 132, 165}, {0x767, 132, 165}, {0x5AE, 177, 210}, {0x60E, 177, 210}, {0x64F, 177, 210}, {0x6C3, 136, 169}, {0x6F2, 136, 169},
     };
-    constexpr LayoutOperand page_words[] = {{0x57F, 177, 194}, {0x61E, 177, 194}};
+    constexpr LayoutOperand page_words[] = {{0x57F, 177, 210}, {0x61E, 177, 210}};
     LayoutOperand body_bytes[] = {
         {0x30, 31, 40}, {0x6D, 20, 18}, {0x75, 31, 40}, {0x94, 20, 18}, {0x9C, 31, 40}, {0x113, 20, 18}, {0x11A, 13, 65}, {0x11D, 133, 5}, {0x161, 40, 36}, {0x168, 13, 65}, {0x16B, 149, 21}, {0x1B9, 13, 65}, {0x1BC, 141, 13}, {0x21E, 60, 54}, {0x262, 60, 54}, {0x2C7, 48, japanese ? 40u : 52u}, {0x347, 80, 72}, {0x382, 100, 90}, {0x3BD, 120, 108}, {0x40F, 20, 18}, {0x416, 1, 2}, {0x436, 20, 18}, {0x43D, 1, 2}, {0x45A, 20, 18},
     };
@@ -1363,8 +1368,9 @@ void install_config_layout()
             patch_code_byte(mapping + offset - 3, 11);
             patch_code_byte(mapping + offset - 1, 16);
         }
-    for (const uint32_t offset : {0x473u, 0x4A8u, 0x501u})
+    for (const uint32_t offset : {0x473u, 0x4A8u})
         replace_call_function(low_page + offset, draw_config_setting_cursor);
+    replace_call_function(low_page + 0x501, hide_config_sound_parent_cursor);
     replace_call_function(low_page + 0x71D, draw_config_sound_cursor);
     replace_call_function(colors + 0x500, draw_config_palette_cursor);
     replace_call_function(colors + 0x54A, draw_config_palette_cursor);
@@ -1405,7 +1411,7 @@ void install_party_layout(uint32_t identity)
         {0xA, 87, 84}, {0x49, 213, 273}, {0x73, 211, 272}, {0x9D, 292, 346}, {0xC7, 292, 346}, {0xF8, 207, 250}, {0x129, 207, 250}, {0x158, label_right, 243}, {shifted_labels ? 0x1A3u : 0x1A0u, label_right, 243},
     };
     constexpr LayoutOperand preview_bytes[] = {
-        {0xB, 15, 18}, {0x15, 33, 32}, {0x84, 15, 18}, {0x8E, 44, 42}, {0x23B, 14, 12}, {0x25C, 2, 4}, {0x27B, 15, 18}, {0x295, 26, 23}, {0x2DA, 25, 24}, {0x2E1, 15, 18}, {0x317, 25, 24}, {0x31E, 44, 50}, {0x338, 37, 33}, {0x37D, 36, 34}, {0x384, 15, 18}, {0x3B9, 36, 34}, {0x3C0, 44, 50}, {0x3E4, 36, 34}, {0x3EB, 40, 46}, {0x40F, 25, 24}, {0x416, 40, 46},
+        {0xB, 15, 18}, {0x15, 33, 31}, {0x84, 15, 18}, {0x8E, 44, 41}, {0x23B, 14, 11}, {0x25C, 2, 2}, {0x274, 14, 13}, {0x27B, 15, 18}, {0x295, 26, 22}, {0x2DA, 25, 23}, {0x2E1, 15, 18}, {0x317, 25, 23}, {0x31E, 44, 50}, {0x338, 37, 32}, {0x37D, 36, 33}, {0x384, 15, 18}, {0x3B9, 36, 33}, {0x3C0, 44, 50}, {0x3E4, 36, 33}, {0x3EB, 40, 46}, {0x40F, 25, 23}, {0x416, 40, 46},
     };
     constexpr LayoutOperand preview_words[] = {{0x1E, 53, 60}, {0x97, 53, 60}};
     constexpr uint32_t preview_number_calls[] = {0x27D, 0x2E3, 0x320, 0x386, 0x3C2};
@@ -2048,6 +2054,12 @@ void install_save_layout()
     const LayoutOperand save_bytes[] = {
         {localized ? 0x974u : 0x952u + spanish_shift, 69, 64}, {localized ? 0x977u : 0x955u + spanish_shift, 60, 56}, {localized ? 0x97Au : 0x958u + spanish_shift, 4, 8}, {localized ? 0x98Eu : 0x96Du + spanish_shift, 69, 64}, {localized ? 0x991u : 0x970u + spanish_shift, 60, 56}, {localized ? 0x994u : 0x973u + spanish_shift, 4, 8}, {localized ? 0xA02u : 0x9DEu + spanish_shift, 69, 64}, {localized ? 0xA0Bu : 0x9E8u + spanish_shift, 26, 29}, {localized ? 0xA2Fu : 0xA0Cu + spanish_shift, 69, 64}, {localized ? 0xA38u : 0xA16u + spanish_shift, version == VERSION_FF7_102_FR ? 87u : version == VERSION_FF7_102_DE ? 53u : 47u, 55}, {localized ? 0xA3Bu : 0xA19u + spanish_shift, 42, 50}, {localized ? 0xA5Fu : 0xA3Du + spanish_shift, 69, 64}, {localized ? 0xA69u : 0xA47u + spanish_shift, 26, 29},
     };
+    LayoutOperand confirmation_bytes[] = {
+        {0x851, 13, 12}, {0x855, 23, 21}, {0x860, 18, 22}, {0x87F, 7, 6}, {0x88A, 9, 10}, {0x8A9, 21, 19}, {0x8B4, 40, 48}, {0x8D3, 33, 31}, {0x8DE, 40, 48},
+    };
+    for (auto &operand : confirmation_bytes)
+        operand.offset = save_site(operand.offset);
+    constexpr short confirmation_rect[] = {82, 86, 201, 47};
     constexpr LayoutOperand title_bytes[] = {
         {0x73E, 69, 64}, {0x741, 60, 56}, {0x744, 4, 8}, {0x7AF, 69, 64}, {0x7B9, 26, 29}, {0x7DD, 69, 64}, {0x7E7, 57, 55}, {0x7EA, 42, 50}, {0x80E, 69, 64}, {0x818, 26, 29},
     };
@@ -2071,10 +2083,11 @@ void install_save_layout()
     compatible &= *reinterpret_cast<const uint16_t *>(title_pitch_operand - 2) == 0xD26B && *reinterpret_cast<const byte *>(title_pitch_operand) == (localized ? 65 : 43);
     compatible &= get_absolute_value(save, save_site(0x7C7)) == get_absolute_value(title, 0x67A + (localized ? 0x12 : 0));
     compatible &= call_target(title + 0x7BD + title_shift) == card;
-    compatible &= layout_matches<byte>(save, save_bytes) && layout_matches<byte>(title + title_shift, title_bytes);
+    compatible &= layout_matches<byte>(save, save_bytes) && layout_matches<byte>(save, confirmation_bytes) && layout_matches<byte>(title + title_shift, title_bytes);
     compatible &= card && layout_matches<byte>(card, card_bytes) && layout_matches<uint32_t>(card, card_dwords);
-    for (uint32_t offset : {0x76Eu, 0xA91u, 0xAA9u, 0xAE3u, 0xB3Eu, 0xBD1u, 0xC3Au})
+    for (uint32_t offset : {0x76Eu, 0x88Cu, 0x8B6u, 0x8E0u, 0xA91u, 0xAA9u, 0xAE3u, 0xB3Eu, 0xBD1u, 0xC3Au})
         compatible &= call_target(save + save_site(offset)) == reinterpret_cast<uint32_t>(draw_menu_text);
+    compatible &= call_target(save + save_site(0x862)) == reinterpret_cast<uint32_t>(draw_menu_cursor);
     for (uint32_t offset : {0x862u, 0x87Au, 0x8B4u, 0x90Fu, 0x9AEu, 0xA9Eu})
         compatible &= call_target(title + offset + title_shift) == reinterpret_cast<uint32_t>(draw_menu_text);
     compatible &= call_target(title + 0x627 + (localized ? 0x12 : 0)) == reinterpret_cast<uint32_t>(draw_menu_text);
@@ -2125,12 +2138,13 @@ void install_save_layout()
     }
 
     patch_layout_bytes(save, save_bytes);
+    patch_layout_bytes(save, confirmation_bytes);
     patch_layout_bytes(title + title_shift, title_bytes);
     patch_layout_bytes(card, card_bytes);
     patch_layout_dwords(card, card_dwords);
     for (uint32_t table : card_tables)
         memcpy_code(table, psx_card_rects, sizeof(psx_card_rects));
-    for (size_t index = 0; index < 3; ++index)
+    for (size_t index = 0; index < 2; ++index)
     {
         const uint32_t rect = get_absolute_value(selector_calls[index] - 4, 0);
         patch_code_word(rect, pc_selector_rects[index][0] + 22);
@@ -2138,6 +2152,7 @@ void install_save_layout()
         if (japanese && index < 2)
             patch_code_word(rect + 4, pc_selector_rects[index][2] + 8);
     }
+    memcpy_code(get_absolute_value(confirm_call - 4, 0), confirmation_rect, sizeof(confirmation_rect));
     constexpr short label_rect[] = {278, 5, 86, 24};
     memcpy_code(get_absolute_value(label_call - 4, 0), label_rect, sizeof(label_rect));
     for (uint32_t offset : {0x76Eu, 0xA91u, 0xAA9u, 0xB3Eu, 0xC3Au})
