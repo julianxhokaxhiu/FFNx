@@ -23,6 +23,7 @@
 #pragma once
 
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 #include <type_traits>
@@ -129,6 +130,7 @@ struct gl_texture_set
     uint32_t disable_lighting;
     uint32_t default_texture_id;
     bool world_terrain = false;
+    std::set<uint32_t> psx_portrait_textures;
     // ANIMATED TEXTURES
     uint32_t is_animated;
     std::map<std::string, uint32_t> animated_textures;

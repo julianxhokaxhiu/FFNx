@@ -7,12 +7,14 @@
 #include "../common.h"
 #include "../ff7.h"
 #include "../globals.h"
+#include "../gl.h"
 #include "../log.h"
 #include "../patch.h"
 #include "../renderer.h"
 #include "../utils.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmrc/cmrc.hpp>
 #include <cstring>
 #include <initializer_list>
@@ -53,6 +55,8 @@ bool party_layout_enabled = false;
 constexpr float pc_portrait_width = 40.0f;
 constexpr float psx_portrait_width = 48.0f;
 float portrait_width = pc_portrait_width;
+bool portrait_sampling_enabled = false;
+int (*portrait_draw_enabled)();
 MenuViewport prior_menu_viewport;
 MenuViewport prior_game_viewport;
 const short *results_dispatch_mode;
@@ -481,6 +485,63 @@ template <size_t N> void patch_layout_dwords(uint32_t base, const LayoutOperand 
 {
     for (const auto &operand : operands)
         patch_code_uint(base + operand.offset, operand.psx);
+}
+
+int draw_portrait_quad(int x, int y, float width, int height, int character, float depth, ff7_graphics_object *object)
+{
+    if (!portrait_draw_enabled() || !common_externals.draw_graphics_object(1, reinterpret_cast<graphics_object *>(object)))
+        return 0;
+
+    float u = 0.625f;
+    const auto *texture = reinterpret_cast<const ff7_texture_set *>(object->hundred_data->texture_set);
+    if (texture && texture->ogl.gl_set && texture->ogl.gl_set->psx_portrait_textures.contains(texture->texturehandle[reinterpret_cast<const ff7_tex_header *>(texture->tex_header)->palette_index]))
+        u = 0.75f;
+
+    x += *ff7_externals.menu_viewport_x_DC105C;
+    y += *ff7_externals.menu_viewport_y_DC1060;
+    auto *vertices = object->vertex_transform;
+    vertices[0] = {{float(x), float(y), depth, 1.0f}, {255, 255, 255, 255}, std::bit_cast<float>(0xFF000000u), 0.0f, 0.0f};
+    vertices[1] = vertices[0];
+    vertices[1].position.y += height;
+    vertices[1].v = 0.75f;
+    vertices[2] = vertices[0];
+    vertices[2].position.x += width;
+    vertices[2].u = u;
+    vertices[3] = vertices[2];
+    vertices[3].position.y += height;
+    vertices[3].v = 0.75f;
+    *reinterpret_cast<byte *>(object->curr_total_n_shape) = 0;
+    object->field_7C = 0;
+    return character;
+}
+
+int draw_party_portrait(int x, int y, int character, float depth)
+{
+    return draw_portrait_quad(x, y, portrait_width, 48, character, depth, ff7_externals.menu_objects->menu_avatars[character]);
+}
+
+int draw_sized_portrait(int x, int y, int width, int height, int character, float depth)
+{
+    if (character == 9)
+        character = 8;
+    return draw_portrait_quad(x, y, float(width), height, character, depth, ff7_externals.menu_objects->menu_avatars2[character]);
+}
+
+void install_portrait_sampling(uint32_t portrait)
+{
+    const bool localized = version == VERSION_FF7_102_FR || version == VERSION_FF7_102_DE || version == VERSION_FF7_102_SP;
+    const uint32_t sized_portrait = call_target(ff7_externals.menu_sub_718DBE + (localized ? 0xCF3 : 0xCF1));
+    constexpr byte native_uv[] = {0xC7, 0x45, 0xF4, 0x00, 0x00, 0x20, 0x3F, 0xC7, 0x45, 0xF0, 0x00, 0x00, 0x40, 0x3F};
+    if (!portrait || !sized_portrait || memcmp(reinterpret_cast<const void *>(portrait + 0x56), native_uv, sizeof(native_uv)) || memcmp(reinterpret_cast<const void *>(sized_portrait + 0x63), native_uv, sizeof(native_uv)) || !call_target(portrait + 6) || call_target(portrait + 6) != call_target(sized_portrait + 6) || call_target(portrait + 0x39) != reinterpret_cast<uint32_t>(common_externals.draw_graphics_object) || call_target(sized_portrait + 0x46) != reinterpret_cast<uint32_t>(common_externals.draw_graphics_object) || get_absolute_value(portrait, 0x32) != reinterpret_cast<uint32_t>(ff7_externals.menu_objects->menu_avatars) || get_absolute_value(sized_portrait, 0x3F) != reinterpret_cast<uint32_t>(ff7_externals.menu_objects->menu_avatars2))
+    {
+        ffnx_error("FF7 PSX portraits: native draw sites do not match executable version %u; retaining legacy assets.\n", version);
+        return;
+    }
+
+    portrait_draw_enabled = reinterpret_cast<decltype(portrait_draw_enabled)>(call_target(portrait + 6));
+    replace_function(portrait, draw_party_portrait);
+    replace_function(sized_portrait, draw_sized_portrait);
+    portrait_sampling_enabled = true;
 }
 
 void install_character_layout(uint32_t identity)
@@ -3529,6 +3590,20 @@ void install_battle_window_layout()
 }
 } // namespace
 
+bool ff7_psx_is_portrait_texture(const char *name)
+{
+    if (!ff7_psx_mode || !portrait_sampling_enabled)
+        return false;
+
+    constexpr const char *portraits[] = {
+        "menu/cloud_l", "menu/barre_l", "menu/tifa_l", "menu/earith_l", "menu/red_l", "menu/yufi_l", "menu/ketc_l", "menu/bins_l", "menu/cido_l", "menu/pcloud_l", "menu/pcefi_l", "menu/choco_l",
+    };
+    for (const char *portrait : portraits)
+        if (_stricmp(name, portrait) == 0)
+            return true;
+    return false;
+}
+
 int ff7_psx_draw_small_menu_text(int x, int y, uint8_t *text, uint8_t color, float depth)
 {
     return draw_small_menu_text(x, y, text, color, depth);
@@ -3867,5 +3942,6 @@ void ff7_init_psx_menu()
     install_party_layout(call_target(main_page + 0xEFB));
     install_battle_results_layout(portrait);
     install_save_layout();
+    install_portrait_sampling(portrait);
     newRenderer.reserveFramebufferWidth(draw_width);
 }
