@@ -62,6 +62,7 @@
 
 - Core: Fix a crash when a Potion is used on Rinoa in battle ( https://github.com/julianxhokaxhiu/FFNx/pull/1136 )
 - Core: Fix Garden Festival background music not playing ( https://github.com/julianxhokaxhiu/FFNx/issues/1094 )
+- Core: Fix Pandemona's summon showing pieces of the wrong HD texture on its body and wings ( https://github.com/julianxhokaxhiu/FFNx/issues/1140 )
 - SFX: Fix the missing sound effects, like the menu cursor, when `use_external_sfx` is enabled: the fallback to the original effects now reads audio.dat from other.zzz ( https://github.com/julianxhokaxhiu/FFNx/pull/1123 )
 
 # 1.25.2
