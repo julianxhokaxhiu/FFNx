@@ -220,6 +220,30 @@ bool NxAudioEngine::init()
             }
         }
 
+        if (!_openpsf_loaded)
+        {
+            if (!Psf::initialize_psx_core_embedded())
+            {
+                ffnx_error("NxAudioEngine::%s couldn't load embedded hebios\n", __func__);
+            }
+            else
+            {
+                _openpsf_loaded = true;
+            }
+        }
+
+        if (!_openpsf_loaded)
+        {
+            if (!Psf::initialize_psx_core_embedded())
+            {
+                ffnx_error("NxAudioEngine::%s couldn't load embedded hebios\n", __func__);
+            }
+            else
+            {
+                _openpsf_loaded = true;
+            }
+        }
+
         for (int channel = 0; channel < _sfxTotalChannels; channel++)
             _sfxChannels[channel] = NxAudioEngineSFX();
 
