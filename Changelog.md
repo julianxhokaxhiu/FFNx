@@ -52,6 +52,10 @@
 - Renderer: Keep world-map rail textures aligned when rotating the camera or pausing, with or without texture mods ( https://github.com/julianxhokaxhiu/FFNx/issues/1100 )
 - SFX: Fix a crash when loading a save on a field that plays a sound as it starts, like the Fire Cavern, when `use_external_sfx` is enabled ( https://github.com/julianxhokaxhiu/FFNx/pull/1132 )
 
+## FF8 Steam
+
+- Input: Load Steam launcher `ff8input.cfg` mapping only when launching the game via the stock launcher
+
 ## FF8 Remastered
 
 - Core: Fix Garden Festival background music not playing ( https://github.com/julianxhokaxhiu/FFNx/issues/1094 )

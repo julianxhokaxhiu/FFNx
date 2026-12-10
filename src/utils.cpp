@@ -26,6 +26,7 @@
 #include <sys/stat.h>
 #include <filesystem>
 #include <Softpub.h>
+#include <tlhelp32.h>
 #include <wintrust.h>
 #include <winternl.h>
 
@@ -48,6 +49,44 @@ bool dirExists(const char *dirname)
 
     // Use stat to keep compatibility with 7th Heaven
     return stat(dirname, &dummy) == 0;
+}
+
+static bool find_process(HANDLE snapshot, DWORD processId, PROCESSENTRY32W &entry)
+{
+    entry = {};
+    entry.dwSize = sizeof(entry);
+    BOOL found = Process32FirstW(snapshot, &entry);
+    while (found)
+    {
+        if (entry.th32ProcessID == processId)
+            return true;
+        found = Process32NextW(snapshot, &entry);
+    }
+
+    DWORD error = GetLastError();
+    if (error == ERROR_NO_MORE_FILES)
+        ffnx_warning("Process detection: process %lu was not found in the process snapshot.\n", processId);
+    else
+        ffnx_warning("Process detection: process enumeration failed (error %lu).\n", error);
+    return false;
+}
+
+bool isParentProcess(const std::wstring &processName)
+{
+    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snapshot == INVALID_HANDLE_VALUE)
+    {
+        ffnx_warning("Process detection: could not create process snapshot (error %lu).\n", GetLastError());
+        return false;
+    }
+
+    PROCESSENTRY32W entry;
+    bool matches = false;
+    if (find_process(snapshot, GetCurrentProcessId(), entry) && find_process(snapshot, entry.th32ParentProcessID, entry))
+        matches = _wcsicmp(entry.szExeFile, processName.c_str()) == 0;
+
+    CloseHandle(snapshot);
+    return matches;
 }
 
 std::string getCopyrightInfoFromExe(const std::string &filePath)

@@ -3558,8 +3558,7 @@ extern "C"
                     if (macOsLauncher)
                         replace_function(getProcessEntryPoint(), (void *)ff8_externals.start);
 
-                    // Detect if FF8 Stock Launcher
-                    if (contains(getCopyrightInfoFromExe("FF8_Launcher.exe"), "SQUARE ENIX CO., LTD"))
+                    if (isParentProcess(L"FF8_Launcher.exe"))
                     {
                         steam_stock_launcher = true;
                         ffnx_trace("Detected Steam stock launcher.\n");

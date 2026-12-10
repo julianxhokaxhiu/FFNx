@@ -137,3 +137,4 @@ std::string sha1_file(const char *filename);
 std::string md5_hash(const unsigned char *data, size_t length);
 bool isMacOSLauncher();
 uint32_t getProcessEntryPoint();
+bool isParentProcess(const std::wstring &processName);
