@@ -1628,6 +1628,9 @@ struct ff8_externals
     void (*menu_play_sound_sub_4B92A0)(int);
     uint32_t menu_junkshop_sub_4EA890;
     uint32_t menu_shop_sub_4EBE40;
+    uint32_t menu_shop_render_sub_4ED1B0;
+    uint32_t menu_shop_draw_owned_sub_4ED5B0;
+    uint32_t menu_shop_draw_items_sub_4ED6B0;
     uint32_t main_menu_render_sub_4E5550;
     uint32_t main_menu_controller;
     uint32_t sub_4C2FF0;

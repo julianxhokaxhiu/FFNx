@@ -149,6 +149,10 @@ static void item_find_roots(uint32_t *fn)
     fn[fn_menu_get_file] = ff8_externals.load_file_in_memory_sub_4B96C0;
     // Not through its call site: BattleAnimSetFiles redirects that call
     fn[fn_battle_exit_writeback] = ff8_externals.battle_exit_sub_4868C0;
+    // Not through their call sites: the widescreen shop redirects both calls
+    fn[fn_shop_draw] = ff8_externals.menu_shop_render_sub_4ED1B0;
+    fn[fn_shop_draw_owned] = ff8_externals.menu_shop_draw_owned_sub_4ED5B0;
+    fn[fn_shop_draw_list] = ff8_externals.menu_shop_draw_items_sub_4ED6B0;
 }
 
 // fn is the target of the call (or the absolute value) at the offset inside from.
@@ -189,9 +193,6 @@ static const item_fn_ref item_fn_refs[] = {
     {fn_refine_menu_update, fn_refine_menu_init, false, same(0xE)},
     {fn_junk_shop_draw, fn_junk_shop_init, false, same(0xB)},
     {fn_shop_stage_inventory, fn_junk_shop_init, true, same(0xC9)},
-    {fn_shop_draw, fn_shop_init, false, same(0x34)},
-    {fn_shop_draw_owned, fn_shop_draw, true, {0x241, 0x241, 0x241, 0x241, 0x241, 0x295}},
-    {fn_shop_draw_list, fn_shop_draw, true, {0x26B, 0x26B, 0x26B, 0x26B, 0x26B, 0x2BF}},
     {fn_shop_draw_rows, fn_shop_draw_list, false, same(0x106)},
     {fn_shop_prices, fn_shop_init, true, same(0x1E6)},
     {fn_battle_order_edit_init, fn_item_menu, true, {0x151D, 0x151D, 0x151D, 0x151D, 0x151D, 0x1514}},
