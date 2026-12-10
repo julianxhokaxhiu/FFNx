@@ -59,6 +59,7 @@
 
 ## FF8 Remastered
 
+- Core: Fix a crash when a Potion is used on Rinoa in battle ( https://github.com/julianxhokaxhiu/FFNx/pull/1136 )
 - Core: Fix Garden Festival background music not playing ( https://github.com/julianxhokaxhiu/FFNx/issues/1094 )
 - SFX: Fix the missing sound effects, like the menu cursor, when `use_external_sfx` is enabled: the fallback to the original effects now reads audio.dat from other.zzz ( https://github.com/julianxhokaxhiu/FFNx/pull/1123 )
 
