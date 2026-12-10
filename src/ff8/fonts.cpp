@@ -716,7 +716,7 @@ void ff8_fonts_jp_render_kernel_menus(ff8_draw_menu_sprite_texture_infos_short *
 
 int get_character_width(int character)
 {
-    const uint8_t *font_char_width = ff8_remastered_edition && ff8_is_remastered_font_asset() ? ff8_remastered_font_jp_alignment_data : reinterpret_cast<uint8_t *>(ff8_externals.dword_1D2B808 + 0x10);
+    const uint8_t *font_char_width = ff8_remastered_edition && ff8_is_remastered_font_asset() ? ff8_remastered_font_jp_alignment_data : reinterpret_cast<uint8_t *>(ff8_externals.dword_1D2B808) + 0x10;
 
     if ((character & 0x400) != 0)
     {
@@ -1771,6 +1771,15 @@ void ff8_fonts_copy_name_griever(char *dst, const char *src)
     strcpy(dst, ((char *(*)(int, int, int, int))ff8_externals.get_text_data)(1, 5, 79, 0));
 }
 
+// "Lv" is an icon drawn with the white color of the font. The palettes of the font (sysfnt) are added after the ones of the icons.
+void ff8_fonts_jp_set_lv_icon_palette(bool two_palettes_per_color)
+{
+    const int shift = two_palettes_per_color ? 7 : 6;
+
+    patch_code_dword(ff8_externals.battle_menu_sub_4A5800 + 0x695, (7 << shift) + 2); // Lv color in battle results
+    patch_code_byte(ff8_externals.sub_4D3E40 + 0x54, shift);                          // Lv color in GF menu
+}
+
 void fonts_init_jp()
 {
     if (trace_all)
@@ -1833,9 +1842,12 @@ void fonts_init_jp()
     patch_code_byte(ff8_externals.menu_name_selection_render_sub_4E7170 + 0x27C, 96); // y: 98 -> 96
     patch_code_word(ff8_externals.menu_name_selection_render_sub_4E7170 + 0x26D, 66); // x: 80 -> 66
 
-    // Fix Lv icon
-    patch_code_dword(ff8_externals.battle_menu_sub_4A5800 + 0x695, 898); // Fix Lv color in battle results
-    patch_code_byte(ff8_externals.sub_4D3E40 + 0x54, 7);                 // Fix Lv color in GF menu
+    ff8_fonts_jp_set_lv_icon_palette(true);
+
+    // Names of the keys and of the buttons: the game converts them from ASCII to the codes of the western font
+    patch_code_byte(ff8_externals.draw_controller_or_keyboard_icons + 0x20B, 0xCE - 'A');          // Letters: add al, 4
+    patch_code_byte(ff8_externals.draw_controller_or_keyboard_icons + 0x217, uint8_t('0' - 0x53)); // Digits: sub al, 15
+    patch_code_byte(ff8_externals.draw_controller_or_keyboard_icons + 0x21B, 0x5F);                // Others: space
 
     // Load save entries
     replace_call(ff8_externals.render_save_entry_sub_4E6020 + 0x82, ff8_jp_ff8_jp_load_save_render_entry_text_disc0);
@@ -2039,6 +2051,13 @@ void ff8_load_icons_low_res_if_fallback()
     }
     ((void (*)())ff8_externals.sub_499C20)();
     *ff8_externals.config_use_highres_font = use_highres_font;
+
+    if (game_language == GAME_LANGUAGE_JP)
+    {
+        // 16 palettes for the icons, then 32 with the Japanese sysfnt or 8 with a western one (high res icons)
+        ff8_graphics_object *icons_graphics_object = (*ff8_externals.icons)->graphics_object48;
+        ff8_fonts_jp_set_lv_icon_palette(((ff8_tex_header *)(((ff8_texture_set *)(icons_graphics_object->hundred_data->texture_set))->tex_header))->palettes >= 32);
+    }
 }
 
 void ff8_cleanup_fonts_jp()
