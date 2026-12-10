@@ -3183,6 +3183,13 @@ void install_chocobo_layout()
         const auto &quad = panels[i];
         compatible &= quad.texture == 3 && quad.u == 128 && quad.v == (i == 5 ? 115 : 218) && quad.width == 122 && quad.height == (i == 5 ? 101 : 22) && quad.normalized_u == 0.5f && quad.normalized_v == (i == 5 ? 0.45f : 0.851f) && quad.normalized_width == 0.48f && quad.normalized_height == (i == 5 ? 0.39f : 0.08593f);
     }
+    for (int i : {0, 2, 3, 4, 9})
+    {
+        const auto &quad = panels[i];
+        const bool wide = i == 0 || i == 9;
+        compatible &= quad.texture == (wide ? 2 : 3) && quad.u == (wide ? 16 : 128) && quad.v == (i == 0 ? 0 : i == 9 ? 100 : 16 + (i - 2) * 33) && quad.width == (i == 0 ? 232 : i == 9 ? 174 : 122) && quad.height == (i == 0 ? 34 : i == 9 ? 79 : 22);
+        compatible &= quad.normalized_u == (i == 0 ? 0.0625f : i == 9 ? 0.06f : 0.5f) && quad.normalized_v == (i == 0 ? 0.0f : i == 9 ? 0.39f : i == 2 ? 0.06f : i == 3 ? 0.19f : 0.32f) && quad.normalized_width == (i == 0 ? 0.90625f : i == 9 ? 0.68f : 0.48f) && quad.normalized_height == (i == 0 ? 0.13f : i == 9 ? 0.31f : 0.09f);
+    }
     if (!compatible)
     {
         ffnx_error("FF7 PSX Chocobo: native betting sprites do not match executable version %u.\n", version);
@@ -3196,12 +3203,12 @@ void install_chocobo_layout()
     replace_call_function(ff7_externals.chocobo_name_text_call_776B76, chocobo_draw_text_up);
     for (const uint32_t offset : {0x5ECu, 0x63Eu, 0x667u})
         replace_call_function(betting + offset, submit_chocobo_betting_quad);
-    for (int i : {5, 6, 7, 8})
+    for (int i : {0, 2, 3, 4, 5, 6, 7, 8, 9})
     {
         auto &quad = panels[i];
         if (i == 6 || i == 7)
             patch_code_word(reinterpret_cast<uint32_t>(&quad.corners[0][1]), 107);
-        else
+        else if (i == 5 || i == 8)
             patch_code_word(reinterpret_cast<uint32_t>(&quad.v), i == 5 ? 112 : 216);
         patch_code_float(reinterpret_cast<uint32_t>(&quad.normalized_u), quad.u / 256.0f);
         patch_code_float(reinterpret_cast<uint32_t>(&quad.normalized_v), quad.v / 256.0f);
@@ -3541,10 +3548,7 @@ void ff7_psx_restore_chocobo_panels(ff7_tex_header *header)
         const char *name;
         const char *image_hash;
     } panels[] = {
-        {"chocobo/ax", "2e29b8d29c069bb38f18872b7d681410"},
-        {"chocobo/an", "ef0b3613359e40a5fb97671064984193"},
-        {"chocobo/ad", "5e39cac6f91fbc836396a1dc8b93cb21"},
-        {"chocobo/bh", "f5e20b69888eb4557b9b088b176f88c7"},
+        {"chocobo/ax", "2e29b8d29c069bb38f18872b7d681410"}, {"chocobo/an", "ef0b3613359e40a5fb97671064984193"}, {"chocobo/ad", "5e39cac6f91fbc836396a1dc8b93cb21"}, {"chocobo/bh", "f5e20b69888eb4557b9b088b176f88c7"}, {"chocobo/aw", "1b6f1bc2899f965549024c5c1068e26c"}, {"chocobo/am", "06afc1dfc9d1412ec3b5c5e16f47de57"}, {"chocobo/ac", "c4f7c995b9bc1dbdceb30e76ac9e9a23"}, {"chocobo/bg", "18c3e3a1e46c9047f7d087c7c2788d79"},
     };
     for (size_t i = 0; i < std::size(panels); ++i)
     {
@@ -3563,24 +3567,28 @@ void ff7_psx_restore_chocobo_panels(ff7_tex_header *header)
         constexpr struct
         {
             size_t x, y, width, height;
-        } regions[] = {{0, 204, 20, 11}, {0, 219, 20, 11}, {128, 112, 122, 101}, {128, 216, 122, 22}};
-        constexpr size_t class_size = 2 * 20 * 11 + 122 * 101 + 122 * 22;
+        } regions[] = {{0, 204, 20, 11}, {0, 219, 20, 11}, {128, 112, 122, 101}, {128, 216, 122, 22}, {128, 16, 122, 22}, {128, 49, 122, 22}, {128, 82, 122, 22}, {16, 0, 232, 34}, {16, 100, 174, 79}};
+        constexpr size_t class_size = 2 * 20 * 11 + 122 * 101 + 4 * 122 * 22;
+        constexpr size_t wide_size = 232 * 34 + 174 * 79;
         const auto artwork = cmrc::FFNx::get_filesystem().open("misc/psx/chocobo_betting.bin");
-        if (artwork.size() != std::size(panels) * class_size)
+        if (artwork.size() != 4 * (class_size + wide_size))
         {
             ffnx_error("FF7 PSX Chocobo: embedded betting artwork has an incompatible size.\n");
             return;
         }
 
-        // Index zero is keyed out; slot 237 is unused in all four stock images.
+        // Index zero is keyed out; slot 237 is unused in all eight stock images.
         format.palette_data[237] = format.palette_data[0];
-        auto source = artwork.begin() + i * class_size;
-        for (const auto &region : regions)
+        auto source = artwork.begin() + (i < 4 ? i * class_size : 4 * class_size + (i - 4) * wide_size);
+        for (size_t region_index = i < 4 ? 0 : 7; region_index < (i < 4 ? 7 : std::size(regions)); ++region_index)
+        {
+            const auto &region = regions[region_index];
             for (size_t y = 0; y < region.height; ++y)
             {
                 std::copy_n(source, region.width, header->image_data + (region.y + y) * 256 + region.x);
                 source += region.width;
             }
+        }
         return;
     }
 }
