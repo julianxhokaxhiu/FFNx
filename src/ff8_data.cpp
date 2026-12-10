@@ -618,6 +618,9 @@ void ff8_find_externals()
     ff8_externals.menu_config_render_list_sub_4EEB70 = get_relative_call(ff8_externals.menu_config_render, 0x125);
     ff8_externals.get_text_width_sub_4A0F80 = (int (*)(const char *))get_relative_call(ff8_externals.menu_config_render, 0x7F);
     ff8_externals.menu_shop_sub_4EBE40 = get_absolute_value(uint32_t(ff8_externals.menu_callbacks[11].func), 0x39);
+    ff8_externals.menu_shop_render_sub_4ED1B0 = get_absolute_value(uint32_t(ff8_externals.menu_callbacks[11].func), 0x34);
+    ff8_externals.menu_shop_draw_owned_sub_4ED5B0 = get_relative_call(ff8_externals.menu_shop_render_sub_4ED1B0, JP_VERSION ? 0x295 : 0x241);
+    ff8_externals.menu_shop_draw_items_sub_4ED6B0 = get_relative_call(ff8_externals.menu_shop_render_sub_4ED1B0, JP_VERSION ? 0x2BF : 0x26B);
     ff8_externals.menu_junkshop_sub_4EA890 = get_absolute_value(uint32_t(ff8_externals.menu_callbacks[12].func), 0x10);
     ff8_externals.menu_name_selection_render_sub_4E7170 = get_absolute_value(uint32_t(ff8_externals.menu_callbacks[15].func), 0x3);
     ff8_externals.menu_name_selection_controller_sub_4E6990 = get_absolute_value(uint32_t(ff8_externals.menu_callbacks[15].func), 0x8);

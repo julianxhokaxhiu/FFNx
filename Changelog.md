@@ -31,6 +31,7 @@
 ## FF8
 
 - Core: Allow magazines and tutorial books to show new pictures: a page on mngrp.bin slot 185-255 shows `menu/magNNN.TEX` from the direct folder, the game stops at its 30 pictures ( https://github.com/julianxhokaxhiu/FFNx/pull/1111 )
+- Core: Fix a crash at the title screen when a kernel.bin adds items (Cronos) and `aspect_ratio` is 16:9 or 16:10, AddMoreItems patched the widescreen shop code instead of the game's
 - Core: Fix a crash when closing the game after a game over ( https://github.com/julianxhokaxhiu/FFNx/pull/1127 )
 - Core: Fix battle menu windows disappearing for a few frames while another window opens, like the Magic or Item list when choosing an ally target ( https://github.com/julianxhokaxhiu/FFNx/pull/1076 )
 - Core: Fix battle sounds playing almost all on the right and field footsteps jumping from one side to the other, they are panned from the screen position like on PSX ( https://github.com/julianxhokaxhiu/FFNx/pull/1084 )
