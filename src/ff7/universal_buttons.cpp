@@ -946,7 +946,7 @@ void universal_buttons_flush_chocobo(ff7_game_obj *game_object)
     ff7_externals.chocobo_end_scene_660EEB(game_object);
 }
 
-int universal_buttons_draw_psx_prompt(int button, int x, int y, float z)
+int universal_buttons_draw_psx_prompt(int button, int x, int y, float z, int size)
 {
     if (!ff7_psx_mode)
         return x;
@@ -957,12 +957,12 @@ int universal_buttons_draw_psx_prompt(int button, int x, int y, float z)
         ffnx_warning("Could not find PSX button prompt %d\n", button);
         return x;
     }
-    if (!submit_prompt_quad(sprite, float(x), float(y), z, 16, 16))
+    if (!submit_prompt_quad(sprite, float(x), float(y), z, size, size))
     {
         ffnx_warning("Could not submit PSX button prompt %d\n", button);
         return x;
     }
-    return x + 16;
+    return x + size;
 }
 
 int universal_buttons_draw_menu_prompt(int button, int x, int y, float z, bool line_start)
