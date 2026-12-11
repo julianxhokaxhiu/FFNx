@@ -524,12 +524,12 @@ void Renderer::renderFrame()
     float x0 = framebufferVertexOffsetX;
     if (aspect_ratio == AR_STRETCH)
         x0 = 0.0f;
-    float y0 = 0.0f;
+    float y0 = aspect_ratio == AR_STRETCH ? 0.0f : float(game_height) * (window_size_y - viewHeight) / (2.0f * window_size_y);
     float u0 = 0.0f;
     float v0 = topV;
     // 1
     float x1 = x0;
-    float y1 = game_height;
+    float y1 = game_height - y0;
     float u1 = u0;
     float v1 = bottomV;
     // 2
@@ -571,11 +571,12 @@ void Renderer::renderFrame()
         {
             const float projectionWidth = widescreen_enabled ? wide_game_width : game_width;
             const float projectionHeight = widescreen_enabled ? wide_game_height : game_height;
-            const float heightScale = heightV * projectionHeight / game_height;
+            const float heightScale = heightV * projectionHeight / (y1 - y0);
+            const float heightOffset = heightV * y0 / (y1 - y0);
             postprocessingUV[0] = rightU * projectionWidth / ((x2 - x0) * window_size_x);
             postprocessingUV[1] = heightScale / window_size_y;
             postprocessingUV[2] = -rightU * x0 / (x2 - x0);
-            postprocessingUV[3] = getCaps()->originBottomLeft ? topV - heightScale : topV;
+            postprocessingUV[3] = getCaps()->originBottomLeft ? topV - heightScale + heightOffset : topV - heightOffset;
         }
         setUniform(RendererUniform::POSTPROCESSING_UV, postprocessingUV);
 
