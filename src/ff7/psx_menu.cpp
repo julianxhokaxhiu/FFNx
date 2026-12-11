@@ -3525,7 +3525,7 @@ void install_condor_layout()
         const uint32_t hud = call_target(ui + 0x234);
         const uint32_t summary = call_target(ui + 0x311);
         constexpr LayoutOperand counter_bytes[] = {{0x15B, 66, 63}, {0x539, 21, 19}, {0x55E, 33, 31}};
-        constexpr LayoutOperand counter_dwords[] = {{0x13F, 189, 186}, {0x61C, 159, 157}, {0x66C, 172, 169}, {0x6B3, 185, 183}};
+        constexpr LayoutOperand counter_dwords[] = {{0x13F, 189, 186}, {0x61C, 159, 157}, {0x66C, 172, 170}, {0x6B3, 185, 183}};
         constexpr LayoutOperand summary_bytes[] = {{0x66, 21, 19}};
         if (!hud || !summary || call_target(ui + 0x46D) != hud || call_target(ui + 0x460) != summary || !layout_matches<byte>(hud, counter_bytes) || !layout_matches<uint32_t>(hud, counter_dwords) || !layout_matches<byte>(summary, summary_bytes))
         {
