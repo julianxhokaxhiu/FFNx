@@ -3210,10 +3210,15 @@ void install_naming_layout()
 int submit_chocobo_betting_quad(chocobo_ui_quad *quad)
 {
     const int adjustment = *ff7_externals.chocobo_ui_y_adjustment;
-    *ff7_externals.chocobo_ui_y_adjustment = adjustment - 4;
+    *ff7_externals.chocobo_ui_y_adjustment = adjustment - 1;
     const int result = ff7_externals.chocobo_submit_ui_quad(quad);
     *ff7_externals.chocobo_ui_y_adjustment = adjustment;
     return result;
+}
+
+int draw_chocobo_betting_text(byte *buffer, int color, int x, int y)
+{
+    return ff7_externals.chocobo_draw_text_77941B(buffer, color, x, y - 1);
 }
 
 void install_chocobo_layout()
@@ -3224,9 +3229,9 @@ void install_chocobo_layout()
     const uint32_t setup = ff7_externals.chocobo_init_viewport_values_76D320;
     const uint32_t betting = ff7_externals.chocobo_betting_ui_quad_call - 0x5EC;
     const uint32_t prizes = ff7_externals.chocobo_gift_text_call_addresses[0] - 0x1B;
-    constexpr LayoutOperand number_bytes[] = {{0x6AE, 43, 37}, {0x6D9, 66, 60}};
-    constexpr LayoutOperand number_dwords[] = {{0x67D, 214, 208}};
-    constexpr LayoutOperand prize_dwords[] = {{0xA6, 169, 165}, {0xF7, 185, 181}};
+    constexpr LayoutOperand number_bytes[] = {{0x6AE, 43, 40}, {0x6D9, 66, 63}};
+    constexpr LayoutOperand number_dwords[] = {{0x67D, 214, 211}};
+    constexpr LayoutOperand prize_dwords[] = {{0xA6, 169, 168}, {0xF7, 185, 184}};
     if (*reinterpret_cast<const uint16_t *>(setup + 0xD9) != 0x05C7 || *reinterpret_cast<const uint16_t *>(setup + 0xED) != 0x05C7 || *reinterpret_cast<const uint16_t *>(setup + 0x101) != 0x05C7 || call_target(betting + 0x703) != prizes || call_target(ff7_externals.chocobo_name_text_call_776B76) != reinterpret_cast<uint32_t>(ff7_externals.chocobo_draw_text_77941B) || !layout_matches<byte>(betting, number_bytes) || !layout_matches<uint32_t>(betting, number_dwords) || !layout_matches<uint32_t>(prizes, prize_dwords))
     {
         ffnx_error("FF7 PSX Chocobo: native betting layout does not match executable version %u.\n", version);
@@ -3268,17 +3273,17 @@ void install_chocobo_layout()
         return;
     }
 
-    // Cancel the PC's inset for panels and sprites together, only on the betting screen.
+    // Keep the betting overlay's inset consistent across sprites, numbers and text.
     patch_layout_bytes(betting, number_bytes);
     patch_layout_dwords(betting, number_dwords);
     patch_layout_dwords(prizes, prize_dwords);
-    replace_call_function(ff7_externals.chocobo_name_text_call_776B76, chocobo_draw_text_up);
+    replace_call_function(ff7_externals.chocobo_name_text_call_776B76, draw_chocobo_betting_text);
+    for (uint32_t address : ff7_externals.chocobo_gift_text_call_addresses)
+        replace_call_function(address, draw_chocobo_betting_text);
     for (const uint32_t offset : {0x5ECu, 0x63Eu, 0x667u})
         replace_call_function(betting + offset, submit_chocobo_betting_quad);
     for (int i : {0, 1})
         patch_code_word(reinterpret_cast<uint32_t>(&panels[i].corners[0][1]), 4);
-    for (int i : {0, 1, 9})
-        patch_code_word(reinterpret_cast<uint32_t>(&labels[i].corners[0][1]), labels[i].corners[0][1] + 1);
     for (int i : {0, 2, 3, 4, 5, 6, 7, 8, 9})
     {
         auto &quad = panels[i];
