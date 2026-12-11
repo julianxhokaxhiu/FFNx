@@ -34,6 +34,54 @@
 #define CGLTF_IMPLEMENTATION
 #include "cgltf.h"
 
+// A number from a glTF "extras" JSON object (e.g. {"spring_drag": 0.4}); value is left alone when absent
+static bool readExtrasFloat(const std::string &extras, const char *key, float &value)
+{
+    size_t position = extras.find(std::string("\"") + key + "\"");
+    if (position == std::string::npos)
+        return false;
+
+    position = extras.find(':', position);
+    if (position == std::string::npos)
+        return false;
+
+    const char *start = extras.c_str() + position + 1;
+    char *end = nullptr;
+    float number = std::strtof(start, &end);
+    if (end == start)
+        return false;
+
+    value = number;
+    return true;
+}
+
+// Spring settings from a model config table (stiffness, drag, gravity, radius); values it lacks are left alone
+static bool readConfigSpringSettings(toml::node_view<toml::node> table, Joint &joint)
+{
+    bool found = false;
+    if (auto value = table["stiffness"].value<double>())
+    {
+        joint.springStiffness = static_cast<float>(*value);
+        found = true;
+    }
+    if (auto value = table["drag"].value<double>())
+    {
+        joint.springDrag = static_cast<float>(*value);
+        found = true;
+    }
+    if (auto value = table["gravity"].value<double>())
+    {
+        joint.springGravity = static_cast<float>(*value);
+        found = true;
+    }
+    if (auto value = table["radius"].value<double>())
+    {
+        joint.springRadius = static_cast<float>(*value);
+        found = true;
+    }
+    return found;
+}
+
 // Name used to find an image's DDS files: its file name without extension
 // (e.g. "textures/cloud_0.png" -> "cloud_0"), or its name when it has no file
 static std::string getImageTextureName(const cgltf_image *image)
@@ -60,6 +108,7 @@ void createJointHierarchy(Skin *pSkin, int parentIndex, cgltf_node *pJointNode, 
     outJoint.translation.z = pJointNode->translation[2];
 
     outJoint.name = pJointNode->name;
+    outJoint.extras = pJointNode->extras.data != nullptr ? pJointNode->extras.data : "";
 
     outJoint.parentJointIndex = parentIndex;
 
@@ -380,6 +429,72 @@ bool ExternalMesh::importExternalMeshGltfFile(char *file_path, char *tex_path, b
 
         skins.push_back(outSkin);
     }
+
+    // Spring bones: joints whose name contains "spring" (any case), and every joint below them
+    for (auto &skin : skins)
+    {
+        for (size_t j = 0; j < skin.joints.size(); j++)
+        {
+            Joint &joint = skin.joints[j];
+
+            std::string lowerName = joint.name;
+            std::transform(lowerName.begin(), lowerName.end(), lowerName.begin(), [](unsigned char c) { return std::tolower(c); });
+            joint.isSpring = lowerName.find("spring") != std::string::npos || (joint.parentJointIndex >= 0 && skin.joints[joint.parentJointIndex].isSpring);
+            if (!joint.isSpring)
+                continue;
+
+            // The bone points at its first child, or (at the end of a chain) its own length further on
+            joint.springTail = joint.translation;
+            for (size_t c = j + 1; c < skin.joints.size(); c++)
+            {
+                if (skin.joints[c].parentJointIndex == static_cast<int>(j))
+                {
+                    joint.springTail = skin.joints[c].translation;
+                    break;
+                }
+            }
+
+            float length = std::sqrt(joint.springTail.x * joint.springTail.x + joint.springTail.y * joint.springTail.y + joint.springTail.z * joint.springTail.z);
+            if (length <= 0.0f)
+                joint.isSpring = false;
+            else
+                hasSpringBones = true;
+
+            // Settings, later sources winning (see Joint): defaults or the parent's, custom properties, config
+            bool chainStart = joint.parentJointIndex < 0 || !skin.joints[joint.parentJointIndex].isSpring;
+            if (chainStart)
+            {
+                joint.springStiffness = SPRING_BONE_STIFFNESS;
+                joint.springDrag = SPRING_BONE_DRAG;
+                joint.springGravity = SPRING_BONE_GRAVITY_FACTOR;
+                joint.springRadius = SPRING_BONE_RADIUS;
+                readConfigSpringSettings(config["spring_bones"], joint);
+            }
+            else
+            {
+                const Joint &parent = skin.joints[joint.parentJointIndex];
+                joint.springStiffness = parent.springStiffness;
+                joint.springDrag = parent.springDrag;
+                joint.springGravity = parent.springGravity;
+                joint.springRadius = parent.springRadius;
+            }
+
+            bool fromProperties = readExtrasFloat(joint.extras, "spring_stiffness", joint.springStiffness);
+            fromProperties |= readExtrasFloat(joint.extras, "spring_drag", joint.springDrag);
+            fromProperties |= readExtrasFloat(joint.extras, "spring_gravity", joint.springGravity);
+            fromProperties |= readExtrasFloat(joint.extras, "spring_radius", joint.springRadius);
+            bool fromConfig = readConfigSpringSettings(config["spring_bones"][joint.name], joint);
+            joint.springStiffness = std::clamp(joint.springStiffness, 0.0f, 1.0f);
+            joint.springDrag = std::clamp(joint.springDrag, 0.0f, 1.0f);
+            joint.springRadius = std::max(joint.springRadius, 0.0f);
+
+            if ((trace_all || trace_loaders) && joint.isSpring && (chainStart || fromProperties || fromConfig))
+                ffnx_trace("External mesh: spring bone %s: stiffness %.3f, drag %.3f, gravity %.3f, radius %.3f%s%s\n", joint.name.c_str(), joint.springStiffness, joint.springDrag, joint.springGravity, joint.springRadius, fromProperties ? " (custom properties)" : "", fromConfig ? " (config)" : "");
+        }
+    }
+
+    if (hasSpringBones)
+        setupSpringColliders();
 
     // The skeleton's root node is the non-joint parent of its top joint. Its channels carry the root motion
     // (the height that stands the model on the floor, moves like jumps)
@@ -879,4 +994,279 @@ void ExternalMesh::blendJointPose(size_t jointIndex, size_t jointCount, float cl
         lastRotation.resize(jointCount);
     lastTranslation[jointIndex] = translation;
     lastRotation[jointIndex] = rotation;
+}
+
+// How many fixed physics steps spring bones should advance since they were last drawn
+int ExternalMesh::getSpringSteps()
+{
+    auto now = std::chrono::steady_clock::now();
+
+    if (!springTimeStarted)
+    {
+        springTimeStarted = true;
+        springLastTime = now;
+        return 0;
+    }
+
+    // Long pauses (menus, loading) don't fast-forward the physics
+    float elapsed = std::min(std::chrono::duration<float>(now - springLastTime).count(), 0.1f);
+    springLastTime = now;
+
+    springTimeAccumulator += elapsed;
+    int steps = static_cast<int>(springTimeAccumulator / SPRING_BONE_STEP_SECONDS);
+    springTimeAccumulator -= steps * SPRING_BONE_STEP_SECONDS;
+
+    return steps;
+}
+
+static vector3<float> transformPoint(const vector3<float> &point, const float *matrix)
+{
+    return {point.x * matrix[0] + point.y * matrix[4] + point.z * matrix[8] + matrix[12], point.x * matrix[1] + point.y * matrix[5] + point.z * matrix[9] + matrix[13], point.x * matrix[2] + point.y * matrix[6] + point.z * matrix[10] + matrix[14]};
+}
+
+static float vectorLength(const vector3<float> &v)
+{
+    return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+// Moves point along the line from head so it is length away from head
+static void keepLength(vector3<float> &point, const vector3<float> &head, float length)
+{
+    vector3<float> direction = {point.x - head.x, point.y - head.y, point.z - head.z};
+    float directionLength = vectorLength(direction);
+    if (directionLength <= 0.0f)
+        return;
+
+    point = {head.x + direction.x * length / directionLength, head.y + direction.y * length / directionLength, head.z + direction.z * length / directionLength};
+}
+
+// The point on the segment start-end closest to point
+static vector3<float> closestPointOnSegment(const vector3<float> &point, const vector3<float> &start, const vector3<float> &end)
+{
+    vector3<float> segment = {end.x - start.x, end.y - start.y, end.z - start.z};
+    float lengthSquared = segment.x * segment.x + segment.y * segment.y + segment.z * segment.z;
+    float along = 0.0f;
+    if (lengthSquared > 0.0f)
+    {
+        along = ((point.x - start.x) * segment.x + (point.y - start.y) * segment.y + (point.z - start.z) * segment.z) / lengthSquared;
+        along = std::clamp(along, 0.0f, 1.0f);
+    }
+    return {start.x + segment.x * along, start.y + segment.y * along, start.z + segment.z * along};
+}
+
+// Pushes a point (a sphere of pointRadius) out of any capsule it is inside of; returns whether it moved
+static bool pushOutOfColliders(vector3<float> &point, const std::vector<SpringCollider> &colliders, float pointRadius)
+{
+    bool moved = false;
+    for (const auto &collider : colliders)
+    {
+        vector3<float> closest = closestPointOnSegment(point, collider.start, collider.end);
+        vector3<float> away = {point.x - closest.x, point.y - closest.y, point.z - closest.z};
+        float distance = vectorLength(away);
+        float radius = collider.radius + pointRadius;
+        if (distance >= radius || distance <= 0.0f)
+            continue;
+
+        point = {closest.x + away.x * radius / distance, closest.y + away.y * radius / distance, closest.z + away.z * radius / distance};
+        moved = true;
+    }
+    return moved;
+}
+
+// Swings a spring bone: simulates where its tail is in the field (inertia, gravity, pull back to the animated
+// direction) and turns the bone's animated matrix (row-vector, model space) to point there.
+void ExternalMesh::simulateSpringBone(Joint &joint, float *globalMatrix, int steps, float modelScale)
+{
+    if (!hasSpringWorldMatrix)
+        return;
+
+    float worldMatrix[16], inverseWorldMatrix[16], worldGlobalMatrix[16];
+    memcpy(worldMatrix, springWorldMatrix.m, sizeof(worldMatrix));
+    bx::mtxInverse(inverseWorldMatrix, worldMatrix);
+    bx::mtxMul(worldGlobalMatrix, globalMatrix, worldMatrix);
+
+    vector3<float> head = {worldGlobalMatrix[12], worldGlobalMatrix[13], worldGlobalMatrix[14]};
+    vector3<float> animatedTail = transformPoint(joint.springTail, worldGlobalMatrix);
+    vector3<float> animatedDirection = {animatedTail.x - head.x, animatedTail.y - head.y, animatedTail.z - head.z};
+    float length = vectorLength(animatedDirection);
+    if (length <= 0.0f)
+        return;
+
+    // Start (or restart after a jump across the field) from the animated pose
+    vector3<float> offset = {joint.springTailPosition.x - head.x, joint.springTailPosition.y - head.y, joint.springTailPosition.z - head.z};
+    if (!joint.springStarted || vectorLength(offset) > 3.0f * length)
+    {
+        joint.springTailPosition = joint.springTailPrevious = animatedTail;
+        joint.springStarted = true;
+    }
+
+    // The game's field space has Y pointing down
+    float gravity = joint.springGravity * SPRING_BONE_GRAVITY * modelScale * SPRING_BONE_STEP_SECONDS * SPRING_BONE_STEP_SECONDS;
+
+    // The tail's own thickness, scaled like the bone (model scale and the game's)
+    float tailRadius = joint.springRadius * vectorLength({worldGlobalMatrix[0], worldGlobalMatrix[1], worldGlobalMatrix[2]});
+
+    for (int step = 0; step < steps; step++)
+    {
+        vector3<float> &tail = joint.springTailPosition;
+        vector3<float> &previous = joint.springTailPrevious;
+
+        vector3<float> next = {tail.x + (tail.x - previous.x) * (1.0f - joint.springDrag) + (animatedTail.x - tail.x) * joint.springStiffness, tail.y + (tail.y - previous.y) * (1.0f - joint.springDrag) + (animatedTail.y - tail.y) * joint.springStiffness + gravity, tail.z + (tail.z - previous.z) * (1.0f - joint.springDrag) + (animatedTail.z - tail.z) * joint.springStiffness};
+
+        // Keep the bone's length, push the tail out of the body, then keep the length again
+        keepLength(next, head, length);
+        if (pushOutOfColliders(next, springColliders, tailRadius))
+            keepLength(next, head, length);
+
+        previous = tail;
+        tail = next;
+    }
+
+    // Turn the bone from its animated direction to the simulated one (around its head)
+    vector3<float> from = {animatedDirection.x / length, animatedDirection.y / length, animatedDirection.z / length};
+    vector3<float> to = {joint.springTailPosition.x - head.x, joint.springTailPosition.y - head.y, joint.springTailPosition.z - head.z};
+    float toLength = vectorLength(to);
+    if (toLength <= 0.0f)
+        return;
+    to = {to.x / toLength, to.y / toLength, to.z / toLength};
+
+    vector3<float> axis = {from.y * to.z - from.z * to.y, from.z * to.x - from.x * to.z, from.x * to.y - from.y * to.x};
+    float sinAngle = vectorLength(axis);
+    float cosAngle = from.x * to.x + from.y * to.y + from.z * to.z;
+    if (sinAngle < 1e-6f)
+        return;
+    axis = {axis.x / sinAngle, axis.y / sinAngle, axis.z / sinAngle};
+
+    // Rotation matrix (column-vector form) around axis by the angle between from and to
+    float c = cosAngle, s = sinAngle, t = 1.0f - cosAngle;
+    float rotation[3][3] = {{t * axis.x * axis.x + c, t * axis.x * axis.y - s * axis.z, t * axis.x * axis.z + s * axis.y}, {t * axis.x * axis.y + s * axis.z, t * axis.y * axis.y + c, t * axis.y * axis.z - s * axis.x}, {t * axis.x * axis.z - s * axis.y, t * axis.y * axis.z + s * axis.x, t * axis.z * axis.z + c}};
+
+    // Row-vector matrices keep each local axis in a row: turn the three axes, keep the head where it is
+    for (int row = 0; row < 3; row++)
+    {
+        float x = worldGlobalMatrix[row * 4 + 0], y = worldGlobalMatrix[row * 4 + 1], z = worldGlobalMatrix[row * 4 + 2];
+        worldGlobalMatrix[row * 4 + 0] = rotation[0][0] * x + rotation[0][1] * y + rotation[0][2] * z;
+        worldGlobalMatrix[row * 4 + 1] = rotation[1][0] * x + rotation[1][1] * y + rotation[1][2] * z;
+        worldGlobalMatrix[row * 4 + 2] = rotation[2][0] * x + rotation[2][1] * y + rotation[2][2] * z;
+    }
+
+    bx::mtxMul(globalMatrix, worldGlobalMatrix, inverseWorldMatrix);
+}
+
+// Fits a capsule to every body joint (not a spring bone) from the vertices it mainly drives: from the joint to
+// its first body child (or to the middle of its vertices at the end of a chain), as thick as its vertices'
+// typical distance from that line, a bit smaller.
+void ExternalMesh::setupSpringColliders()
+{
+    if (skins.empty())
+        return;
+    Skin &skin = skins[0];
+    size_t jointCount = skin.joints.size();
+
+    // Joint positions in the bind pose (the mesh's space)
+    std::vector<vector3<float>> bindPositions(jointCount);
+    for (size_t j = 0; j < jointCount; j++)
+    {
+        float bindMatrix[16];
+        bx::mtxInverse(bindMatrix, skin.joints[j].inverseBindPoseMatrix);
+        bindPositions[j] = {bindMatrix[12], bindMatrix[13], bindMatrix[14]};
+    }
+
+    // Vertices by the joint with the largest weight on them
+    std::vector<std::vector<vector3<float>>> jointVertices(jointCount);
+    for (const auto &shape : shapes)
+    {
+        if (shape.joints.size() != shape.vertices.size() || shape.weights.size() != shape.vertices.size())
+            continue;
+
+        for (size_t v = 0; v < shape.vertices.size(); v++)
+        {
+            const auto &joints = shape.joints[v];
+            const auto &weights = shape.weights[v];
+            float jointIndices[4] = {joints.x, joints.y, joints.z, joints.w};
+            float jointWeights[4] = {weights.x, weights.y, weights.z, weights.w};
+
+            int best = 0;
+            for (int k = 1; k < 4; k++)
+                if (jointWeights[k] > jointWeights[best])
+                    best = k;
+
+            size_t jointIndex = static_cast<size_t>(jointIndices[best]);
+            if (jointWeights[best] > 0.0f && jointIndex < jointCount)
+                jointVertices[jointIndex].push_back(shape.vertices[v]._);
+        }
+    }
+
+    for (size_t j = 0; j < jointCount; j++)
+    {
+        Joint &joint = skin.joints[j];
+        const auto &vertices = jointVertices[j];
+        if (joint.isSpring || vertices.size() < 8)
+            continue;
+
+        vector3<float> start = bindPositions[j];
+        vector3<float> end = start;
+        bool hasChild = false;
+        for (size_t c = j + 1; c < jointCount; c++)
+        {
+            if (skin.joints[c].parentJointIndex == static_cast<int>(j) && !skin.joints[c].isSpring)
+            {
+                end = bindPositions[c];
+                hasChild = true;
+                break;
+            }
+        }
+        if (!hasChild)
+        {
+            vector3<float> center = {};
+            for (const auto &vertex : vertices)
+            {
+                center.x += vertex.x;
+                center.y += vertex.y;
+                center.z += vertex.z;
+            }
+            end = {center.x / vertices.size(), center.y / vertices.size(), center.z / vertices.size()};
+        }
+
+        std::vector<float> distances;
+        distances.reserve(vertices.size());
+        for (const auto &vertex : vertices)
+        {
+            vector3<float> closest = closestPointOnSegment(vertex, start, end);
+            distances.push_back(vectorLength({vertex.x - closest.x, vertex.y - closest.y, vertex.z - closest.z}));
+        }
+        std::nth_element(distances.begin(), distances.begin() + distances.size() / 2, distances.end());
+        float radius = distances[distances.size() / 2] * SPRING_BONE_COLLIDER_RADIUS_SCALE;
+        if (radius <= 0.0f)
+            continue;
+
+        // Stored in the joint's own space so it follows the animated joint
+        joint.colliderStart = transformPoint(start, joint.inverseBindPoseMatrix);
+        joint.colliderEnd = transformPoint(end, joint.inverseBindPoseMatrix);
+        joint.colliderRadius = radius;
+        joint.hasCollider = true;
+    }
+}
+
+// Places the body capsules in field space for this frame (body joints must already be posed)
+void ExternalMesh::updateSpringColliders(const Skin &skin, size_t jointCount)
+{
+    springColliders.clear();
+    if (!hasSpringWorldMatrix)
+        return;
+
+    for (size_t j = 0; j < jointCount; j++)
+    {
+        const Joint &joint = skin.joints[j];
+        if (!joint.hasCollider)
+            continue;
+
+        float worldGlobalMatrix[16];
+        bx::mtxMul(worldGlobalMatrix, joint.calculatedMatrix, springWorldMatrix.m[0]);
+
+        // The joint's scale (model scale and the game's) applies to the radius too
+        float scale = vectorLength({worldGlobalMatrix[0], worldGlobalMatrix[1], worldGlobalMatrix[2]});
+
+        springColliders.push_back({transformPoint(joint.colliderStart, worldGlobalMatrix), transformPoint(joint.colliderEnd, worldGlobalMatrix), joint.colliderRadius * scale});
+    }
 }

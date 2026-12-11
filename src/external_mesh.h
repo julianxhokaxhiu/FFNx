@@ -30,6 +30,7 @@
 #include <toml++/toml.h>
 
 #include "renderer.h"
+#include "matrix.h"
 
 struct Material
 {
@@ -58,9 +59,34 @@ struct Joint
     vector4<float> rotation;
     vector3<float> translation;
     std::string name;
+    std::string extras; // The node's glTF "extras" (custom properties) as JSON, or empty
     int parentJointIndex = -1;
     float inverseBindPoseMatrix[16];
     float calculatedMatrix[16];
+
+    // Spring bones: joints named with "spring" (and the joints below them) swing on their own after animation
+    bool isSpring = false;
+    vector3<float> springTail = {};         // Local point the bone points at (its first child, or its own length again)
+    vector3<float> springTailPosition = {}; // Simulated tail in field world space
+    vector3<float> springTailPrevious = {};
+    bool springStarted = false;
+
+    // Spring settings, later sources winning: the driver's defaults (or the model config's [spring_bones]) at the
+    // start of a chain, else the parent spring bone's; the bone's custom properties (spring_stiffness,
+    // spring_drag, spring_gravity, spring_radius); the model config's [spring_bones.<bone name>]
+    float springStiffness = 0.0f;
+    float springDrag = 0.0f;
+    float springGravity = 0.0f;
+    float springRadius = 0.0f;
+
+    // Body joints (not springs) carry a capsule spring bones collide with, in the joint's local space, fitted
+    // to the vertices skinned to it
+    bool hasCollider = false;
+    vector3<float> colliderStart = {};
+    vector3<float> colliderEnd = {};
+    float colliderRadius = 0.0f;
+
+    float localMatrix[16]; // This frame's animated local transform
 };
 
 struct Skin
@@ -112,6 +138,27 @@ vector4<float> sampleRotation(const std::vector<float> &times, const std::vector
 vector3<float> lerpTranslation(const vector3<float> &a, const vector3<float> &b, float blend);
 vector4<float> slerpRotation(const vector4<float> &a, vector4<float> b, float blend);
 
+// Spring bone defaults (per 1/60 second step): how strongly a bone returns to its animated direction (0 loose,
+// 1 rigid), how much of its swing it loses (0 keeps swinging, 1 no swing), and how much gravity pulls it (1 =
+// SPRING_BONE_GRAVITY mesh units per second squared, scaled by the field model scale). The tail's collision
+// radius is in mesh units.
+constexpr float SPRING_BONE_STIFFNESS = 0.06f;
+constexpr float SPRING_BONE_DRAG = 0.3f;
+constexpr float SPRING_BONE_GRAVITY_FACTOR = 1.0f;
+constexpr float SPRING_BONE_RADIUS = 0.0f;
+constexpr float SPRING_BONE_GRAVITY = 200.0f;
+constexpr float SPRING_BONE_STEP_SECONDS = 1.0f / 60.0f;
+// Body capsules use this share of the typical distance of their vertices from the bone, so they stay inside
+// the surface (hair resting on the scalp isn't pushed off)
+constexpr float SPRING_BONE_COLLIDER_RADIUS_SCALE = 0.8f;
+
+struct SpringCollider
+{
+    vector3<float> start;
+    vector3<float> end;
+    float radius;
+};
+
 // Animation switches blend from the previous pose over this long instead of snapping
 constexpr float EXTERNAL_MESH_SWITCH_BLEND_SECONDS = 0.15f;
 float getSwitchBlendWeight(float clockSeconds);
@@ -130,6 +177,9 @@ class ExternalMesh
     bool getRootMotionMatrix(const std::string &animName, int frame, int frameCount, float clockSeconds, float translationScale, struct matrix *outMatrix);
     float getAnimationClock(const std::string &animName);
     void blendJointPose(size_t jointIndex, size_t jointCount, float clockSeconds, vector3<float> &translation, vector4<float> &rotation);
+    int getSpringSteps();
+    void updateSpringColliders(const Skin &skin, size_t jointCount);
+    void simulateSpringBone(Joint &joint, float *globalMatrix, int steps, float modelScale);
 
     std::vector<Shape> shapes;
     std::map<std::string, Material> materials;
@@ -150,7 +200,16 @@ class ExternalMesh
     vector4<float> lastRootRotation = {}, blendFromRootRotation = {};
     bool lastHasRoot = false, blendFromHasRoot = false;
 
+    // Spring bones: where the model was placed in the field when last drawn (row-vector, game units), and timing
+    struct matrix springWorldMatrix = {};
+    bool hasSpringWorldMatrix = false;
+    bool hasSpringBones = false;
+    std::chrono::steady_clock::time_point springLastTime;
+    bool springTimeStarted = false;
+    float springTimeAccumulator = 0.0f;
+    std::vector<SpringCollider> springColliders; // Body capsules in field space for the current frame
   private:
+    void setupSpringColliders();
     void loadConfig(const std::string &path);
 
     int getTextureCount(std::string tex_name);
