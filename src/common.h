@@ -351,6 +351,8 @@ struct driver_stats
     uint32_t texture_reloads;
     uint32_t palette_writes;
     uint32_t palette_changes;
+    uint32_t animated_texture_checks;
+    uint32_t animated_texture_hits;
     uint32_t vertex_count;
     uint32_t deferred;
     time_t timer;

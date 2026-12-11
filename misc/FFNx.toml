@@ -588,7 +588,7 @@ show_fps = false
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 show_renderer_backend = true
 
-# Display some real-time debug information
+# Display real-time debug information, including animated texture cache hits per frame
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 show_stats = false
 

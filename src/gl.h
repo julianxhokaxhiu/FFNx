@@ -29,6 +29,7 @@
 #include <type_traits>
 
 #include "common.h"
+#include "ff7/field/animated_texture_state.h"
 #include "ff7/field/kawai.h"
 
 #define VERTEX 1
@@ -122,6 +123,13 @@ struct deferred_sorted_draw
     uint32_t drawn;
 };
 
+struct animated_texture_entry
+{
+    uint32_t handle;
+    uint32_t width;
+    uint32_t height;
+};
+
 struct gl_texture_set
 {
     uint32_t textures;
@@ -133,7 +141,10 @@ struct gl_texture_set
     std::set<uint32_t> psx_portrait_textures;
     // ANIMATED TEXTURES
     uint32_t is_animated;
-    std::map<std::string, uint32_t> animated_textures;
+    std::map<std::string, animated_texture_entry> animated_textures;
+    std::map<std::string, animated_texture_entry> animated_base_textures;
+    std::set<uint32_t> animated_texture_handles;
+    AnimatedTextureState animated_texture_state;
     // ADDITIONAL TEXTURES
     std::map<uint16_t, uint32_t> additional_textures;
 };

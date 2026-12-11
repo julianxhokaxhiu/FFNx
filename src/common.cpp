@@ -1198,6 +1198,7 @@ void common_flip(struct game_obj *game_object)
             gl_draw_text(col, row++, color, 255, "Texture reloads: %u", stats.texture_reloads);
             gl_draw_text(col, row++, color, 255, "Palette writes: %u", stats.palette_writes);
             gl_draw_text(col, row++, color, 255, "Palette changes: %u", stats.palette_changes);
+            gl_draw_text(col, row++, color, 255, "Animated texture cache hits: %u / %u", stats.animated_texture_hits, stats.animated_texture_checks);
             gl_draw_text(col, row++, color, 255, "Zsort layers: %u", stats.deferred);
             gl_draw_text(col, row++, color, 255, "Vertices: %u", stats.vertex_count);
             gl_draw_text(col, row++, color, 255, "Timer: %I64u", stats.timer);
@@ -1227,7 +1228,7 @@ void common_flip(struct game_obj *game_object)
         if (show_stats)
         {
             char tmp[768];
-            sprintf_s(tmp, 768, " | RAM: %llu MB / %llu MB | nTex: %u | nExt.Tex: %u", (last_ram_state.ullTotalVirtual - last_ram_state.ullAvailVirtual) / (1024 * 1024), last_ram_state.ullTotalVirtual / (1024 * 1024), stats.texture_count, stats.external_textures);
+            sprintf_s(tmp, 768, " | RAM: %llu MB / %llu MB | nTex: %u | nExt.Tex: %u | Anim cache: %u / %u", (last_ram_state.ullTotalVirtual - last_ram_state.ullAvailVirtual) / (1024 * 1024), last_ram_state.ullTotalVirtual / (1024 * 1024), stats.texture_count, stats.external_textures, stats.animated_texture_hits, stats.animated_texture_checks);
             strcat_s(newWindowTitle, 1024, tmp);
         }
 
@@ -1275,6 +1276,8 @@ void common_flip(struct game_obj *game_object)
     stats.texture_reloads = 0;
     stats.palette_writes = 0;
     stats.palette_changes = 0;
+    stats.animated_texture_checks = 0;
+    stats.animated_texture_hits = 0;
     stats.vertex_count = 0;
     stats.deferred = 0;
 
@@ -1520,25 +1523,18 @@ void common_unload_texture(struct texture_set *texture_set)
 
     struct gl_texture_set *gl_set = VREF(texture_set, ogl.gl_set);
 
-    // Destroy original static textures
+    // A cached animated or base texture can also be referenced by multiple palette slots.
+    std::set<uint32_t> textures_to_delete;
     for (uint32_t idx = 0; idx < VREF(texture_set, ogl.gl_set->textures); idx++)
-    {
-        newRenderer.deleteTexture(VREF(texture_set, texturehandle[idx]));
-    }
+        textures_to_delete.insert(VREF(texture_set, texturehandle[idx]));
 
-    // Destroy animated textures
-    if (gl_set->is_animated)
-    {
-        for (std::map<std::string, uint32_t>::iterator it = gl_set->animated_textures.begin(); it != gl_set->animated_textures.end(); ++it)
-        {
-            newRenderer.deleteTexture(it->second);
-        }
-        gl_set->animated_textures.clear();
-    }
+    textures_to_delete.insert(gl_set->animated_texture_handles.begin(), gl_set->animated_texture_handles.end());
 
-    // Destroy additional textures
     for (short slot = RendererTextureSlot::TEX_NML; slot < RendererTextureSlot::COUNT; slot++)
-        newRenderer.deleteTexture(gl_set->additional_textures[slot]);
+        textures_to_delete.insert(gl_set->additional_textures[slot]);
+
+    for (uint32_t texture : textures_to_delete)
+        newRenderer.deleteTexture(texture);
 
     external_free(VREF(texture_set, texturehandle));
     delete VREF(texture_set, ogl.gl_set);
@@ -2038,6 +2034,19 @@ struct texture_set *common_load_texture(struct texture_set *_texture_set, struct
                     color_key = VREF(tex_header, palette_colorkey[VREF(tex_header, palette_index)]);
             }
 
+            const char *texture_name = VREF(tex_header, file.pc_name);
+            const bool can_cache_animated_state = !ff8 && VREF(texture_set, ogl.gl_set->is_animated) && !save_textures && !save_gpu_textures && tex_format->use_palette && tex_format->bytesperpixel == 1 && tex_format->palette_data && (uint32_t)texture_name > 32 && w && h && uint64_t(w) * h <= UINT32_MAX / 4 && uint64_t(VREF(tex_header, palette_index)) * VREF(tex_header, palette_entries) <= UINT32_MAX && VREF(texture_set, ogl.gl_set->animated_texture_state).prepare(_tex_header, texture_name, VREF(tex_header, image_data), size_t(w) * h, w, h);
+
+            if (can_cache_animated_state)
+            {
+                stats.animated_texture_checks++;
+                if (VREF(texture_set, ogl.gl_set->animated_texture_state).matches(VREF(tex_header, palette_index), tex_format->palette_data, tex_format->palette_size, palette_offset, color_key, reference_alpha, VREF(texture_set, texturehandle[VREF(tex_header, palette_index)]), VREF(texture_set, ogl.external), VREF(texture_set, ogl.width), VREF(texture_set, ogl.height)))
+                {
+                    stats.animated_texture_hits++;
+                    return _texture_set;
+                }
+            }
+
             // allocate PBO
             uint32_t image_data_size = w * h * 4;
 
@@ -2075,6 +2084,9 @@ struct texture_set *common_load_texture(struct texture_set *_texture_set, struct
                 // commit PBO and populate texture set
                 gl_upload_texture(_texture_set, VREF(tex_header, palette_index), image_data, RendererTextureType::BGRA, saveload_palette_index);
             }
+
+            if (can_cache_animated_state && image_data)
+                VREF(texture_set, ogl.gl_set->animated_texture_state).remember(VREF(tex_header, palette_index), tex_format->palette_data, tex_format->palette_size, palette_offset, color_key, reference_alpha, VREF(texture_set, texturehandle[VREF(tex_header, palette_index)]), VREF(texture_set, ogl.external), VREF(texture_set, ogl.width), VREF(texture_set, ogl.height));
         }
     }
     else
@@ -2155,7 +2167,8 @@ uint32_t common_write_palette(uint32_t source_offset, uint32_t size, void *sourc
 
             if (!VREF(texture_set, ogl.external))
             {
-                newRenderer.deleteTexture(VREF(texture_set, texturehandle[palette_index]));
+                if (!VREF(texture_set, ogl.gl_set->animated_texture_handles.contains(VREF(texture_set, texturehandle[palette_index]))))
+                    newRenderer.deleteTexture(VREF(texture_set, texturehandle[palette_index]));
 
                 VRASS(texture_set, texturehandle[palette_index], 0);
             }
@@ -2164,7 +2177,10 @@ uint32_t common_write_palette(uint32_t source_offset, uint32_t size, void *sourc
         }
 
         // this texture changes in time, flag this as animated
-        VRASS(texture_set, ogl.gl_set->is_animated, enable_animated_textures && mode->driver_mode == MODE_FIELD && (std::find(disable_animated_textures_on_field.begin(), disable_animated_textures_on_field.end(), get_current_field_name()) == disable_animated_textures_on_field.end()));
+        const bool is_animated = enable_animated_textures && mode->driver_mode == MODE_FIELD && (std::find(disable_animated_textures_on_field.begin(), disable_animated_textures_on_field.end(), get_current_field_name()) == disable_animated_textures_on_field.end());
+        if ((VREF(texture_set, ogl.gl_set->is_animated) != 0) != is_animated)
+            VREF(texture_set, ogl.gl_set->animated_texture_state).clear();
+        VRASS(texture_set, ogl.gl_set->is_animated, is_animated);
     }
     else
     {
