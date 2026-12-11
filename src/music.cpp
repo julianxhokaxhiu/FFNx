@@ -47,6 +47,7 @@ bool eyes_on_me_is_playing = false;
 uint8_t ff7_last_akao_call_type = 0;
 uint32_t ff7_last_music_id = 0;
 uint32_t ff7_last_region_id = -1;
+static bool ff7_worldmap_battle_music_pending = false;
 int16_t ff7_next_field_music_relative_id = -1;
 
 void handle_mainmenu_playback()
@@ -443,7 +444,7 @@ bool play_music(const char *music_name, uint32_t music_id, int channel, NxAudioE
         }
         else if (next_music_is_world)
         {
-            sprintf(new_music_name, "%s_a%d", music_name, ff7_externals.world_get_player_walkmap_region());
+            sprintf(new_music_name, "%s_a%u", music_name, ff7_last_region_id);
 
             playing = nxAudioEngine.playMusic(new_music_name, music_id, channel, options);
         }
@@ -780,6 +781,13 @@ uint32_t ff7_worldmap_music_change(uint32_t type, uint32_t music_id, uint32_t fa
     if (trace_all || trace_music)
         ffnx_trace("%s\n", __func__);
 
+    if (ff7_worldmap_battle_music_pending)
+    {
+        ff7_worldmap_battle_music_pending = false;
+        next_music_is_battle = false;
+        next_music_is_world = false;
+    }
+
     if (music_id == 7)
     { // Battle
         ffnx_trace("%s: force music type to channel 1\n", __func__);
@@ -808,20 +816,36 @@ uint32_t ff7_worldmap_music_change(uint32_t type, uint32_t music_id, uint32_t fa
 
 void ff7_worldmap_on_loop()
 {
+    static world_event_data *last_player = nullptr;
+
     (*ff7_externals.world_dword_DE68FC)();
 
     // If we change region while moving in the worldmap, trigger a new music change
-    const uint32_t region_id = ff7_externals.world_get_player_walkmap_region();
+    world_event_data *player = *ff7_externals.world_player_entity;
+    uint32_t region_id = ff7_externals.world_get_player_walkmap_region();
+    // A newly selected player can temporarily have an uninitialized region.
+    if (player && last_player && player != last_player && region_id == 0 && ff7_last_region_id != uint32_t(-1) && nxAudioEngine.currentMusicId(0) == ff7_last_music_id)
+        region_id = ff7_last_region_id;
+    last_player = player;
+
     if (ff7_last_region_id != region_id)
     {
         ff7_last_region_id = region_id;
         next_music_is_world = true;
     }
 
+    // State 3 is the frame between choosing an encounter and publishing its scene ID.
+    if (next_music_is_battle && *ff7_externals.world_mode_E045E4 == 3)
+    {
+        ff7_worldmap_battle_music_pending = true;
+        return;
+    }
+
     if (next_music_is_battle || next_music_is_world)
     {
         ff7_music_sound_operation_fix(ff7_last_akao_call_type, ff7_last_music_id, 4, 0, 0, 0);
 
+        ff7_worldmap_battle_music_pending = false;
         next_music_is_battle = false;
         next_music_is_world = false;
     }
@@ -837,10 +861,14 @@ void ff7_worldmap_play_custom_battle_music(DWORD *unk1, DWORD *unk2, DWORD *batt
         next_music_is_battle = true;
 
         // Now we know the battle scene ID, so we can try to customize battle music in Worldmap too
-        stop_music();
+        if (!ff7_worldmap_battle_music_pending)
+            stop_music();
+        else
+            next_music_is_world = false;
         // Play music
         ff7_music_sound_operation_fix(ff7_last_akao_call_type, ff7_last_music_id, 4, 0, 0, 0);
 
+        ff7_worldmap_battle_music_pending = false;
         next_battle_scene_id = 0;
         next_music_is_battle = false;
     }

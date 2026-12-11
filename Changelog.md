@@ -25,8 +25,9 @@
 - Core: Restore FF7's stock battle shadows with PSX-style shadows when Advanced Lighting is off ( https://github.com/julianxhokaxhiu/FFNx/issues/1104 )
 - Core: gltf animations no longer need one key per game frame; idles loop on their own and animation switches blend ( https://github.com/julianxhokaxhiu/FFNx/pull/1078 )
 - Core: Load gltf animations about twice as fast ( https://github.com/julianxhokaxhiu/FFNx/pull/1079 )
-- Renderer: Restore PSX-style field facial lighting and texture modulation across all `game_lighting` modes, including scripted colors and fades ( https://github.com/julianxhokaxhiu/FFNx/issues/1095 )
 - Cheats: Add support to skip credits using the Skip FMV cheat shortcut
+- Music: Avoid restarting custom world-map music when leaving a vehicle and playing the default track before custom world-map battle music ( https://github.com/julianxhokaxhiu/FFNx/issues/1144 )
+- Renderer: Restore PSX-style field facial lighting and texture modulation across all `game_lighting` modes, including scripted colors and fades ( https://github.com/julianxhokaxhiu/FFNx/issues/1095 )
 
 ## FF8
 

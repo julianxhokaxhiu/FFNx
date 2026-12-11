@@ -843,7 +843,7 @@ bool NxAudioEngine::playMusic(const char *name, uint32_t id, int channel, MusicO
         if (trace_all || trace_music)
             ffnx_trace("NxAudioEngine::%s: %s is already playing on channel %d\n", __func__, overloadedName, channel);
 
-        return false;
+        return options.matchName;
     }
     // Same music is paused on this channel or in backup channel
     bool restore = !_musicStack.empty() && _musicStack.top().id == id && (!options.matchName || _musicStack.top().sourceName == name);

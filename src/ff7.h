@@ -3718,6 +3718,7 @@ struct ff7_externals
     int (*world_get_current_key_input_status)();
     int (*world_get_player_walkmap_type)();
     int (*world_get_player_walkmap_region)();
+    world_event_data **world_player_entity;
     void (*world_sub_753D00)(vector3<short> *, short);
     void (*world_update_model_movement_762E87)(int, int);
     bool (*world_is_player_model_bitmask)(int);

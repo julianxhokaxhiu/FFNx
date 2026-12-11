@@ -1305,6 +1305,7 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
     ff7_externals.world_get_current_key_input_status = (int (*)())get_relative_call(ff7_externals.world_update_player_74EA48, 0x4A);
     ff7_externals.world_get_player_walkmap_type = (int (*)())get_relative_call(ff7_externals.world_update_player_74EA48, 0x7DF);
     ff7_externals.world_get_player_walkmap_region = (int (*)())get_relative_call(ff7_externals.world_sub_767641, 0x2B);
+    ff7_externals.world_player_entity = (world_event_data **)get_absolute_value((uint32_t)ff7_externals.world_get_player_walkmap_region, 0x6);
     ff7_externals.world_sub_753D00 = (void (*)(vector3<short> *, short))get_relative_call(ff7_externals.run_world_event_scripts_system_operations, 0xDF9);
     ff7_externals.world_update_model_movement_762E87 = (void (*)(int, int))get_relative_call(ff7_externals.world_update_player_74EA48, 0xCDF);
     ff7_externals.engine_apply_rotation_to_transform_matrix_6628DE = (void (*)(vector3<short> *, rotation_matrix *))get_relative_call(ff7_externals.world_update_player_74EA48, 0x733);
