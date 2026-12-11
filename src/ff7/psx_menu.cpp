@@ -1983,6 +1983,11 @@ int measure_save_selector_column(byte *)
     return save_selector_pitch - 9;
 }
 
+int draw_save_selector_cursor(int x, int y, float depth)
+{
+    return draw_menu_cursor(x - 3, y, depth);
+}
+
 int draw_title_page()
 {
     prepare_save_selector();
@@ -2105,6 +2110,8 @@ void install_save_layout()
     const uint32_t card = call_target(save + 0x9EC + (localized ? 0x23 : spanish_shift));
     const uint32_t save_selector_call = save + save_site(0x833);
     const uint32_t title_selector_call = title + 0x6E6 + (localized ? 0x22 : 0);
+    const uint32_t save_selector_cursor_call = save + save_site(0x756);
+    const uint32_t title_selector_cursor_call = title + 0x612 + (localized ? 0x12 : 0);
     const uint32_t confirm_call = save + save_site(0x8F2);
     const uint32_t label_call = save + save_site(0xC4C);
     const uint32_t save_column_width_call = save + save_site(0x7FE);
@@ -2149,6 +2156,8 @@ void install_save_layout()
     for (uint32_t offset : {0x76Eu, 0x88Cu, 0x8B6u, 0x8E0u, 0xA91u, 0xAA9u, 0xAE3u, 0xB3Eu, 0xBD1u, 0xC3Au})
         compatible &= call_target(save + save_site(offset)) == reinterpret_cast<uint32_t>(draw_menu_text);
     compatible &= call_target(save + save_site(0x862)) == reinterpret_cast<uint32_t>(draw_menu_cursor);
+    compatible &= call_target(save_selector_cursor_call) == reinterpret_cast<uint32_t>(draw_menu_cursor);
+    compatible &= call_target(title_selector_cursor_call) == reinterpret_cast<uint32_t>(draw_menu_cursor);
     for (uint32_t offset : {0x862u, 0x87Au, 0x8B4u, 0x90Fu, 0x9AEu, 0xA9Eu})
         compatible &= call_target(title + offset + title_shift) == reinterpret_cast<uint32_t>(draw_menu_text);
     compatible &= call_target(title + 0x627 + (localized ? 0x12 : 0)) == reinterpret_cast<uint32_t>(draw_menu_text);
@@ -2203,6 +2212,8 @@ void install_save_layout()
     patch_layout_bytes(title + title_shift, title_bytes);
     patch_layout_bytes(card, card_bytes);
     patch_layout_dwords(card, card_dwords);
+    replace_call_function(save_selector_cursor_call, draw_save_selector_cursor);
+    replace_call_function(title_selector_cursor_call, draw_save_selector_cursor);
     for (uint32_t table : card_tables)
         memcpy_code(table, psx_card_rects, sizeof(psx_card_rects));
     for (size_t index = 0; index < 2; ++index)
@@ -2253,7 +2264,7 @@ void install_title_layout()
     const uint32_t buster = call_target(title + 0xA7D);
     constexpr auto title_x = [](uint32_t x) { return (x * legacy_width + display_width / 2) / display_width; };
     const LayoutOperand title_bytes[] = {
-        {0xA0A, 13, 12}, {0xA0E, 0xF9, 6}, {0xA19, 26, title_x(158) - title_x(132)}, {0xA37, 0xEA, 0xC2}, {0xA38, 7, 6}, {0xA6B, 6, 18},
+        {0xA0A, 13, 12}, {0xA0E, 0xF9, 6}, {0xA19, 26, 26}, {0xA37, 0xEA, 0xC2}, {0xA38, 7, 6}, {0xA6B, 6, 18},
     };
     bool compatible = buster && *reinterpret_cast<const uint16_t *>(title + 0xA10) == 0xBF0F && *reinterpret_cast<const byte *>(title + 0xA36) == 0x83;
     compatible = compatible && *reinterpret_cast<const uint16_t *>(buster + 0x2C) == 0x45C7 && *reinterpret_cast<const byte *>(buster + 0x2E) == 0xEC && get_absolute_value(buster, 0x2F) == 0;

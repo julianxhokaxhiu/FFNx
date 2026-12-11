@@ -10,6 +10,7 @@ archive described below.
 | --- | --- |
 | Field, battle, world and other textures | The textures dumped in PSX mode, using the normal [external texture workflow](../mods/external_textures.md). |
 | Window frames, Materia stars, numeric counters and small labels (LV/HP/MP) | The dumped `menu/btl_win_*` textures. Dump both field and menu screens; their sheets can differ. Numeric counters and small text use separate glyph cells on the same sheets. |
+| Pointing-hand cursor | The dumped `menu/btl_win_h` texture, palette 1. Stock cursor cells receive the original PSX hand and shadow shapes; custom cursor artwork and direct texture replacements are preserved. |
 | Non-Japanese letters and symbols | The dumped `menu/usfont_l` texture and its palette variants. It is shared by field dialogue and menus. Both external images and direct `usfont_l.tex` replacements are supported. |
 | Japanese letters and symbols | `data\lang-ja\kernel\window_psx.bin`; see below. Normal-mode `jafont_*` textures do not replace this font. |
 | Japanese Fort Condor cursors | The dumped `eunit01` sheet, preserving the extra cursor palettes supplied by `eunit01a`. |
@@ -29,6 +30,17 @@ archive described below.
 
 Use `trace_loaders = true` and `show_missing_textures = true` to find the
 expected replacement paths in `FFNx.log`. Restart to test your changes.
+
+### Pointing-hand cursor
+
+PSX mode restores the original 24x16 cursor, keeping its native animation.
+The title and save-container selectors leave a two-pixel gap before their
+labels. The PC atlas stores it in two parts: the 24x13 hand at (224, 8)
+and the 24x4 shadow at (26, 76), drawn twelve pixels below the hand.
+Keep both regions and their transparency when editing a dumped replacement.
+Install `menu/btl_win_h_01.<ext>` under `mod_path`, using an extension from
+`mod_ext` (for example, `dds` or `png`). No additional setting is required,
+and normal mode is unchanged.
 
 ### Full 48x48 portraits
 

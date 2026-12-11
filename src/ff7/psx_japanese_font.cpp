@@ -1,6 +1,7 @@
 #include "psx_japanese_font.h"
 
 #include <algorithm>
+#include <array>
 #include <cmrc/cmrc.hpp>
 #include <cstdio>
 #include <span>
@@ -312,6 +313,30 @@ void restore_psx_menu_font(ff7_tex_header *header)
     };
     if (window_font)
     {
+        std::array<uint8_t, 24 * (13 + 4)> cursor;
+        size_t offset = 0;
+        for (size_t y = 8; y < 21; ++y, offset += 24)
+            std::copy_n(header->image_data + y * 256 + 224, 24, cursor.data() + offset);
+        for (size_t y = 76; y < 80; ++y, offset += 24)
+            std::copy_n(header->image_data + y * 256 + 26, 24, cursor.data() + offset);
+        if (md5_hash(cursor.data(), cursor.size()) == "45fe8a7d19ce52fdcee70f37f04583df")
+        {
+            // The PC draws the hand and its shadow separately, overlapping at row 12.
+            const auto &image = window->images[0];
+            for (size_t y = 0; y < 16; ++y)
+                for (size_t x = 0; x < 24; ++x)
+                {
+                    const size_t u = 224 + x, v = 8 + y;
+                    const uint8_t index = (image[544 + v * 128 + u / 2] >> (4 * (u & 1))) & 15;
+                    if (y < 13)
+                        header->image_data[(8 + y) * 256 + 224 + x] = index == 13 ? 0 : index;
+                    if (y >= 12)
+                        header->image_data[(76 + y - 12) * 256 + 26 + x] = index == 13 ? 15 : 0;
+                }
+        }
+        else if (trace_all || trace_loaders)
+            ffnx_trace("FF7 PSX cursor: preserving custom menu/btl_win_h cursor artwork.\n");
+
         // Numeric sprites use a separate ten-cell strip, not the text font.
         restore(window->images[0], 136, 0, 80, 8);
         restore(window->images[0], 144, 32, 16, 32);
