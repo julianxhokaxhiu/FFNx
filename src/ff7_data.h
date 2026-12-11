@@ -1820,8 +1820,12 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
         ff7_externals.psx_japanese_menu_character = get_relative_call(ff7_externals.psx_japanese_menu_text, 0xB1);
         ff7_externals.psx_japanese_menu_width = get_relative_call(ff7_externals.menu_sub_6FEDB0, 0x7FE);
         ff7_externals.psx_japanese_menu_text_length = (char *)get_absolute_value(ff7_externals.psx_japanese_menu_text, 0x3A);
-        const uint32_t low_menu_viewport = get_relative_call(ff7_externals.menu_sub_6FEDB0, 0x92D);
-        const uint32_t low_menu_draw = get_relative_call(ff7_externals.menu_sub_6FEDB0, 0xA7F);
+    }
+    if (ff7_psx_mode)
+    {
+        const uint32_t localized_menu_offset = version == VERSION_FF7_102_SP ? 0x68 : version == VERSION_FF7_102_FR || version == VERSION_FF7_102_DE ? 0x22 : 0;
+        const uint32_t low_menu_viewport = get_relative_call(ff7_externals.menu_sub_6FEDB0, 0x92D + localized_menu_offset);
+        const uint32_t low_menu_draw = get_relative_call(ff7_externals.menu_sub_6FEDB0, 0xA7F + localized_menu_offset);
         const uint32_t low_battle_update = get_relative_call(ff7_externals.battle_menu_update_6CE8B3, 0x96);
         const uint32_t low_battle_wrapper = get_relative_call(low_battle_update, 0xE0);
         const uint32_t low_battle_display = get_relative_call(low_battle_wrapper, 0x59);

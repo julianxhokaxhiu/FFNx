@@ -389,8 +389,6 @@ struct ff7_tex_header *load_tex_file(struct file_context *file_context, char *fi
     restore_shadow_flare_palette(ret);
     if (ff7_is_direct_file(*file))
         replacement_tex_headers.insert(reinterpret_cast<const tex_header *>(ret));
-    else
-        restore_psx_menu_font(ret);
 
     ff7_psx_restore_chocobo_panels(ret);
     ff7_psx_restore_chocobo_minimap(ret);

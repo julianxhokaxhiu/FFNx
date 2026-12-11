@@ -566,7 +566,7 @@ static int jp_measure_field_fd_control(byte control, bool use_fixed_spacing, boo
             return 2 * universal_buttons_jp_control_width(control & 15, line_start);
         if (control == 0xFE)
             return 2 * (universal_buttons_jp_control_width(4, line_start) + 8 + universal_buttons_jp_control_width(5, false));
-        const auto *window = get_psx_japanese_window();
+        const auto *window = get_psx_window();
         if (!window)
         {
             ffnx_warning("Cannot autosize Japanese PSX text without its font\n");
@@ -597,7 +597,7 @@ static bool field_font_metric(int page, byte character, int &char_width, int &le
     byte metric;
     if (use_psx_japanese_font())
     {
-        const auto *window = get_psx_japanese_window();
+        const auto *window = get_psx_window();
         if (!window)
         {
             ffnx_warning("Cannot autosize Japanese PSX text without its font\n");

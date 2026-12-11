@@ -27,6 +27,7 @@ struct PsxFontGraphics
 };
 
 static std::array<PsxFontGraphics, 6> psx_fonts;
+static std::array<ff7_graphics_object *, 4> psx_window_ui;
 static constexpr int small_text_vertical_inset = 2;
 static void install_psx_japanese_save_menu();
 static void install_psx_japanese_main_menu();
@@ -36,6 +37,8 @@ static void install_psx_japanese_small_menus();
 
 void unload_psx_japanese_graphics()
 {
+    for (auto &object : psx_window_ui)
+        ff7_externals.sub_671082(&object);
     for (auto &font : psx_fonts)
     {
         if (font.original)
@@ -62,7 +65,9 @@ void unload_psx_japanese_graphics()
 
 void load_psx_japanese_graphics(struc_3 *context, char *template_path, ff7_game_obj *game_object)
 {
-    const auto *window = get_psx_japanese_window();
+    if (!use_psx_japanese_font())
+        return;
+    const auto *window = get_psx_window();
     if (!window)
         return;
 
@@ -107,6 +112,45 @@ void load_psx_japanese_graphics(struc_3 *context, char *template_path, ff7_game_
     install_psx_japanese_reward_text();
     install_psx_japanese_small_menus();
     ffnx_info("Japanese PSX font ready: six native 12x12 glyph banks\n");
+}
+
+void load_psx_window_ui(struc_3 *context, ff7_game_obj *game_object)
+{
+    if (!ff7_psx_mode)
+        return;
+    auto native_context = *context;
+    for (size_t layer = 0; layer < psx_window_ui.size(); ++layer)
+    {
+        ff7_externals.engine_set_blendmode_674659(layer == 2 ? 2 : layer == 3 ? 1 : 4, &native_context);
+        psx_window_ui[layer] = load_psx_window_graphics(&native_context, game_object, false, layer < 3 ? int(layer) : 0);
+        if (!psx_window_ui[layer])
+        {
+            for (auto &object : psx_window_ui)
+                ff7_externals.sub_671082(&object);
+            return;
+        }
+    }
+}
+
+void draw_psx_window_ui(ff7_game_obj *game_object)
+{
+    if (!psx_window_ui[0])
+        return;
+    const auto blend_mode = current_state.blend_mode;
+    const auto native_blend_mode = game_object->field_944->blend_mode;
+    for (auto *object : psx_window_ui)
+        if (object)
+            ff7_externals.engine_draw_graphics_object(object, game_object);
+    // Opaque native objects omit the blend-state bit and inherit the previous draw.
+    game_object->field_944->blend_mode = native_blend_mode;
+    gl_set_blend_func(blend_mode);
+}
+
+void reset_psx_window_ui()
+{
+    for (auto *object : psx_window_ui)
+        if (object)
+            ff7_externals.reset_field_54_graphics_object_66E62C(object);
 }
 
 static void reset_fonts()
@@ -174,9 +218,69 @@ static bool submit_quad(ff7_graphics_object *object, float x, float y, float z, 
     return true;
 }
 
+static ff7_graphics_object *draw_psx_window_cursor(int x, int y, float z)
+{
+    if (!ff7_externals.g_get_do_render_menu_6CDBF2())
+        return nullptr;
+    x += *ff7_externals.menu_viewport_x_DC105C;
+    y += *ff7_externals.menu_viewport_y_DC1060;
+    for (size_t layer = 1; layer <= 2; ++layer)
+        if (!submit_quad(psx_window_ui[layer], float(x), float(y), z, 24, 16, 224.0f / 256, 8.0f / 256, 24.0f / 256, 16.0f / 256, 1))
+            ffnx_warning("Could not submit PSX window cursor layer %zu\n", layer);
+    return psx_window_ui[1];
+}
+
+static int draw_psx_window_sprite(int x, int y, int u, int v, int width, int height, uint32_t palette, int blend, int unused, float z)
+{
+    if (!ff7_externals.g_get_do_render_menu_6CDBF2())
+        return 0;
+    const bool native = u >= 0 && v >= 0 && width > 0 && height > 0 && ((v == 0 && height <= 8 && u >= 136 && u + width <= 220) || (u >= 144 && u + width <= 160 && v >= 32 && v + height <= 64) || (u >= 128 && u + width <= 256 && v >= 128 && v + height <= 256));
+    auto *object = native ? psx_window_ui[blend ? 3 : 0] : blend ? *ff7_externals.menu_win_blend_1_graphics_object_DC1054 : *ff7_externals.menu_win_blend_4_graphics_object_DC104C;
+    x += *ff7_externals.menu_viewport_x_DC105C;
+    y += *ff7_externals.menu_viewport_y_DC1060;
+    if (!submit_quad(object, float(x), float(y), z, float(width), float(height), u / 256.0f, v / 256.0f, width / 256.0f, height / 256.0f, byte(palette)))
+    {
+        ffnx_warning("Could not submit PSX window sprite at (%d, %d)\n", u, v);
+        return 0;
+    }
+    object->field_7C = palette;
+    return reinterpret_cast<int>(object);
+}
+
+void install_psx_window_ui(uint32_t number, uint32_t clock, uint32_t cursor, uint32_t sprite)
+{
+    constexpr uint32_t number_offsets[] = {0xBC, 0x149, 0x19F, 0x201, 0x263, 0x2CD, 0x2DF, 0x307, 0x38F, 0x3E5, 0x447, 0x4A9, 0x513, 0x525};
+    constexpr uint32_t clock_offsets[] = {0x8F, 0x11D, 0x173, 0x1D5, 0x237, 0x2A2, 0x2B9, 0x2E1, 0x373, 0x3C9, 0x42B, 0x48D, 0x4F7, 0x50D};
+    constexpr uint32_t small_offsets[] = {0x3F, 0x74, 0xD0, 0x138, 0x1A0, 0x211, 0x228, 0x2E0, 0x315, 0x371, 0x3D9, 0x441, 0x4B2, 0x4C9, 0x534, 0x581, 0x5D6, 0x637, 0x698, 0x703, 0x719};
+    const uint32_t small = reinterpret_cast<uint32_t>(ff7_externals.menu_sub_6FAC38);
+    const uint32_t original = reinterpret_cast<uint32_t>(ff7_externals.menu_win_blend_4_graphics_object_DC104C);
+    const auto matches = [original](uint32_t base, const auto &offsets) {
+        if (!base)
+            return false;
+        for (uint32_t offset : offsets)
+            if (get_absolute_value(base, offset) != original)
+                return false;
+        return true;
+    };
+    if (!cursor || !sprite || get_absolute_value(sprite, 0x1B) != reinterpret_cast<uint32_t>(ff7_externals.menu_win_blend_1_graphics_object_DC1054) || get_absolute_value(sprite, 0x26) != original || !matches(number, number_offsets) || !matches(clock, clock_offsets) || !matches(small, small_offsets))
+    {
+        ffnx_error("FF7 PSX window: native glyph texture references do not match executable version %u\n", version);
+        return;
+    }
+    const auto redirect = [](uint32_t base, const auto &offsets) {
+        for (uint32_t offset : offsets)
+            patch_code_uint(base + offset, reinterpret_cast<uint32_t>(&psx_window_ui[0]));
+    };
+    redirect(number, number_offsets);
+    redirect(clock, clock_offsets);
+    redirect(small, small_offsets);
+    replace_function(cursor, draw_psx_window_cursor);
+    replace_function(sprite, draw_psx_window_sprite);
+}
+
 static int draw_glyph(uint16_t letter, int x, int y, int color, float z, bool fixed = false, bool render = true, bool small = false)
 {
-    const auto *window = get_psx_japanese_window();
+    const auto *window = get_psx_window();
     if (!window)
         return x;
     const auto glyph = ff7::psx_japanese_glyph(*window, letter);
@@ -344,7 +448,7 @@ int psx_japanese_draw_equipment_label(int x, int y, byte *text, byte color, floa
 
 static int text_width(byte *text, int limit, bool small = false)
 {
-    const auto *window = get_psx_japanese_window();
+    const auto *window = get_psx_window();
     if (!text || !window)
         return 0;
     const byte *cursor = text;
@@ -693,7 +797,7 @@ int16_t psx_japanese_draw_field(int16_t x, int16_t y, int16_t right, byte *text,
     const int origin = *ff7_externals.menu_viewport_x_DC105C + *ff7_externals.field_current_window_pos_x_DC3CB4;
     x += *ff7_externals.menu_viewport_x_DC105C;
     y += *ff7_externals.menu_viewport_y_DC1060;
-    if (!text || !get_psx_japanese_window())
+    if (!text || !get_psx_window())
         return y;
     for (int count = 0; count < 1024 && *ff7_externals.field_remaining_character_length_DC3CCC && *text != 0xFF && *text != 0xE8 && *text != 0xE9; ++count)
     {
@@ -748,7 +852,7 @@ int16_t psx_japanese_draw_field(int16_t x, int16_t y, int16_t right, byte *text,
             }
             else
             {
-                const auto glyph = ff7::psx_japanese_glyph(*get_psx_japanese_window(), letter);
+                const auto glyph = ff7::psx_japanese_glyph(*get_psx_window(), letter);
                 const int advance = glyph ? glyph->bearing + glyph->advance : 0;
                 if (x - origin + advance > right)
                 {

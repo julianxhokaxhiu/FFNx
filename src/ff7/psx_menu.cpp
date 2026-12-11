@@ -1308,7 +1308,7 @@ void install_config_layout()
     constexpr LayoutOperand color_words[] = {{0x7DF, 177, 213}, {0x7FD, 134, 136}, {0x690, 7, 8}, {0x728, 7, 8}, {0x7C2, 7, 8}};
     constexpr uint32_t rgb_character_calls[] = {0x58A, 0x5AB, 0x5CC};
     LayoutOperand mapping_bytes[] = {
-        {0x2FC, 38, 35}, {0x314, 38, 35}, {0x359, 58, 50}, {0x44D, 57, 49}, {0x486, 58, 50}, {mapping_shift ? 0x4BFu : 0x4C0u, 61, 53}, {0x4CC, 77, 116},
+        {0x2FC, 38, 35}, {0x314, 38, 35}, {0x359, 58, 50}, {0x44D, 57, 49}, {0x486, 58, 50}, {mapping_shift ? 0x4BFu : 0x4C0u, 61, 53}, {0x4CC, 77, 109},
     };
     const LayoutOperand mapping_dwords[] = {
         {version == VERSION_FF7_102_FR ? 0xCu : 0x9u,
@@ -3963,5 +3963,6 @@ void ff7_init_psx_menu()
     install_battle_results_layout(portrait);
     install_save_layout();
     install_portrait_sampling(portrait);
+    install_psx_window_ui(number, reinterpret_cast<uint32_t>(save_clock_number), reinterpret_cast<uint32_t>(draw_menu_cursor), call_target(identity + 0x37D));
     newRenderer.reserveFramebufferWidth(draw_width);
 }

@@ -52,7 +52,7 @@ void engine_load_menu_graphics_objects_6C1468(int a1)
 
     viewport_type_404D80 = ff7_externals.engine_get_viewport_type_404D80();
     game_object_676578 = ff7_externals.engine_get_game_object_676578();
-    load_psx_japanese_window();
+    load_psx_window();
     universal_buttons_unload();
     if (viewport_type_404D80 == 2)
     {
@@ -91,6 +91,7 @@ void engine_load_menu_graphics_objects_6C1468(int a1)
     v1 = a2.field_70;
     v2 = MAKEWORD(LOBYTE(a2.field_70) | 0x20, HIWORD(v1));
     a2.field_70 = v1;
+    load_psx_window_ui(&a2, game_object_676578);
     if (viewport_type_404D80 == 2)
     {
         if (ff7_japanese_edition)
@@ -178,7 +179,7 @@ void engine_load_menu_graphics_objects_6C1468(int a1)
             menu_font_texture_path = ff7_externals.aUsfont_h_tim;
         else
             menu_font_texture_path = ff7_externals.aUsfont_l_tim;
-        *ff7_externals.menu_font_blend_4_graphics_object_DC1048 = ff7_externals._load_texture(1, 12, &a2, menu_font_texture_path, game_object_676578->dx_sfx_something);
+        *ff7_externals.menu_font_blend_4_graphics_object_DC1048 = native_western_font ? load_psx_window_graphics(&a2, game_object_676578, true) : ff7_externals._load_texture(1, 12, &a2, menu_font_texture_path, game_object_676578->dx_sfx_something);
         load_psx_japanese_graphics(&a2, menu_font_texture_path, game_object_676578);
         if (a1)
             menu_win_texture_path = ff7_externals.aBtl_win_h_tim;
@@ -424,6 +425,7 @@ void universal_buttons_load(struc_3 *graphics_context, char *template_path, ff7_
 
 void universal_buttons_draw(ff7_game_obj *game_object)
 {
+    draw_psx_window_ui(game_object);
     for (prompt_resource &resource : prompt_resources)
         if (resource.graphics_object && texture_available(resource))
             ff7_externals.engine_draw_graphics_object(resource.graphics_object, game_object);
@@ -431,6 +433,7 @@ void universal_buttons_draw(ff7_game_obj *game_object)
 
 void universal_buttons_reset()
 {
+    reset_psx_window_ui();
     for (prompt_resource &resource : prompt_resources)
         if (resource.graphics_object)
             ff7_externals.reset_field_54_graphics_object_66E62C(resource.graphics_object);

@@ -26,7 +26,7 @@ std::array<std::vector<uint32_t>, 6> decode_psx_japanese_font(const PsxJapaneseW
 } // namespace ff7
 
 bool use_psx_japanese_font();
-const ff7::PsxJapaneseWindow *get_psx_japanese_window();
-void load_psx_japanese_window();
+const ff7::PsxJapaneseWindow *get_psx_window();
+void load_psx_window();
 std::vector<uint32_t> load_psx_button_atlas();
-void restore_psx_menu_font(struct ff7_tex_header *header);
+struct ff7_graphics_object *load_psx_window_graphics(struct struc_3 *context, struct ff7_game_obj *game_object, bool text, int cursor_layer = 0);

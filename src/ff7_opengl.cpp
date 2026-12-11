@@ -630,6 +630,20 @@ void ff7_init_hooks(struct game_obj *_game_object)
         replace_call_function((uint32_t)ff7_externals.menu_draw_everything_6CC9D3 + 0xE5, universal_buttons_flush_menu);
         replace_call_function((uint32_t)ff7_externals.menu_draw_everything_6CC9D3 + 0x11F, universal_buttons_flush_menu);
     }
+    if (ff7_psx_mode && !psx_japanese)
+    {
+        bool compatible = true;
+        for (uint32_t call : ff7_externals.psx_japanese_font_draw_calls)
+            compatible &= *(byte *)call == 0xE8 && (get_relative_call(call, 0) == reinterpret_cast<uint32_t>(ff7_externals.engine_draw_graphics_object) || get_relative_call(call, 0) == reinterpret_cast<uint32_t>(universal_buttons_flush_menu));
+        if (compatible)
+        {
+            for (uint32_t call : ff7_externals.psx_japanese_font_draw_calls)
+                replace_call_function(call, universal_buttons_flush_menu);
+            replace_call_function(ff7_externals.psx_japanese_font_reset_call, reset_psx_japanese_graphics);
+        }
+        else
+            ffnx_error("FF7 PSX window: native graphics flush calls do not match executable version %u\n", version);
+    }
 
     // ######################
     //  menu rendering fix
