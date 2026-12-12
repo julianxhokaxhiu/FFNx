@@ -782,7 +782,6 @@ ff7_psx_mode = false
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # Crop TV overscan in PSX mode and fill the 4:3 display with the CRT-visible area.
 # Enabled by default in PSX mode. Set false to disable this additional crop.
-# The New Game / Continue title screen keeps its full 240-line presentation.
 # Native drawing and texture dimensions are unchanged; movies fit the PSX logical display area.
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ff7_psx_crop_overscan = true

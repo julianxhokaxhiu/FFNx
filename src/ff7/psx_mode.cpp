@@ -15,7 +15,6 @@
 /****************************************************************************/
 
 #include "psx_mode.h"
-#include "psx_menu.h"
 #include "../cfg.h"
 #include "../renderer.h"
 
@@ -28,9 +27,6 @@ FramebufferPresentation get_framebuffer_presentation()
         return presentation;
 
     const auto mode = getmode_cached()->driver_mode;
-    if (mode == MODE_MAIN_MENU && ff7_psx_is_title_screen())
-        return presentation;
-
     // These modes program shorter scanouts even without CRT overscan cropping.
     switch (mode)
     {

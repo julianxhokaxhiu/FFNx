@@ -6,7 +6,9 @@ archive described below.
 
 CRT-style overscan cropping is enabled by default. Set
 `ff7_psx_crop_overscan = false` to disable this additional crop.
-The New Game / Continue title screen always keeps its full 240-line presentation.
+The New Game / Continue title screen uses PSX menu proportions and the same
+overscan crop. Keep the existing PC texture canvas and artwork
+placement when replacing the sword background.
 Movies fit the PSX logical display area regardless of video resolution.
 This setting does not add a CRT shader or change texture canvas dimensions.
 

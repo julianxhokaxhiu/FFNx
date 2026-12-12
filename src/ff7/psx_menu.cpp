@@ -33,7 +33,6 @@ constexpr uint8_t field_party_menu = 7;
 constexpr uint8_t field_naming_menu = 6;
 constexpr uint8_t field_shop_menu = 8;
 constexpr uint8_t field_save_menu = 14;
-constexpr int title_screen_state = 7;
 constexpr short results_menu_mode = 4;
 constexpr uint16_t results_cleanup = 5;
 constexpr size_t status_page_index = 5;
@@ -49,7 +48,7 @@ constexpr MenuViewport legacy_viewport{(display_width - legacy_width) / 2, 0, le
 
 bool menu_active = false;
 bool results_active = false;
-bool title_load_active = false;
+bool title_active = false;
 bool config_layout_enabled = false;
 bool materia_layout_enabled = false;
 bool party_layout_enabled = false;
@@ -66,7 +65,6 @@ void (*draw_results)();
 int (*draw_status)(int);
 uint32_t native_pages[11]{};
 int (*draw_title)();
-const int *title_state;
 int (*draw_menu_window)(const short *, float);
 int (*draw_number)(int, int, uint32_t, char, char, int);
 int (*draw_menu_text)(int, int, byte *, byte, float);
@@ -128,11 +126,11 @@ int enter_menu(ff7_game_obj *game)
 int exit_menu(ff7_game_obj *game)
 {
     const int result = reinterpret_cast<int (*)()>(ff7_externals.psx_menu_exit)();
-    if (menu_active || results_active || title_load_active)
+    if (menu_active || results_active || title_active)
     {
         menu_active = false;
         results_active = false;
-        title_load_active = false;
+        title_active = false;
         restore_menu(game);
     }
     return result;
@@ -1993,22 +1991,14 @@ int draw_title_page()
 {
     prepare_save_selector();
     auto *game = reinterpret_cast<ff7_game_obj *>(common_externals.get_game_object());
-    if (*title_state != title_screen_state && !menu_active && !title_load_active)
+    if (!menu_active && !title_active)
     {
         save_menu_viewports(game);
-        title_load_active = true;
+        title_active = true;
         newRenderer.setFramebufferRegion(draw_width, display_width);
     }
-    else if (*title_state == title_screen_state && title_load_active)
-    {
-        title_load_active = false;
-        restore_menu(game);
-    }
-    if (menu_active || title_load_active)
-    {
-        set_menu_viewport(main_viewport);
-        set_game_viewport(main_viewport, game);
-    }
+    set_menu_viewport(main_viewport);
+    set_game_viewport(main_viewport, game);
     return draw_title();
 }
 
@@ -2252,7 +2242,6 @@ void install_save_layout()
     save_progress = reinterpret_cast<decltype(save_progress)>(call_target(save + save_site(0xB6E)));
     replace_call_function(save + save_site(0xB6E), draw_save_progress);
     replace_call_function(title + 0x93F + title_shift, draw_save_progress);
-    title_state = reinterpret_cast<const int *>(get_absolute_value(title, 0x68));
     draw_title = reinterpret_cast<decltype(draw_title)>(title);
     replace_call_function(title_entry + 0x8B, draw_title_page);
     replace_call_function(save_entry + 0x7F, draw_system_page<10>);
@@ -2263,9 +2252,8 @@ void install_title_layout()
 {
     const uint32_t title = ff7_externals.menu_sub_7212FB + ((version == VERSION_FF7_102_FR || version == VERSION_FF7_102_DE) ? 0x23 : 0);
     const uint32_t buster = call_target(title + 0xA7D);
-    constexpr auto title_x = [](uint32_t x) { return (x * legacy_width + display_width / 2) / display_width; };
     const LayoutOperand title_bytes[] = {
-        {0xA0A, 13, 12}, {0xA0E, 0xF9, 4}, {0xA19, 26, 26}, {0xA37, 0xEA, 0xC2}, {0xA38, 7, 6}, {0xA6B, 6, 18},
+        {0xA0A, 13, 12}, {0xA0E, 0xF9, 6}, {0xA19, 26, 26}, {0xA37, 0xEA, 0xC2}, {0xA38, 7, 6}, {0xA6B, 6, 18},
     };
     bool compatible = buster && *reinterpret_cast<const uint16_t *>(title + 0xA10) == 0xBF0F && *reinterpret_cast<const byte *>(title + 0xA36) == 0x83;
     compatible = compatible && *reinterpret_cast<const uint16_t *>(buster + 0x2C) == 0x45C7 && *reinterpret_cast<const byte *>(buster + 0x2E) == 0xEC && get_absolute_value(buster, 0x2F) == 0;
@@ -2276,6 +2264,7 @@ void install_title_layout()
 
     constexpr uint32_t buster_adds[] = {0x39, 0x48, 0xDC, 0x135, 0x197, 0x1A5};
     constexpr float old_values[] = {93, 90, 161, 150, 150, 161};
+    constexpr float psx_values[] = {111, 84, 150, 170, 170, 150};
     uint32_t constants[std::size(buster_adds)]{};
     if (compatible)
         for (size_t i = 0; i < std::size(buster_adds); ++i)
@@ -2295,16 +2284,13 @@ void install_title_layout()
         return;
     }
 
-    // The title retains its 320-column viewport, including the native Continue flow.
-    patch_code_uint(anchor, (93u << 16) | title_x(158));
+    patch_code_uint(anchor, (93u << 16) | 158u);
     // PSX ordering puts the sword behind the text, including wider Western glyphs.
     patch_code_float(buster + 0x2F, 0.5f);
     for (const auto &operand : title_bytes)
         patch_code_byte(title + operand.offset, static_cast<byte>(operand.psx));
-    patch_code_float(constants[0], static_cast<float>(title_x(111)));
-    patch_code_float(constants[1], 84.0f);
-    for (const size_t index : {3u, 4u})
-        patch_code_float(constants[index], static_cast<float>(title_x(281) - title_x(111)));
+    for (size_t i = 0; i < std::size(constants); ++i)
+        patch_code_float(constants[i], psx_values[i]);
 }
 
 // SHOPMENU.MNU (JP 0x6CB0 / US 0x705C). Keep the native seven-state
@@ -3587,11 +3573,6 @@ void install_battle_window_layout()
         }
 }
 } // namespace
-
-bool ff7_psx_is_title_screen()
-{
-    return title_state && *title_state == title_screen_state;
-}
 
 bool ff7_psx_is_portrait_texture(const char *name)
 {
