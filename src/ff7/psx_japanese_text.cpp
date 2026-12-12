@@ -234,7 +234,7 @@ static int draw_psx_window_sprite(int x, int y, int u, int v, int width, int hei
 {
     if (!ff7_externals.g_get_do_render_menu_6CDBF2())
         return 0;
-    const bool native = u >= 0 && v >= 0 && width > 0 && height > 0 && ((v == 0 && height <= 8 && u >= 136 && u + width <= 220) || (u >= 144 && u + width <= 160 && v >= 32 && v + height <= 64) || (u >= 128 && u + width <= 256 && v >= 128 && v + height <= 256));
+    const bool native = u >= 0 && v >= 0 && width > 0 && height > 0 && ((v == 0 && height <= 8 && u >= 136 && u + width <= 220) || (u >= 144 && u + width <= 160 && v >= 32 && v + height <= 64) || (width == 16 && height == 16 && (u == 96 || u == 112) && v >= 112 && v <= 192 && (v - 112) % 16 == 0) || (u >= 128 && u + width <= 256 && v >= 128 && v + height <= 256));
     auto *object = native ? psx_window_ui[blend ? 3 : 0] : blend ? *ff7_externals.menu_win_blend_1_graphics_object_DC1054 : *ff7_externals.menu_win_blend_4_graphics_object_DC104C;
     x += *ff7_externals.menu_viewport_x_DC105C;
     y += *ff7_externals.menu_viewport_y_DC1060;

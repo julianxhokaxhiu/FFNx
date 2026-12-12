@@ -9,8 +9,8 @@ archive described below.
 | What you want to customize | What to replace |
 | --- | --- |
 | Field, battle, world and other textures | The textures dumped in PSX mode, using the normal [external texture workflow](../mods/external_textures.md). |
-| Window frames and other PC UI sprites | The dumped `menu/btl_win_*` textures. Dump both field and menu screens; their sheets can differ. Font glyphs, numeric counters, Materia stars and the cursor use the window archive instead. |
-| Small labels (LV/HP/MP), native numeric counters, Materia stars and pointing-hand cursor | The first TIM in the edition's window archive; see below. |
+| Window frames and other PC UI sprites | The dumped `menu/btl_win_*` textures. Dump both field and menu screens; their sheets can differ. Font glyphs, numeric counters, item/equipment icons, Materia stars and the cursor use the window archive instead. |
+| Small labels (LV/HP/MP), native numeric counters, item/equipment icons, Materia stars and pointing-hand cursor | The first TIM in the edition's window archive; see below. |
 | Non-Japanese letters and symbols | The second TIM in `data\kernel\WINDOW.BIN`, except when an explicit multibyte font configuration is active. |
 | Japanese letters and symbols | `data\lang-ja\kernel\window_psx.bin`; see below. Normal-mode `jafont_*` textures do not replace this font. |
 | Japanese Fort Condor cursors | The dumped `eunit01` sheet, preserving the extra cursor palettes supplied by `eunit01a`. |
@@ -23,7 +23,7 @@ archive described below.
 ### Installing texture replacements
 
 These image replacements apply to the texture-backed assets listed above,
-not the fonts, counters or cursor rendered directly from the window archive.
+not the fonts, counters, item/equipment icons or cursor rendered directly from the window archive.
 
 1. Enable `save_textures = true` and visit the screens you want to change.
 2. Edit the dumped images, keeping their sprite positions, proportions and
@@ -72,7 +72,9 @@ Keep the edition-compatible archive structure, both indexed TIMs, palettes,
 character mappings and packed spacing data. The final two-byte zero terminator
 is optional; repacked archives may end immediately after the spacing section.
 
-The first TIM supplies native 8x8 glyphs, numeric counters and the cursor.
+The first TIM supplies native 8x8 glyphs, numeric counters, item/equipment icons and the cursor.
+Item/equipment icons occupy twelve 16x16 cells in two columns at U=96/112,
+starting at V=112 and ending at V=192, using palette 1.
 The second supplies Western 12x12 text. External `usfont_*` images and direct
 TEX replacements do not override this text;
 `btl_win_*` replacements still customize the unrelated PC UI sprites.
@@ -101,7 +103,7 @@ to return to the bundled font.
 - External [button atlases](universal_buttons.md), including keyboard atlases.
   To customize PSX button artwork, edit the first TIM in the window archive.
 - Non-Japanese `usfont_*` replacements on the native UI path, and the font,
-  numeric-counter and cursor cells in `btl_win_*` replacements.
+  numeric-counter, item/equipment-icon and cursor cells in `btl_win_*` replacements.
   Customize the window archive instead. Explicit multibyte font configurations
   retain their own text handling.
 
