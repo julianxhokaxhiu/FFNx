@@ -457,9 +457,10 @@ constexpr LayoutOperand panel_dwords[] = {
     {0x1145, 211, 190}, {0x114A, 260, 300},
 };
 constexpr LayoutOperand panel_bytes[] = {
-    {0xB91, 9, 13}, {0xBEF, 9, 13},   {0xC6E, 9, 6},   {0xC80, 29, 24}, {0xE1B, 76, 86}, {0xE25, 2, 0}, {0xCF5, 27, 31}, {0xD25, 38, 44}, {0xD53, 43, 50}, {0xD75, 53, 62}, {0xDA4, 58, 67}, // Clock
-    {0xDC6, 1, 4},  {0xE0E, 3, 5},    {0xE07, 21, 20}, {0xDEC, 10, 11}, {0xDE5, 23, 22},                                                                                                     // Time/Gil labels and gil amount
-    {0xEF2, 7, 13}, {0xEF9, 86, 102}, {0xF11, 6, 11},  {0xF1C, 18, 22},
+    {0x1030, 58, 61},                                                                                                                                                                          // Limit fill: PSX scales the 0..255 gauge by 61 / 256.
+    {0xB91, 9, 13},   {0xBEF, 9, 13},   {0xC6E, 9, 6},   {0xC80, 29, 24}, {0xE1B, 76, 86}, {0xE25, 2, 0}, {0xCF5, 27, 31}, {0xD25, 38, 44}, {0xD53, 43, 50}, {0xD75, 53, 62}, {0xDA4, 58, 67}, // Clock
+    {0xDC6, 1, 4},    {0xE0E, 3, 5},    {0xE07, 21, 20}, {0xDEC, 10, 11}, {0xDE5, 23, 22},                                                                                                     // Time/Gil labels and gil amount
+    {0xEF2, 7, 13},   {0xEF9, 86, 102}, {0xF11, 6, 11},  {0xF1C, 18, 22},
 };
 
 uint32_t call_target(uint32_t address)
