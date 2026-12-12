@@ -71,6 +71,7 @@
 #include "steam.h"
 
 #include "ff7/defs.h"
+#include "ff7/psx_mode.h"
 #include "ff7/widescreen.h"
 #include "ff7/time.h"
 #include "ff7/world/world.h"
@@ -1281,6 +1282,10 @@ void common_flip(struct game_obj *game_object)
     stats.vertex_count = 0;
     stats.deferred = 0;
 
+    FramebufferPresentation presentation;
+    if (!ff8)
+        presentation = ff7::psx::get_framebuffer_presentation();
+    newRenderer.setFramebufferPresentation(presentation);
     newRenderer.show();
 
     current_state.texture_filter = true;

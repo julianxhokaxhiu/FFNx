@@ -51,6 +51,14 @@
 // Keep in sync with misc/FFNx.common.sh
 #define MAX_BONE_MATRICES 255
 
+struct FramebufferPresentation
+{
+    // Normalized source coordinates and destination bottom padding.
+    float sourceY = 0.0f;
+    float sourceHeight = 1.0f;
+    float bottomInset = 0.0f;
+};
+
 enum RendererInterpolationQualifier
 {
     FLAT = 0,
@@ -469,6 +477,7 @@ class Renderer
     uint16_t reservedFramebufferWidth = 0;
     uint16_t framebufferDrawWidth = 0;
     uint16_t framebufferDisplayWidth = 0;
+    FramebufferPresentation framebufferPresentation;
     bool stableFramebufferSampling = false;
 
     uint16_t scissorOffsetX = 0;
@@ -562,6 +571,7 @@ class Renderer
     void setScissor(uint16_t x, uint16_t y, uint16_t width, uint16_t height);
     void reserveFramebufferWidth(uint16_t width);
     void setFramebufferRegion(uint16_t drawWidth, uint16_t displayWidth);
+    void setFramebufferPresentation(const FramebufferPresentation &presentation);
     void setStableFramebufferSampling(bool enabled);
     uint32_t getGameViewportWidth() const;
     void setClearFlags(bool doClearColor = false, bool doClearDepth = false);

@@ -129,6 +129,7 @@ bool enable_animated_textures;
 std::vector<std::string> disable_animated_textures_on_field;
 long ff7_fps_limiter;
 bool ff7_psx_mode;
+bool ff7_psx_crop_overscan;
 bool ff7_footsteps;
 bool ff7_always_capture_input;
 bool ff7_field_center;
@@ -313,6 +314,7 @@ void read_cfg()
     disable_animated_textures_on_field = get_string_or_array_of_strings(config["disable_animated_textures_on_field"]);
     ff7_fps_limiter = config["ff7_fps_limiter"].value_or(FPS_LIMITER_DEFAULT);
     ff7_psx_mode = !ff8 && config["ff7_psx_mode"].value_or(false);
+    ff7_psx_crop_overscan = config["ff7_psx_crop_overscan"].value_or(true);
     ff7_footsteps = config["ff7_footsteps"].value_or(false);
     ff7_always_capture_input = config["ff7_always_capture_input"].value_or(false);
     ff7_field_center = config["ff7_field_center"].value_or(true);
@@ -564,6 +566,8 @@ void read_cfg()
     if (!ff8 && ff7_psx_mode)
     {
         ffnx_info("FF7 PSX mode: native 320x240 rendering; overriding internal scale, aspect ratio, uncrop, antialiasing and texture filtering.\n");
+        if (ff7_psx_crop_overscan)
+            ffnx_info("FF7 PSX mode: CRT overscan cropping enabled; movies use the PSX logical display area.\n");
         internal_resolution_scale = 1;
         aspect_ratio = AR_ORIGINAL;
         enable_uncrop = false;

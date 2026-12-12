@@ -4,6 +4,12 @@ Enable `ff7_psx_mode = true` in [FFNx.toml](../../misc/FFNx.toml) and restart.
 Use **PC asset formats and text encoding**, except for the Japanese font
 archive described below.
 
+CRT-style overscan cropping is enabled by default. Set
+`ff7_psx_crop_overscan = false` to disable this additional crop.
+The New Game / Continue title screen always keeps its full 240-line presentation.
+Movies fit the PSX logical display area regardless of video resolution.
+This setting does not add a CRT shader or change texture canvas dimensions.
+
 ## What to replace
 
 | What you want to customize | What to replace |

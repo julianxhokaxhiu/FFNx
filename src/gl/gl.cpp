@@ -33,6 +33,7 @@
 #include "../matrix.h"
 
 #include "../ff7/widescreen.h"
+#include "../ff7/psx_mode.h"
 #include "../ff7/world/world.h"
 #include "../ff7/field/kawai_eyetx.h"
 #include "../ff8/texture_packer.h"
@@ -48,7 +49,7 @@ int max_texture_size;
 
 extern uint32_t nodefer;
 
-// draw a fullscreen quad, respect aspect ratio of source image
+// draw a fullscreen movie quad
 void gl_draw_movie_quad_common(uint32_t width, uint32_t height)
 {
     struct game_obj *game_object = common_externals.get_game_object();
@@ -89,6 +90,15 @@ void gl_draw_movie_quad_common(uint32_t width, uint32_t height)
         {
             movie_quad_x = (game_width - movieWidth) / 2.0f;
         }
+    }
+
+    if (!ff8 && ff7_psx_mode && ff7_psx_crop_overscan)
+    {
+        const auto presentation = ff7::psx::get_framebuffer_presentation();
+        movie_quad_x = 0.0f;
+        movie_quad_y = game_height * presentation.sourceY;
+        movie_quad_height = game_height * (presentation.sourceY + presentation.sourceHeight);
+        movie_quad_width = game_width;
     }
 
     /*  y0    y2

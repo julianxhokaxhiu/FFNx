@@ -147,6 +147,7 @@ extern bool enable_animated_textures;
 extern std::vector<std::string> disable_animated_textures_on_field;
 extern long ff7_fps_limiter;
 extern bool ff7_psx_mode;
+extern bool ff7_psx_crop_overscan;
 extern bool ff7_footsteps;
 extern bool ff7_always_capture_input;
 extern bool ff7_field_center;

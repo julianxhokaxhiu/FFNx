@@ -33,6 +33,7 @@ constexpr uint8_t field_party_menu = 7;
 constexpr uint8_t field_naming_menu = 6;
 constexpr uint8_t field_shop_menu = 8;
 constexpr uint8_t field_save_menu = 14;
+constexpr int title_screen_state = 7;
 constexpr short results_menu_mode = 4;
 constexpr uint16_t results_cleanup = 5;
 constexpr size_t status_page_index = 5;
@@ -1992,13 +1993,13 @@ int draw_title_page()
 {
     prepare_save_selector();
     auto *game = reinterpret_cast<ff7_game_obj *>(common_externals.get_game_object());
-    if (*title_state != 7 && !menu_active && !title_load_active)
+    if (*title_state != title_screen_state && !menu_active && !title_load_active)
     {
         save_menu_viewports(game);
         title_load_active = true;
         newRenderer.setFramebufferRegion(draw_width, display_width);
     }
-    else if (*title_state == 7 && title_load_active)
+    else if (*title_state == title_screen_state && title_load_active)
     {
         title_load_active = false;
         restore_menu(game);
@@ -3586,6 +3587,11 @@ void install_battle_window_layout()
         }
 }
 } // namespace
+
+bool ff7_psx_is_title_screen()
+{
+    return title_state && *title_state == title_screen_state;
+}
 
 bool ff7_psx_is_portrait_texture(const char *name)
 {

@@ -462,30 +462,9 @@ void Renderer::renderFrame()
 {
     bgfx::TextureHandle frameTexture = bgfx::getTexture(backendFrameBuffer);
     const uint16_t displayWidth = framebufferDisplayWidth ? framebufferDisplayWidth * scalingFactor : framebufferWidth;
-    uint16_t displayHeight = framebufferHeight;
-    uint16_t displayOffsetY = 0;
-    if (ff7_psx_mode && !ff8)
-    {
-        // Select PSX scanout, not draw-buffer height: field and menus still display 240 lines.
-        switch (getmode_cached()->driver_mode)
-        {
-        case MODE_WORLDMAP:
-            if (!enable_worldmap_external_mesh)
-                displayHeight = 224 * scalingFactor;
-            break;
-        case MODE_CHOCOBO:
-            displayHeight = 232 * scalingFactor;
-            break;
-        case MODE_CONDOR:
-            displayHeight = 216 * scalingFactor;
-            // PC Condor draws two lines below the equivalent PSX scanout.
-            displayOffsetY = 2 * scalingFactor;
-            break;
-        }
-    }
     float rightU = static_cast<float>(displayWidth) / getFramebufferTextureWidth();
-    float heightV = static_cast<float>(displayHeight) / framebufferHeight;
-    const float displayY = static_cast<float>(displayOffsetY) / framebufferHeight;
+    float heightV = framebufferPresentation.sourceHeight;
+    const float displayY = framebufferPresentation.sourceY;
     float topV = getCaps()->originBottomLeft ? 1.0f - displayY : displayY;
     float bottomV = getCaps()->originBottomLeft ? topV - heightV : topV + heightV;
 
@@ -550,6 +529,7 @@ void Renderer::renderFrame()
     // 1
     float x1 = x0;
     float y1 = game_height - y0;
+    y1 -= (y1 - y0) * framebufferPresentation.bottomInset;
     float u1 = u0;
     float v1 = bottomV;
     // 2
@@ -1744,6 +1724,11 @@ void Renderer::setFramebufferRegion(uint16_t drawWidth, uint16_t displayWidth)
     framebufferDrawWidth = drawWidth;
     framebufferDisplayWidth = displayWidth;
     calcBackendProjMatrix();
+}
+
+void Renderer::setFramebufferPresentation(const FramebufferPresentation &presentation)
+{
+    framebufferPresentation = presentation;
 }
 
 void Renderer::setStableFramebufferSampling(bool enabled)
