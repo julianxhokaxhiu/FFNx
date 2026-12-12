@@ -1923,7 +1923,6 @@ void install_status_layout(uint32_t main_page, uint32_t portrait)
     patch_code_uint(reinterpret_cast<uint32_t>(&ff7_externals.menu_subs_call_table[status_page_index]), reinterpret_cast<uint32_t>(draw_status_page));
     install_status_command_layout(status, text);
     install_status_affinity_layout(status, text);
-    ffnx_info("FF7 PSX Status menu ready: native wide layout.\n");
 }
 
 int (*save_clock_number)(int, int, uint32_t, byte, byte, int);
