@@ -462,7 +462,8 @@ void Renderer::renderFrame()
 {
     bgfx::TextureHandle frameTexture = bgfx::getTexture(backendFrameBuffer);
     const uint16_t displayWidth = framebufferDisplayWidth ? framebufferDisplayWidth * scalingFactor : framebufferWidth;
-    const uint16_t displayHeight = framebufferDisplayHeight ? framebufferDisplayHeight * scalingFactor : framebufferHeight;
+    const bool psxWorldDisplay = ff7_psx_mode && !ff8 && !enable_worldmap_external_mesh && getmode_cached()->driver_mode == MODE_WORLDMAP;
+    const uint16_t displayHeight = framebufferDisplayHeight ? framebufferDisplayHeight * scalingFactor : psxWorldDisplay ? 224 * scalingFactor : framebufferHeight;
     float rightU = static_cast<float>(displayWidth) / getFramebufferTextureWidth();
     float heightV = static_cast<float>(displayHeight) / framebufferHeight;
     const float displayY = static_cast<float>(framebufferDisplayY * scalingFactor) / framebufferHeight;
@@ -820,9 +821,11 @@ void Renderer::bindTextures()
                         }
                         else if (idx == RendererTextureSlot::TEX_Y && worldTerrainTextures.count(handle.idx))
                         {
-                            if (enable_anisotropic)
+                            if (ff7_psx_mode)
+                                flags |= BGFX_SAMPLER_POINT;
+                            else if (enable_anisotropic)
                                 flags |= BGFX_SAMPLER_MIN_ANISOTROPIC;
-                            if (!internalState.bDoTextureFiltering)
+                            if (!ff7_psx_mode && !internalState.bDoTextureFiltering)
                                 flags |= BGFX_SAMPLER_MAG_POINT;
                         }
                         else if (!internalState.bDoTextureFiltering)
@@ -1905,8 +1908,9 @@ uint32_t Renderer::createTexture(uint8_t *data, size_t width, size_t height, int
         imgFormat = bimg::TextureFormat::RG16;
     }
 
+    const bool generateWorldMipmaps = worldTerrainMipmaps && !ff7_psx_mode;
     bimg::TextureInfo texInfo;
-    const uint64_t storageSize = bimg::imageGetSize(&texInfo, width, height, 0, false, worldTerrainMipmaps, 1, imgFormat);
+    const uint64_t storageSize = bimg::imageGetSize(&texInfo, width, height, 0, false, generateWorldMipmaps, 1, imgFormat);
     if (worldTerrainMipmaps && storageSize > UINT32_MAX)
     {
         ffnx_error("World terrain mipmap upload exceeds supported memory size\n");
@@ -1927,7 +1931,7 @@ uint32_t Renderer::createTexture(uint8_t *data, size_t width, size_t height, int
             if (mem != NULL)
             {
                 if (worldTerrainMipmaps)
-                    ff7::world::buildPSXWorldMipmaps(mem->data, data, uint32_t(width), uint32_t(height));
+                    ff7::world::buildPSXWorldMipmaps(mem->data, data, uint32_t(width), uint32_t(height), generateWorldMipmaps);
                 else
                     bx::memCopy(mem->data, data, uploadSize);
             }
@@ -1949,7 +1953,7 @@ uint32_t Renderer::createTexture(uint8_t *data, size_t width, size_t height, int
         else
             flags |= BGFX_TEXTURE_NONE;
 
-        ret = bgfx::createTexture2D(width, height, worldTerrainMipmaps, 1, texFormat, flags, stride > 0 ? NULL : mem);
+        ret = bgfx::createTexture2D(width, height, generateWorldMipmaps, 1, texFormat, flags, stride > 0 ? NULL : mem);
 
         if (stride > 0)
             bgfx::updateTexture2D(ret, 0, 0, 0, 0, width, height, mem, stride);

@@ -25,6 +25,9 @@ archive described below.
 These image replacements apply to the texture-backed assets listed above,
 not the fonts, counters, item/equipment icons or cursor rendered directly from the window archive.
 
+Native world terrain uses point sampling without generated mipmaps in PSX mode.
+External replacement textures retain the configured filtering.
+
 1. Enable `save_textures = true` and visit the screens you want to change.
 2. Edit the dumped images, keeping their sprite positions, proportions and
    palette variants. Higher-resolution artwork is supported.

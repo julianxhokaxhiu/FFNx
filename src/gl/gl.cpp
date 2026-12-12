@@ -307,10 +307,11 @@ struct PSXWorldDrawScope
             current_state.psx_world_radar = vanilla_world && static_cast<const void *>(object) == *ff7_externals.world_radar_graphics_object;
             current_state.psx_world_meteor = vanilla_world && static_cast<const void *>(object) == *ff7_externals.world_meteor_graphics_object;
             current_state.psx_world_dither = PSXWorldDitherMode::Off;
+            const auto dither = ff7_psx_mode ? PSXWorldDitherMode::Native : PSXWorldDitherMode::Average;
             if (current_state.psx_world)
-                current_state.psx_world_dither = PSXWorldDitherMode::Average;
+                current_state.psx_world_dither = dither;
             else if (vanilla_world && ff7::world::is_sky_dithering_enabled() && static_cast<const void *>(object) == *ff7_externals.world_sky_graphics_object)
-                current_state.psx_world_dither = PSXWorldDitherMode::Average;
+                current_state.psx_world_dither = dither;
         }
     }
 

@@ -445,7 +445,7 @@ bool is_loading_terrain_texture()
     return loading_terrain_texture;
 }
 
-void buildPSXWorldMipmaps(uint8_t *destination, const uint8_t *source, uint32_t width, uint32_t height)
+void buildPSXWorldMipmaps(uint8_t *destination, const uint8_t *source, uint32_t width, uint32_t height, bool mipmaps)
 {
     // Linear UNORM stores texture5 * 8: mip interpolation retains fractional PSX texels.
     for (size_t pixel = 0; pixel < size_t(width) * height; ++pixel)
@@ -455,7 +455,7 @@ void buildPSXWorldMipmaps(uint8_t *destination, const uint8_t *source, uint32_t 
         destination[pixel * 4 + 3] = source[pixel * 4 + 3];
     }
 
-    while (width > 1 || height > 1)
+    while (mipmaps && (width > 1 || height > 1))
     {
         const uint32_t nextWidth = std::max(1u, width / 2);
         const uint32_t nextHeight = std::max(1u, height / 2);
