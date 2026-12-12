@@ -60,3 +60,6 @@ bool ff8_steam_redirection(const char *path, char *out, bool *is_zzz_file = null
 bool ff8_is_remastered_font_asset();
 // Whether a file of the archives, given by its archive path ("c:\ff8\data\eng\..."), is provided in the direct folder
 bool ff8_fs_direct_file_exists(const char *archive_path);
+// Whether a file of the archives is in the language of the player: FF8 Remastered has its own files for each language, and a
+// mod can bring its files for one language in direct/<lang>
+bool ff8_fs_is_localized_file(const char *path);

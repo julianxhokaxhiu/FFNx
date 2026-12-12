@@ -18,6 +18,7 @@
 #include "../globals.h"
 #include "../common.h"
 #include "engine.h"
+#include "text_layer.h"
 
 #include <algorithm>
 #include <cstring>
@@ -267,8 +268,10 @@ void ff8_esc_menu_init()
             t = &translation;
     }
 
+    const ff8_text_layer layer("esc_menu");
+
     for (int i = 0; i < ESC_MENU_COUNT; ++i)
-        texts[i] = japanese ? t->rows[i] : ff8_encode_text(t->rows[i]);
+        texts[i] = japanese ? t->rows[i] : layer.apply(ff8_encode_text(t->rows[i]), i);
 
     // Like the game's menus, the Japanese edition takes Circle for OK and Cross for Cancel
     if (JP_VERSION)

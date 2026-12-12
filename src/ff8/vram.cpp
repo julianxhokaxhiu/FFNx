@@ -39,6 +39,7 @@
 #include "widescreen.h"
 #include "remastered_battle_texture.h"
 #include "./file.h"
+#include "text_files.h"
 
 #include <shlwapi.h>
 #include <algorithm>
@@ -2083,6 +2084,11 @@ int16_t ff8_battle_open_and_read_file(int fileId, void *data, int a3, int callba
             if (trace_all || trace_direct)
                 ffnx_trace("%s: %s rebuilt from chunks, %u sections, 0x%X bytes (was 0x%X)\n", __func__, ff8_externals.battle_filenames[fileId], section_count, cur_data_pos, uint32_t(old_data.size()));
         }
+    }
+
+    if (data != nullptr && fileId >= FF8_BATTLE_FIRST_C0M_FILE_ID)
+    {
+        ff8_translate_battle_file(ff8_externals.battle_filenames[fileId], static_cast<uint8_t *>(data));
     }
 
     return ret;

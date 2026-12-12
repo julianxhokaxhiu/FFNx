@@ -464,6 +464,7 @@ enable_steam_achievements = false
 # Language of the game on multilingual installations
 # FF7 2026 RERELEASE (ff7_en.exe): en, fr, de, es
 # FF8 REMASTERED: de, en, es, fr, it, jp (jp is partially supported)
+# FF8 OG (FF8_EN.exe): jp, and the language of the translations of the mods (direct/<language>/text)
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # Available choices are:
 # - 0: Auto ( default, use the language of the exe )

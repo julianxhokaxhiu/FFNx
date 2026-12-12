@@ -32,6 +32,7 @@
 
 ## FF8
 
+- Core: Add a text layer: a language mod only brings the texts, and they are put over the files of any other mod, see [FF8 text layer](docs/mods/text_layer.md) ( https://github.com/julianxhokaxhiu/FFNx/pull/1133 )
 - Core: Allow magazines and tutorial books to show new pictures: a page on mngrp.bin slot 185-255 shows `menu/magNNN.TEX` from the direct folder, the game stops at its 30 pictures ( https://github.com/julianxhokaxhiu/FFNx/pull/1111 )
 - Core: Fix a crash at the title screen when a kernel.bin adds items (Cronos) and `aspect_ratio` is 16:9 or 16:10, AddMoreItems patched the widescreen shop code instead of the game's ( https://github.com/julianxhokaxhiu/FFNx/pull/1143 )
 - Core: Fix a crash when closing the game after a game over ( https://github.com/julianxhokaxhiu/FFNx/pull/1127 )
@@ -50,6 +51,7 @@
 - Core: Fix the world map check that lifts the camera when terrain hides the player: it tested a point near the top-left corner of the screen instead of the player ( https://github.com/julianxhokaxhiu/FFNx/pull/1089 )
 - Direct mode: Add the chunk feature for the character and weapon battle files (dXcNNN.dat, dXwNNN.dat), see [Direct mode](docs/mods/direct_mode.md) ( https://github.com/julianxhokaxhiu/FFNx/pull/1074 )
 - Direct mode: Allow to override Remastered models for FF8R edition, see [Direct mode](docs/mods/direct_mode.md)
+- Exe data: Add `card_locations.msd`, the texts of the Card menu saying who has each card, see [EXE data](docs/mods/exe_data.md) ( https://github.com/julianxhokaxhiu/FFNx/pull/1133 )
 - Music: Fix battle music per battle ID not working in battles started from the menu, like Diablos with the Magical Lamp ( https://github.com/julianxhokaxhiu/FFNx/pull/1125 )
 - Renderer: Preserve PSX texture-page coordinates, fixing battle effects sampling past their image edges, including Tonberry's Doink bubble ( https://github.com/julianxhokaxhiu/FFNx/issues/1073 )
 - Renderer: Restore world-map UV precision automatically without affecting unrelated polygons. The `ff8_fix_uv_coords_precision` option is no longer needed and is ignored.
