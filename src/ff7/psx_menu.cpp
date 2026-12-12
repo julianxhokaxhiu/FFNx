@@ -2263,7 +2263,7 @@ void install_title_layout()
     const uint32_t buster = call_target(title + 0xA7D);
     constexpr auto title_x = [](uint32_t x) { return (x * legacy_width + display_width / 2) / display_width; };
     const LayoutOperand title_bytes[] = {
-        {0xA0A, 13, 12}, {0xA0E, 0xF9, 6}, {0xA19, 26, 26}, {0xA37, 0xEA, 0xC2}, {0xA38, 7, 6}, {0xA6B, 6, 18},
+        {0xA0A, 13, 12}, {0xA0E, 0xF9, 4}, {0xA19, 26, 26}, {0xA37, 0xEA, 0xC2}, {0xA38, 7, 6}, {0xA6B, 6, 18},
     };
     bool compatible = buster && *reinterpret_cast<const uint16_t *>(title + 0xA10) == 0xBF0F && *reinterpret_cast<const byte *>(title + 0xA36) == 0x83;
     compatible = compatible && *reinterpret_cast<const uint16_t *>(buster + 0x2C) == 0x45C7 && *reinterpret_cast<const byte *>(buster + 0x2E) == 0xEC && get_absolute_value(buster, 0x2F) == 0;
