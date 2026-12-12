@@ -567,7 +567,10 @@ uint32_t gl_defer_sorted_draw(uint32_t primitivetype, uint32_t vertextype, struc
                 VOBJ(tex_header, tex_header, VREF(texture_set, tex_header));
 
                 if (trace_all)
-                    ffnx_trace("gl_defer_sorted_draw: texture_set true for texture %s%d\n", VREF(tex_header, file.pc_name), VREF(tex_header, palette_index));
+                {
+                    const char *name = VREF(tex_header, file.pc_name);
+                    ffnx_trace("gl_defer_sorted_draw: texture_set true for texture %s%d\n", (uint32_t)name > 32 ? name : "(unnamed)", VREF(tex_header, palette_index));
+                }
 
                 // texture format does not support alpha, re-order is not necessary
                 if (!VREF(texture_set, ogl.external) && VREF(tex_header, tex_format.alpha_bits) < 2)

@@ -3957,12 +3957,12 @@ void ff7_init_psx_menu()
     install_magic_layout(portrait, call_target(main_page + 0xEFB));
     install_materia_layout(portrait, call_target(main_page + 0xEFB));
     install_shop_layout();
-    install_naming_layout();
     install_limit_layout(portrait);
     install_party_layout(call_target(main_page + 0xEFB));
     install_battle_results_layout(portrait);
     install_save_layout();
     install_portrait_sampling(portrait);
+    install_naming_layout();
     install_psx_window_ui(number, reinterpret_cast<uint32_t>(save_clock_number), reinterpret_cast<uint32_t>(draw_menu_cursor), call_target(identity + 0x37D));
     newRenderer.reserveFramebufferWidth(draw_width);
 }
