@@ -125,8 +125,6 @@ prefer_lighting_cpu_calculations = true
 # - 1: Per-Vertex ( uses PSX-style fixed-point lighting in the GPU )
 # - 2: Per-Pixel ( uses the same linear lighting model in the GPU for a smoother result )
 # This flag only works with FF7 and will be set automatically to Original mode for FF8.
-# Advanced lighting adds its own lighting and shadows after the game-lit material and automatically selects Per-Pixel mode (2).
-# Original model textures retain PSX modulation; direct-file TEX replacements and external field textures use normal PC modulation.
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 game_lighting = 1
 
