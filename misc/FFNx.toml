@@ -782,7 +782,7 @@ ff7_psx_mode = false
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # Crop TV overscan in PSX mode and fill the 4:3 display with the CRT-visible area.
 # Enabled by default in PSX mode. Set false to disable this additional crop.
-# Native drawing and texture dimensions are unchanged; movies fit the PSX logical display area.
+# See docs/ff7/psx_mode.md for more information.
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ff7_psx_crop_overscan = true
 

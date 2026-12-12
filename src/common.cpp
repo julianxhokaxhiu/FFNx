@@ -91,6 +91,7 @@
 #include "wine.h"
 
 bool proxyWndProc = false;
+static bool drawing_ffnx_logo = false;
 
 namespace GameWindowState
 {
@@ -1283,7 +1284,7 @@ void common_flip(struct game_obj *game_object)
     stats.deferred = 0;
 
     FramebufferPresentation presentation;
-    if (!ff8)
+    if (!ff8 && !drawing_ffnx_logo)
         presentation = ff7::psx::get_framebuffer_presentation();
     newRenderer.setFramebufferPresentation(presentation);
     newRenderer.show();
@@ -3955,7 +3956,9 @@ bool drawFFNxLogoFrame(struct game_obj *game_object)
 
     newRenderer.drawFFNxLogo(fade);
 
+    drawing_ffnx_logo = true;
     common_flip(game_object);
+    drawing_ffnx_logo = false;
 
     ffnx_logo_current_frame++;
 
