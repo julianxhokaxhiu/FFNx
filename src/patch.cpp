@@ -23,14 +23,32 @@
 #include <windows.h>
 #include <stdint.h>
 
-#include "crashdump.h"
+#include "log.h"
 
-#ifdef PATCH_COLLECT_DUPLICATES
-#include <unordered_set>
-std::unordered_set<uint32_t> offsets;
-std::unordered_set<uint32_t> addresses;
-uint32_t min_addr = 0;
-uint32_t max_addr = 0;
+#ifdef PATCH_VALIDATE_ADDRESSES
+static bool is_mapped_address(uint32_t address)
+{
+    if (address < 0x10000)
+    {
+        return true;
+    }
+
+    MEMORY_BASIC_INFORMATION memory_info{};
+    if (!VirtualQuery(reinterpret_cast<const void *>(static_cast<uintptr_t>(address)), &memory_info, sizeof(memory_info)) || memory_info.State != MEM_COMMIT || (memory_info.Protect & (PAGE_GUARD | PAGE_NOACCESS)))
+    {
+        return false;
+    }
+
+    return true;
+}
+
+static void check_address(const char *name, uint32_t base, uint32_t offset, uint32_t address)
+{
+    if (address >= 0x10000 && !is_mapped_address(address))
+    {
+        ffnx_warning("%s: Unmapped address at 0x%X + 0x%X (0x%X): 0x%X\n", name, base, offset, base + offset, address);
+    }
+}
 #endif
 
 uint32_t replace_counter = 0;
@@ -46,50 +64,6 @@ uint8_t check_is_call(const char *name, uint32_t base, uint32_t offset, uint16_t
 
     return instruction == 0x15FF ? 2 : 1;
 }
-
-#ifdef PATCH_COLLECT_DUPLICATES
-void check_boundaries(const char *name, uint32_t base, uint32_t offset, uint32_t address)
-{
-    if (min_addr == 0)
-    {
-        // Get EXE boundaries
-        FFNxStackWalker sw(true);
-        if (sw.LoadModules())
-        {
-            min_addr = sw.getBaseAddress();
-            max_addr = min_addr + sw.getSize();
-        }
-    }
-
-    if (min_addr != 0 && (base + offset < min_addr || base + offset > max_addr))
-    {
-        ffnx_warning("%s: Out of bounds offset at 0x%X + 0x%X (0x%X) (min: 0x%X, max: 0x%X)\n", name, base, offset, base + offset, min_addr, max_addr);
-    }
-
-    if (min_addr != 0 && (address < min_addr || address > max_addr))
-    {
-        ffnx_warning("%s: Out of bounds address at 0x%X + 0x%X (0x%X): 0x%X (min: 0x%X, max: 0x%X)\n", name, base, offset, base + offset, address, min_addr, max_addr);
-    }
-}
-
-void collect_addresses(const char *name, uint32_t base, uint32_t offset, uint32_t address)
-{
-    check_boundaries(name, base, offset, address);
-
-    if (offsets.contains(base + offset))
-    {
-        ffnx_warning("%s: Offset used before 0x%X + 0x%X (0x%X)\n", name, base, offset, base + offset);
-    }
-
-    if (addresses.contains(address))
-    {
-        ffnx_warning("%s: Address used before 0x%X + 0x%X (0x%X): 0x%X\n", name, base, offset, base + offset, address);
-    }
-
-    offsets.insert(base + offset);
-    addresses.insert(address);
-}
-#endif
 
 uint32_t replace_function(uint32_t offset, void *func)
 {
@@ -176,8 +150,8 @@ uint32_t get_relative_call(uint32_t base, uint32_t offset)
 
     uint32_t ret = base + *((uint32_t *)(base + offset + size)) + offset + 4 + size;
 
-#ifdef PATCH_COLLECT_DUPLICATES
-    collect_addresses(__func__, base, offset, ret);
+#ifdef PATCH_VALIDATE_ADDRESSES
+    check_address(__func__, base, offset, ret);
 #endif
 
     return ret;
@@ -185,11 +159,13 @@ uint32_t get_relative_call(uint32_t base, uint32_t offset)
 
 uint32_t get_absolute_value(uint32_t base, uint32_t offset)
 {
-#ifdef PATCH_COLLECT_DUPLICATES
-    collect_addresses(__func__, base, offset, *((uint32_t *)(base + offset)));
+    const uint32_t address = *((uint32_t *)(base + offset));
+
+#ifdef PATCH_VALIDATE_ADDRESSES
+    check_address(__func__, base, offset, address);
 #endif
 
-    return *((uint32_t *)(base + offset));
+    return address;
 }
 
 void patch_code_byte(uint32_t offset, unsigned char r)
