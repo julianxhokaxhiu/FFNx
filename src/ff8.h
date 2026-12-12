@@ -1887,6 +1887,8 @@ struct ff8_externals
     uint32_t read_vram_palette_sub_467370;
     uint32_t write_palette_to_driver_sub_467310;
     int (*sub_464F70)(struc_50 *, texture_page *, int, int, int, int, int, int, int, uint8_t *);
+    uint32_t find_texture_format_sub_419410;
+    uint32_t match_texture_format_sub_4199BB;
     void (*read_vram_1)(uint8_t *, int, uint8_t *, int, signed int, int, int);
     void (*read_vram_2_paletted)(uint8_t *, int, uint8_t *, int, signed int, int, int, uint16_t *);
     void (*read_vram_3_paletted)(uint8_t *, uint8_t *, signed int, int, int, uint16_t *);

@@ -2739,4 +2739,6 @@ void vram_init()
     // Free pc_name in tex_header
     replace_call(ff8_externals.psxvram_texture_page_free + 0x98, free_tex_header);
     replace_call(ff8_externals.psxvram_texture_page_free + 0xAF, free_tex_header);
+    // The game reads pc_name as maxbitsperpixel: compare it unsigned, for names above 2 GB (jg -> ja)
+    patch_code_byte(ff8_externals.match_texture_format_sub_4199BB + 0xCA, 0x87);
 }
