@@ -16,7 +16,7 @@
 - Animated Textures: Optimize again the loading and caching pathway, fixing heavy fields tanking FPS down even on good workstations ( https://github.com/julianxhokaxhiu/FFNx/issues/1141 )
 - Core: Restore PSX-style gauge gradients at both UI scales and correct main-menu fills overlapping their upper frames ( https://github.com/julianxhokaxhiu/FFNx/issues/611 )
 - Core: Add support for the PSX Star Field loop in post-credits, instead of closing the game. Thanks to the https://github.com/Xeeynamo/ff7-decomp project for the PSX source.
-- Core: World rendering now matches the PSX edition of the game when run vanilla
+- Core: Added a new PSX mode that allows to play the entire game as it was on the real PSX hardware
 - Core: Fix KAWAI TRNSP behavior when using lighting on the GPU, instead of on the CPU, preventing a double lighting bug
 - Core: Fix model flickering after ordinary KAWAI LIGHT fades finish by settling both packet buffers without delaying scripts ( https://github.com/julianxhokaxhiu/FFNx/issues/1096 )
 - Core: Restore Cloud's PSX KAWAI LIGHT strobing during the Lifestream sequence by preserving authored fade steps and intentional packet-buffer color differences ( https://github.com/julianxhokaxhiu/FFNx/issues/1097 )
@@ -26,9 +26,15 @@
 - Core: Restore FF7's stock battle shadows with PSX-style shadows when Advanced Lighting is off ( https://github.com/julianxhokaxhiu/FFNx/issues/1104 )
 - Core: gltf animations no longer need one key per game frame; idles loop on their own and animation switches blend ( https://github.com/julianxhokaxhiu/FFNx/pull/1078 )
 - Core: Load gltf animations about twice as fast ( https://github.com/julianxhokaxhiu/FFNx/pull/1079 )
+- Core: Fix missing status tint and incorrect alpha blending for facial textures in Battle ( https://github.com/julianxhokaxhiu/FFNx/issues/1106 )
+- Core: Fix incorrect battle status after soft reset ( https://github.com/julianxhokaxhiu/FFNx/issues/1117 )
+- Core: Add ability to autosize battle message and info boxes ( https://github.com/julianxhokaxhiu/FFNx/issues/1113 )
 - Cheats: Add support to skip credits using the Skip FMV cheat shortcut
 - Music: Avoid restarting custom world-map music when leaving a vehicle and playing the default track before custom world-map battle music ( https://github.com/julianxhokaxhiu/FFNx/issues/1144 )
 - Renderer: Restore PSX-style field facial lighting and texture modulation across all `game_lighting` modes, including scripted colors and fades ( https://github.com/julianxhokaxhiu/FFNx/issues/1095 )
+- Renderer: Fix various Uncrop visual artifacts ( https://github.com/julianxhokaxhiu/FFNx/issues/1102 )
+- Renderer: Fix incorrect rendering for Ultima weapon ( https://github.com/julianxhokaxhiu/FFNx/issues/1070 )
+- Renderer: Fix incorrect lighting of train models when `game_lighting` was set to either `1` or `2` ( https://github.com/julianxhokaxhiu/FFNx/issues/1116 )
 
 ## FF8
 
