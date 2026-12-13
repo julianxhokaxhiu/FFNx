@@ -731,7 +731,7 @@ ff7_external_opening_music = false
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ff7_field_center = true
 
-# FIELD field autosize text box
+# FIELD autosize text box
 #~~~~~~~~~~~~~~~~~~~~~~~~
 # Automatically size dialogue text boxes in FIELD and WORLDMAP modes.
 # 0: No autosize; use the authored window dimensions.
@@ -740,6 +740,13 @@ ff7_field_center = true
 # Autosized windows remain limited to the screen dimensions.
 #~~~~~~~~~~~~~~~~~~~~~~~~
 ff7_field_autosize_text_box = 0
+
+# BATTLE autosize text box
+#~~~~~~~~~~~~~~~~~~~~~~~~
+# Automatically fit the width of battle help and dialogue windows to their text.
+# Autosized windows remain limited to the screen dimensions.
+#~~~~~~~~~~~~~~~~~~~~~~~~
+ff7_battle_autosize_text_box = true
 
 # Native Japanese edition
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~

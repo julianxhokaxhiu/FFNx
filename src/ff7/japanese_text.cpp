@@ -1903,6 +1903,35 @@ void battle_reset_graphics_object_and_jafonts(ff7_graphics_object *graphics_obje
     }
 }
 
+int battle_title_text_width_jp(const byte *buffer)
+{
+    multibyte_load_config();
+    int width = 0;
+    const byte *cursor = buffer;
+    for (int i = 0; i < 256; ++i)
+    {
+        byte character = *cursor++;
+        if (character == 0xFF)
+            return width;
+        if (character == 0xF8)
+        {
+            ++cursor;
+            continue;
+        }
+
+        int page = 0;
+        if (character >= 0xFA && character <= 0xFE)
+        {
+            page = character - 0xF9;
+            character = *cursor++;
+        }
+        const int metric = charWidthData[page][character];
+        const uint16_t letter = page ? uint16_t(((0xF9 + page) << 8) | character) : character;
+        width += ff7_japanese_edition ? 20 * jp_spacing_metric(letter, metric & 0x1F) / 64 : jp_center_advance(letter, metric >> 5, metric & 0x1F);
+    }
+    return width;
+}
+
 void draw_text_top_display_6D1CC0_jp(int a1, int16_t menu_box_idx, char a3, uint16_t a4) // used printing centered texts.
 {
     double scaleFactor = ff7_japanese_edition ? 1.25f : 1.0f;

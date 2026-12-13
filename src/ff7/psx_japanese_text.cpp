@@ -498,6 +498,11 @@ int psx_japanese_small_text_width(byte *text)
     return text_width(text, *ff7_externals.psx_japanese_menu_text_length, true);
 }
 
+int psx_japanese_battle_text_width(byte *text)
+{
+    return text_width(text, 256);
+}
+
 static void install_psx_japanese_small_menus()
 {
     static bool installed = false;

@@ -584,6 +584,7 @@ void ff7_init_hooks(struct game_obj *_game_object)
     replace_function((uint32_t)ff7_externals.field_text_box_window_opening_6317A9, field_text_box_window_opening_6317A9_autosize);
     replace_call_function(ff7_externals.world_opcode_message + 0x5A, world_text_box_window_opening_autosize);
     replace_call_function(ff7_externals.world_opcode_ask + 0x5A, world_text_box_window_opening_autosize);
+    ff7::battle::battle_text_autosize_init();
     if (!ff7_psx_mode)
     {
         replace_call_function(ff7_externals.chocobo_betting_ui_quad_call, universal_buttons_submit_chocobo_quad);
