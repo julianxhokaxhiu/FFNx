@@ -429,6 +429,11 @@ void Widescreen::initParamsFromConfig()
         short background_top = tiles[0].y;
         for (uint32_t i = 1; i < *ff7_externals.field_layer1_tiles_num; ++i)
             background_top = std::min(background_top, tiles[i].y);
+        // Normal graphics mode can store part of the static background in layer 2.
+        tiles = *ff7_externals.field_layer2_tiles;
+        for (uint32_t i = 0; i < *ff7_externals.field_layer2_tiles_num; ++i)
+            if (!tiles[i].use_fx_page && !tiles[i].anim_group)
+                background_top = std::min(background_top, tiles[i].y);
         // Native camera ranges can include empty rows hidden by the cropped viewport.
         if (background_top <= camera_range.bottom - 240)
             camera_range.top = std::max(camera_range.top, background_top);
