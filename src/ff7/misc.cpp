@@ -21,6 +21,7 @@
 /****************************************************************************/
 
 #include <algorithm>
+#include <cstring>
 #include <stdint.h>
 #include <unordered_map>
 
@@ -441,6 +442,34 @@ void *ff7_engine_exit_game_mode(ff7_game_obj *game_object)
                 // Battle initialization clears script data, but not the interrupted runners' substates.
                 for (auto state : ff7_externals.battle_substate_pointers)
                     *state = 0;
+
+                // Battle initialization also does not consistently clear UI and
+                // per-battle runner state left behind by an interrupted battle.
+                if (ff7_externals.battle_menu_state)
+                    *ff7_externals.battle_menu_state = 0;
+                if (ff7_externals.is_battle_paused)
+                    *ff7_externals.is_battle_paused = 0;
+                if (ff7_externals.g_is_battle_running_9AD1AC)
+                    *ff7_externals.g_is_battle_running_9AD1AC = 0;
+                if (ff7_externals.anim_event_index)
+                    *ff7_externals.anim_event_index = 0;
+                if (ff7_externals.issued_action_id)
+                    *ff7_externals.issued_action_id = 0;
+                if (ff7_externals.issued_command_id)
+                    *ff7_externals.issued_command_id = 0;
+                if (ff7_externals.issued_action_target_type)
+                    *ff7_externals.issued_action_target_type = 0;
+                if (ff7_externals.issued_action_target_index)
+                    *ff7_externals.issued_action_target_index = 0;
+
+                if (ff7_externals.battle_actor_data)
+                    std::memset(ff7_externals.battle_actor_data, 0, sizeof(*ff7_externals.battle_actor_data));
+                if (ff7_externals.battle_context)
+                    std::memset(ff7_externals.battle_context, 0, sizeof(*ff7_externals.battle_context));
+
+                std::fill(ff7_externals.g_battle_model_state.begin(), ff7_externals.g_battle_model_state.end(), battle_model_state{});
+                std::fill(ff7_externals.g_small_battle_model_state.begin(), ff7_externals.g_small_battle_model_state.end(), battle_model_state_small{});
+                std::fill(ff7_externals.anim_event_queue.begin(), ff7_externals.anim_event_queue.end(), battle_anim_event{});
 
                 // Trigger game over and ensure battle mode can be retriggered
                 *ff7_externals.word_CC0828 = 0;
