@@ -423,6 +423,16 @@ void Widescreen::initParamsFromConfig()
     camera_range.right = field_triggers_header_ptr->camera_range.right;
     camera_range.bottom = field_triggers_header_ptr->camera_range.bottom;
     camera_range.top = field_triggers_header_ptr->camera_range.top;
+    if (enable_uncrop && *ff7_externals.field_layer1_tiles_num > 0)
+    {
+        const field_tile *tiles = *ff7_externals.field_layer1_tiles;
+        short background_top = tiles[0].y;
+        for (uint32_t i = 1; i < *ff7_externals.field_layer1_tiles_num; ++i)
+            background_top = std::min(background_top, tiles[i].y);
+        // Native camera ranges can include empty rows hidden by the cropped viewport.
+        if (background_top <= camera_range.bottom - 240)
+            camera_range.top = std::max(camera_range.top, background_top);
+    }
     if (camera_range.right - camera_range.left >= game_width / 2 + abs(wide_viewport_x))
         widescreen_mode = WM_EXTEND_WIDE;
     else
