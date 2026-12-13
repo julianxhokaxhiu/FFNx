@@ -31,6 +31,7 @@
 #include "../gl.h"
 #include "../globals.h"
 #include "../patch.h"
+#include "../log.h"
 
 #include "widescreen.h"
 #include "field/defs.h"
@@ -188,6 +189,28 @@ void ff7_widescreen_hook_init()
     }
 
     // Battle fix
+    if (widescreen_enabled)
+    {
+        // The HUD fade is separate from the scene fade; retain its native vertical bounds.
+        const uint32_t hud_fade = ff7_externals.battle_submit_hud_fade_6CF5C5;
+        constexpr uint32_t left_operands[] = {0x68, 0xB1};
+        constexpr uint32_t right_operands[] = {0xFA, 0x143};
+        bool compatible = true;
+        for (const uint32_t offset : left_operands)
+            compatible &= *reinterpret_cast<const uint16_t *>(hud_fade + offset - 2) == 0x01C7 && *reinterpret_cast<const float *>(hud_fade + offset) == 0.0f;
+        for (const uint32_t offset : right_operands)
+            compatible &= *reinterpret_cast<const uint16_t *>(hud_fade + offset - 2) == 0x01C7 && *reinterpret_cast<const float *>(hud_fade + offset) == 640.0f;
+
+        if (!compatible)
+            ffnx_error("FF7 widescreen battle HUD fade: native horizontal operands do not match executable version %u.\n", version);
+        else
+        {
+            for (const uint32_t offset : left_operands)
+                patch_code_float(hud_fade + offset, wide_viewport_x);
+            for (const uint32_t offset : right_operands)
+                patch_code_float(hud_fade + offset, wide_viewport_x + wide_viewport_width);
+        }
+    }
     patch_code_dword(ff7_externals.battle_sub_5BD050 + 0x4B, (uint32_t)&wide_viewport_width);
     patch_code_dword(ff7_externals.battle_sub_5BD050 + 0x68, (uint32_t)&wide_viewport_x);
     patch_code_dword(ff7_externals.battle_sub_5BD050 + 0x8B, (uint32_t)&wide_viewport_width);

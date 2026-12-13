@@ -1233,6 +1233,7 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
 
     // Battle menu
     uint32_t battle_sub_6D83C8 = get_relative_call(ff7_externals.battle_menu_update_6CE8B3, 0x77);
+    ff7_externals.battle_submit_hud_fade_6CF5C5 = get_relative_call(battle_sub_6D83C8, 0xF0);
     uint32_t battle_sub_6D82EA = get_relative_call(battle_sub_6D83C8, 0xE0);
     ff7_externals.display_battle_menu_6D797C = get_relative_call(battle_sub_6D82EA, 0x59);
     ff7_externals.flush_battle_text_640x480_6DC1EB = get_relative_call(ff7_externals.display_battle_menu_6D797C, 0x1D5);
