@@ -441,7 +441,7 @@ void Widescreen::initParamsFromConfig()
     v_offset = 0;
     is_reset_vertical_pos = false;
     is_scripted_clip_enabled = true;
-    is_scripted_vertical_clip_enabled = false;
+    is_scripted_vertical_clip_enabled = enable_uncrop;
     movie_v_offset.clear();
 
     auto pName = get_current_field_name();
@@ -469,7 +469,7 @@ void Widescreen::initParamsFromConfig()
         if (auto vScriptedClipNode = node["scripted_clip"])
             is_scripted_clip_enabled = vScriptedClipNode.value_or(true);
         if (auto vScriptedVerticalClipNode = node["scripted_vertical_clip"])
-            is_scripted_vertical_clip_enabled = vScriptedVerticalClipNode.value_or(false);
+            is_scripted_vertical_clip_enabled = vScriptedVerticalClipNode.value_or(enable_uncrop);
 
         if (auto modeNode = node["mode"])
             widescreen_mode = static_cast<WIDESCREEN_MODE>(modeNode.value_or(0));

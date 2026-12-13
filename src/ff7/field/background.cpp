@@ -905,9 +905,6 @@ void field_update_scripted_bg_movement()
                     field_widescreen_width_clip_with_camera_range(&world_pos);
                     *ff7_externals.scripted_world_initial_pos_x = -world_pos.x;
                 }
-                if (is_fieldmap_uncropped())
-                    field_uncropped_height_clip_with_camera_range(&world_pos);
-
                 std::function<int(int, int, int, int)> field_get_interpolated_value = ff7_externals.modules_global_object->world_move_mode == 5 ? ff7_externals.field_get_linear_interpolated_value : ff7_externals.field_get_smooth_interpolated_value;
                 *ff7_externals.field_curr_delta_world_pos_x = field_get_interpolated_value(*ff7_externals.scripted_world_initial_pos_x, *ff7_externals.scripted_world_final_pos_x, *ff7_externals.scripted_world_move_n_steps, *ff7_externals.scripted_world_move_step_index);
                 *ff7_externals.field_curr_delta_world_pos_y = field_get_interpolated_value(*ff7_externals.scripted_world_initial_pos_y, *ff7_externals.scripted_world_final_pos_y, *ff7_externals.scripted_world_move_n_steps, *ff7_externals.scripted_world_move_step_index);
@@ -940,8 +937,6 @@ void field_update_scripted_bg_movement()
             field_widescreen_width_clip_with_camera_range(&world_pos);
             *ff7_externals.field_curr_delta_world_pos_x = -world_pos.x;
         }
-        if (is_fieldmap_uncropped())
-            field_uncropped_height_clip_with_camera_range(&world_pos);
     }
 
     if (is_position_valid(field_curr_delta_world_pos))
