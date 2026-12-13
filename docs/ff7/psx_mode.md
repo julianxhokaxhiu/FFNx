@@ -22,14 +22,18 @@ Choose the replacement method based on what you want to change.
 
 | Artwork | Texture names |
 | --- | --- |
-| Chocobo betting panels and shoulder labels, classes C/B/A/S | `chocobo/ax`, `chocobo/an`, `chocobo/ad`, `chocobo/bh` |
+| Chocobo betting/results panels and shoulder labels, classes C/B/A/S | `chocobo/ax`, `chocobo/an`, `chocobo/ad`, `chocobo/bh` |
 | Chocobo title and prize panels | `chocobo/aw`, `chocobo/am`, `chocobo/ac`, `chocobo/bg` |
+| Chocobo ranking badges and finish numbers | `chocobo/ru`, `chocobo/rv`, `chocobo/bp` |
 | Chocobo race balloons and minimaps | `chocobo/rz`, `chocobo/sb`, `chocobo/sc` |
 | G-Bike score panels and digits | `high/juaa`, `high/kuaa`, `high/luaa` |
 | Japanese Fort Condor cursors | `eunit01`; preserve the extra cursor palettes supplied by `eunit01a` |
 
 Keep Chocobo balloons in 24x24 cells. Preserve minimap transparency:
 course lines are opaque, with a half-transparent black backing.
+Keep Chocobo finish numbers in 16x16 cells at (48 + 16*n, 0), for n=0..5.
+Stock number artwork and colors are restored automatically; custom replacements
+and palette recolors are preserved.
 
 **Fonts, small UI symbols and the pointing-hand cursor**
 
