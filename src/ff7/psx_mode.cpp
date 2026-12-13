@@ -48,14 +48,7 @@ FramebufferPresentation get_framebuffer_presentation()
         case MODE_BATTLE:
         case MODE_MENU:
         case MODE_MAIN_MENU:
-        case MODE_HIGHWAY:
-        case MODE_SNOWBOARD:
-        case MODE_SUBMARINE:
-        case MODE_COASTER:
         case MODE_SWIRL:
-        case MODE_CDCHECK:
-        case MODE_GAMEOVER:
-        case MODE_CREDITS:
         case MODE_INTRO:
         case MODE_ENDINGMOVIE:
             // Normalized coordinates also cover 16+16 lines of overscan at 480.
