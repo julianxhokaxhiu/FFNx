@@ -584,6 +584,8 @@ void ff8_find_externals()
     ff8_externals.sub_462DF0 = get_relative_call(ff8_externals.sub_462AD0, 0x62);
     ff8_externals.ssigpu_tx_select_2_sub_465CE0 = get_relative_call(ff8_externals.sub_462DF0, 0x33);
     ff8_externals.sub_464F70 = (int (*)(struc_50 *, texture_page *, int, int, int, int, int, int, int, uint8_t *))get_relative_call(ff8_externals.ssigpu_tx_select_2_sub_465CE0, 0x281);
+    ff8_externals.find_texture_format_sub_419410 = get_relative_call(uint32_t(ff8_externals.sub_464F70), 0x17B);
+    ff8_externals.match_texture_format_sub_4199BB = get_absolute_value(ff8_externals.find_texture_format_sub_419410, 0x204);
     ff8_externals.read_vram_1 = (void (*)(uint8_t *, int, uint8_t *, int, signed int, int, int))get_relative_call(uint32_t(ff8_externals.sub_464F70), 0x2C5);
     ff8_externals.sub_464DB0 = get_relative_call(ff8_externals.ssigpu_tx_select_2_sub_465CE0, 0x2CF);
     ff8_externals.write_palette_texture_set_sub_466190 = get_relative_call(ff8_externals.ssigpu_tx_select_2_sub_465CE0, 0x315);
