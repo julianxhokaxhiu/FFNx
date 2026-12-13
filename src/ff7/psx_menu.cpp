@@ -3194,37 +3194,14 @@ void install_naming_layout()
         replace_call_function(naming_call(offset), naming_window_rect);
 }
 
-int submit_chocobo_betting_quad(chocobo_ui_quad *quad)
-{
-    const int adjustment = *ff7_externals.chocobo_ui_y_adjustment;
-    *ff7_externals.chocobo_ui_y_adjustment = adjustment + 3;
-    const int result = ff7_externals.chocobo_submit_ui_quad(quad);
-    *ff7_externals.chocobo_ui_y_adjustment = adjustment;
-    return result;
-}
-
-bool drawing_chocobo_results_prizes = false;
-int16_t (*draw_chocobo_prizes)();
-
 int draw_chocobo_betting_text(byte *buffer, int color, int x, int y)
 {
-    return ff7_externals.chocobo_draw_text_77941B(buffer, color, x, y - (drawing_chocobo_results_prizes ? 4 : 1));
+    return ff7_externals.chocobo_draw_text_77941B(buffer, color, x, y - 4);
 }
 
 int draw_chocobo_results_text(byte *buffer, int color, int x, int y)
 {
     return ff7_externals.chocobo_draw_text_77941B(buffer, color, x, y - 4);
-}
-
-int16_t draw_chocobo_results_prizes()
-{
-    const int adjustment = *ff7_externals.chocobo_ui_y_adjustment;
-    *ff7_externals.chocobo_ui_y_adjustment = adjustment + 1;
-    drawing_chocobo_results_prizes = true;
-    const int16_t result = draw_chocobo_prizes();
-    drawing_chocobo_results_prizes = false;
-    *ff7_externals.chocobo_ui_y_adjustment = adjustment;
-    return result;
 }
 
 void install_chocobo_layout()
@@ -3235,9 +3212,9 @@ void install_chocobo_layout()
     const uint32_t setup = ff7_externals.chocobo_init_viewport_values_76D320;
     const uint32_t betting = ff7_externals.chocobo_betting_ui_quad_call - 0x5EC;
     const uint32_t prizes = ff7_externals.chocobo_gift_text_call_addresses[0] - 0x1B;
-    constexpr LayoutOperand number_bytes[] = {{0x6AE, 43, 44}, {0x6D9, 66, 67}};
-    constexpr LayoutOperand number_dwords[] = {{0x67D, 214, 215}};
-    constexpr LayoutOperand prize_dwords[] = {{0xA6, 169, 168}, {0xF7, 185, 184}};
+    constexpr LayoutOperand number_bytes[] = {{0x6AE, 43, 43}, {0x6D9, 66, 66}};
+    constexpr LayoutOperand number_dwords[] = {{0x67D, 214, 214}};
+    constexpr LayoutOperand prize_dwords[] = {{0xA6, 169, 169}, {0xF7, 185, 185}};
     constexpr LayoutOperand viewport_bytes[] = {{0x176, 4, 0}, {0x1A2, 124, 120}};
     constexpr LayoutOperand viewport_dwords[] = {{0x161, 4, 0}};
     if (*reinterpret_cast<const uint16_t *>(setup + 0xD9) != 0x05C7 || *reinterpret_cast<const uint16_t *>(setup + 0xED) != 0x05C7 || *reinterpret_cast<const uint16_t *>(setup + 0x101) != 0x05C7 || call_target(betting + 0x703) != prizes || call_target(ff7_externals.chocobo_name_text_call_776B76) != reinterpret_cast<uint32_t>(ff7_externals.chocobo_draw_text_77941B) || !layout_matches<byte>(betting, number_bytes) || !layout_matches<uint32_t>(betting, number_dwords) || !layout_matches<uint32_t>(prizes, prize_dwords))
@@ -3286,19 +3263,11 @@ void install_chocobo_layout()
         return;
     }
 
-    // Keep the betting overlay's inset consistent across sprites, numbers and text.
     patch_layout_bytes(setup, viewport_bytes);
     patch_layout_dwords(setup, viewport_dwords);
-    patch_layout_bytes(betting, number_bytes);
-    patch_layout_dwords(betting, number_dwords);
-    patch_layout_dwords(prizes, prize_dwords);
     replace_call_function(ff7_externals.chocobo_name_text_call_776B76, draw_chocobo_betting_text);
     for (uint32_t address : ff7_externals.chocobo_gift_text_call_addresses)
         replace_call_function(address, draw_chocobo_betting_text);
-    for (const uint32_t offset : {0x5ECu, 0x63Eu, 0x667u})
-        replace_call_function(betting + offset, submit_chocobo_betting_quad);
-    for (int i : {0, 1})
-        patch_code_word(reinterpret_cast<uint32_t>(&panels[i].corners[0][1]), 4);
     for (int i : {0, 2, 3, 4, 5, 6, 7, 8, 9})
     {
         auto &quad = panels[i];
@@ -3388,9 +3357,7 @@ void install_chocobo_results_layout()
         patch_code_float(reinterpret_cast<uint32_t>(&quad.normalized_width), 16.0f / 256.0f);
         patch_code_float(reinterpret_cast<uint32_t>(&quad.normalized_height), 16.0f / 128.0f);
     }
-    draw_chocobo_prizes = reinterpret_cast<decltype(draw_chocobo_prizes)>(prizes);
     replace_call_function(results + 0x92, draw_chocobo_results_text);
-    replace_call_function(results + 0x65D, draw_chocobo_results_prizes);
 }
 
 struct ChocoboTexture
