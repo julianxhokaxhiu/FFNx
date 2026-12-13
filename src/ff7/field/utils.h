@@ -53,7 +53,7 @@ inline bool is_fieldmap_wide()
 
 inline bool is_fieldmap_uncropped()
 {
-    return enable_uncrop && widescreen.getMode() != WM_DISABLED;
+    return enable_uncrop;
 }
 
 inline float field_get_linear_interpolated_value_float(float initial_value, float final_value, int n_steps, int step_idx)
