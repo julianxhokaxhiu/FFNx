@@ -2166,19 +2166,17 @@ uint32_t common_write_palette(uint32_t source_offset, uint32_t size, void *sourc
             return false;
         }
 
-        // make sure the palette actually changed to avoid redundant texture reloads
-        if (memcmp(((uint32_t *)VREF(tex_header, tex_format.palette_data)) + dest_offset, ((uint32_t *)source + source_offset), size * 4))
+        auto *destination = VREF(tex_header, tex_format.palette_data) + dest_offset;
+        auto *new_colors = static_cast<uint32_t *>(source) + source_offset;
+        if (destination != new_colors)
+            memmove(destination, new_colors, size * sizeof(uint32_t));
+
+        // The game may have already modified the palette in place.
+        if (!VREF(texture_set, ogl.external))
         {
-            memcpy(((uint32_t *)VREF(tex_header, tex_format.palette_data)) + dest_offset, ((uint32_t *)source + source_offset), size * 4);
-
-            if (!VREF(texture_set, ogl.external))
-            {
-                if (!VREF(texture_set, ogl.gl_set->animated_texture_handles.contains(VREF(texture_set, texturehandle[palette_index]))))
-                    newRenderer.deleteTexture(VREF(texture_set, texturehandle[palette_index]));
-
-                VRASS(texture_set, texturehandle[palette_index], 0);
-            }
-
+            if (VREF(texture_set, texturehandle[palette_index]) && !VREF(texture_set, ogl.gl_set->animated_texture_handles.contains(VREF(texture_set, texturehandle[palette_index]))))
+                newRenderer.deleteTexture(VREF(texture_set, texturehandle[palette_index]));
+            VRASS(texture_set, texturehandle[palette_index], 0);
             stats.texture_reloads++;
         }
 
