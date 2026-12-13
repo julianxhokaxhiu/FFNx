@@ -746,7 +746,7 @@ ff7_field_autosize_text_box = 0
 # Automatically fit the width of battle help and dialogue windows to their text.
 # Autosized windows remain limited to the screen dimensions.
 #~~~~~~~~~~~~~~~~~~~~~~~~
-ff7_battle_autosize_text_box = true
+ff7_battle_autosize_text_box = false
 
 # Native Japanese edition
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
