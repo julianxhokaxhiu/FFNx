@@ -3197,7 +3197,7 @@ void install_naming_layout()
 int submit_chocobo_betting_quad(chocobo_ui_quad *quad)
 {
     const int adjustment = *ff7_externals.chocobo_ui_y_adjustment;
-    *ff7_externals.chocobo_ui_y_adjustment = adjustment - 1;
+    *ff7_externals.chocobo_ui_y_adjustment = adjustment + 3;
     const int result = ff7_externals.chocobo_submit_ui_quad(quad);
     *ff7_externals.chocobo_ui_y_adjustment = adjustment;
     return result;
@@ -3216,12 +3216,19 @@ void install_chocobo_layout()
     const uint32_t setup = ff7_externals.chocobo_init_viewport_values_76D320;
     const uint32_t betting = ff7_externals.chocobo_betting_ui_quad_call - 0x5EC;
     const uint32_t prizes = ff7_externals.chocobo_gift_text_call_addresses[0] - 0x1B;
-    constexpr LayoutOperand number_bytes[] = {{0x6AE, 43, 40}, {0x6D9, 66, 63}};
-    constexpr LayoutOperand number_dwords[] = {{0x67D, 214, 211}};
+    constexpr LayoutOperand number_bytes[] = {{0x6AE, 43, 44}, {0x6D9, 66, 67}};
+    constexpr LayoutOperand number_dwords[] = {{0x67D, 214, 215}};
     constexpr LayoutOperand prize_dwords[] = {{0xA6, 169, 168}, {0xF7, 185, 184}};
+    constexpr LayoutOperand viewport_bytes[] = {{0x176, 4, 0}, {0x1A2, 124, 120}};
+    constexpr LayoutOperand viewport_dwords[] = {{0x161, 4, 0}};
     if (*reinterpret_cast<const uint16_t *>(setup + 0xD9) != 0x05C7 || *reinterpret_cast<const uint16_t *>(setup + 0xED) != 0x05C7 || *reinterpret_cast<const uint16_t *>(setup + 0x101) != 0x05C7 || call_target(betting + 0x703) != prizes || call_target(ff7_externals.chocobo_name_text_call_776B76) != reinterpret_cast<uint32_t>(ff7_externals.chocobo_draw_text_77941B) || !layout_matches<byte>(betting, number_bytes) || !layout_matches<uint32_t>(betting, number_dwords) || !layout_matches<uint32_t>(prizes, prize_dwords))
     {
         ffnx_error("FF7 PSX Chocobo: native betting layout does not match executable version %u.\n", version);
+        return;
+    }
+    if (!layout_matches<byte>(setup, viewport_bytes) || !layout_matches<uint32_t>(setup, viewport_dwords) || get_absolute_value(setup, 0x15D) != reinterpret_cast<uint32_t>(ff7_externals.chocobo_ui_y_adjustment))
+    {
+        ffnx_error("FF7 PSX Chocobo: native viewport does not match executable version %u.\n", version);
         return;
     }
     for (const uint32_t offset : {0x5ECu, 0x63Eu, 0x667u})
@@ -3261,6 +3268,8 @@ void install_chocobo_layout()
     }
 
     // Keep the betting overlay's inset consistent across sprites, numbers and text.
+    patch_layout_bytes(setup, viewport_bytes);
+    patch_layout_dwords(setup, viewport_dwords);
     patch_layout_bytes(betting, number_bytes);
     patch_layout_dwords(betting, number_dwords);
     patch_layout_dwords(prizes, prize_dwords);

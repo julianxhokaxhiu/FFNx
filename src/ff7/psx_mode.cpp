@@ -49,7 +49,6 @@ FramebufferPresentation get_framebuffer_presentation()
         case MODE_MENU:
         case MODE_MAIN_MENU:
         case MODE_HIGHWAY:
-        case MODE_CHOCOBO:
         case MODE_SNOWBOARD:
         case MODE_SUBMARINE:
         case MODE_COASTER:
