@@ -29,6 +29,7 @@
 #include "../globals.h"
 
 #include "../ff7/widescreen.h"
+#include "../ff7/psx_japanese_text.h"
 #include "../ff8/widescreen.h"
 
 #define SAFE_GFXOBJ_CHECK(X, Y) ((X) && (X) == (struct graphics_object *)(Y))
@@ -134,6 +135,9 @@ uint32_t gl_special_case(uint32_t primitivetype, uint32_t vertextype, struct nve
 
         if (mode == MODE_FIELD || mode == MODE_WORLDMAP)
         {
+            if (ff7_psx_mode && is_psx_window_ui(graphics_object))
+                force_defer = true;
+
             // Field and world share the dialog renderer; keep native windows ordered with external prompts.
             if (SAFE_GFXOBJ_CHECK(graphics_object, ff7_externals.menu_objects->window_bg))
                 force_defer = true;

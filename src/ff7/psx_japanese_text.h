@@ -5,6 +5,7 @@
 void load_psx_window_ui(struct struc_3 *context, struct ff7_game_obj *game_object);
 void draw_psx_window_ui(struct ff7_game_obj *game_object);
 void reset_psx_window_ui();
+bool is_psx_window_ui(const struct graphics_object *object);
 void install_psx_window_ui(uint32_t number, uint32_t clock, uint32_t cursor, uint32_t sprite);
 
 void load_psx_japanese_graphics(struc_3 *context, char *template_path, ff7_game_obj *game_object);

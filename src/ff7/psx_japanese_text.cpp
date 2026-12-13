@@ -145,6 +145,16 @@ void draw_psx_window_ui(ff7_game_obj *game_object)
     gl_set_blend_func(blend_mode);
 }
 
+bool is_psx_window_ui(const graphics_object *object)
+{
+    if (!object)
+        return false;
+    for (const auto *layer : psx_window_ui)
+        if (object == reinterpret_cast<const graphics_object *>(layer))
+            return true;
+    return false;
+}
+
 void reset_psx_window_ui()
 {
     for (auto *object : psx_window_ui)
