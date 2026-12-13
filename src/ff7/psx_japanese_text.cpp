@@ -111,7 +111,6 @@ void load_psx_japanese_graphics(struc_3 *context, char *template_path, ff7_game_
     install_psx_japanese_battle_text();
     install_psx_japanese_reward_text();
     install_psx_japanese_small_menus();
-    ffnx_info("Japanese PSX font ready: six native 12x12 glyph banks\n");
 }
 
 void load_psx_window_ui(struc_3 *context, ff7_game_obj *game_object)
@@ -585,7 +584,6 @@ static void install_psx_japanese_small_menus()
             replace_call_function(group.base + offset, psx_japanese_small_text_width);
     }
     installed = true;
-    ffnx_info("Japanese PSX small menu text ready: %u native call sites\n", call_count);
 }
 
 static int psx_japanese_save_column_width(byte *)
@@ -637,9 +635,7 @@ static void install_psx_japanese_save_menu()
         replace_call_function(card + offset, reinterpret_cast<void *>(small_text));
     // SAVEMENU draws the colon one pixel below the digits, before font insets.
     patch_code_byte(card + 0xF8, clock_number_y + 1 - small_text_vertical_inset);
-    ffnx_info("Japanese PSX save clock ready: separator baseline %u, digits %u\n", clock_number_y + 1, clock_number_y);
     installed = true;
-    ffnx_info("Japanese PSX save text ready: PC 5x2 layout with native 8x8 labels\n");
 }
 
 static void install_psx_japanese_main_menu()
@@ -684,10 +680,8 @@ static void install_psx_japanese_main_menu()
     {
         patch_code_byte(clock_separators[0] - 9, 9 - small_text_vertical_inset);
         memset_code(clock_separators[1], 0x90, 5);
-        ffnx_info("Japanese PSX clock ready: native colon baseline and minute/second gap\n");
     }
     installed = true;
-    ffnx_info("Japanese PSX main-menu labels ready: native 8x8 text and limit-level spacing\n");
 }
 
 static int draw_small_menu_character(int x, int y, int color, uint16_t letter, float z)
@@ -733,7 +727,6 @@ static void install_psx_japanese_battle_text()
         replace_call_function(call, draw_small_menu_character);
     replace_call_function(commands + 0x79F, psx_japanese_small_text_width);
     installed = true;
-    ffnx_info("Japanese PSX battle text ready: native 8x8 commands, 12x12 party names\n");
 }
 
 static void install_psx_japanese_reward_text()
@@ -789,7 +782,6 @@ static void install_psx_japanese_reward_text()
     patch_code_byte(native_result + 0x454, 36);
     replace_call_function(level_up_call, psx_japanese_draw_small_text);
     installed = true;
-    ffnx_info("Japanese PSX reward labels ready: native 8x8 labels and LEVEL UP banner\n");
 }
 
 int psx_japanese_text_width(byte *text)
