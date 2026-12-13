@@ -268,7 +268,7 @@ void ff8_esc_menu_init()
             t = &translation;
     }
 
-    const ff8_text_layer layer("esc_menu");
+    const FF8TextLayer::Translations layer("esc_menu");
 
     for (int i = 0; i < ESC_MENU_COUNT; ++i)
         texts[i] = japanese ? t->rows[i] : layer.apply(ff8_encode_text(t->rows[i]), i);

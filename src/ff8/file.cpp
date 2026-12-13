@@ -157,6 +157,39 @@ bool ff8_fs_direct_file_exists(const char *archive_path)
     return set_direct_path(archive_path, direct_path, sizeof(direct_path));
 }
 
+bool ff8_language_paths(char *fs_lang, char *wmset_lang)
+{
+    switch (game_language)
+    {
+    case GAME_LANGUAGE_EN:
+        strcpy(fs_lang, "eng");
+        strcpy(wmset_lang, "us");
+        return true;
+    case GAME_LANGUAGE_FR:
+        strcpy(fs_lang, "fre");
+        strcpy(wmset_lang, "fr");
+        return true;
+    case GAME_LANGUAGE_DE:
+        strcpy(fs_lang, "ger");
+        strcpy(wmset_lang, "gr");
+        return true;
+    case GAME_LANGUAGE_SP:
+        strcpy(fs_lang, "spa");
+        strcpy(wmset_lang, "sp");
+        return true;
+    case GAME_LANGUAGE_IT:
+        strcpy(fs_lang, "ita");
+        strcpy(wmset_lang, "it");
+        return true;
+    case GAME_LANGUAGE_JP:
+        strcpy(fs_lang, "jp");
+        strcpy(wmset_lang, "jp");
+        return true;
+    }
+
+    return false;
+}
+
 bool ff8_fs_is_localized_file(const char *path)
 {
     if (!ff8_remastered_edition || game_language <= GAME_LANGUAGE_EN)

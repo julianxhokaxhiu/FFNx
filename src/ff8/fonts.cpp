@@ -357,13 +357,13 @@ static bool is_western_font_loaded()
     return fonts_western != nullptr && fonts_western->graphics_object48 != nullptr && fonts_western->graphics_object4C != nullptr;
 }
 
-// A letter of two bytes. From 28, it is one of the font of the room, or of the western font (FF8_WESTERN_FONT).
+// A letter of two bytes. From 28, it is one of the font of the room, or of the western font (FF8TextLayer::WESTERN_FONT).
 static int get_two_bytes_character(int page, uint8_t letter)
 {
     // The Japanese files of the Remastered edition do not have the western font
-    if (page == FF8_WESTERN_FONT && letter != 0 && !is_western_font_loaded())
+    if (page == FF8TextLayer::WESTERN_FONT && letter != 0 && !is_western_font_loaded())
     {
-        return uint8_t(ff8_japanese_capitals(std::string_view((const char *)&letter, 1))[0]) - 32;
+        return uint8_t(FF8TextLayer::toJapaneseCapitals(std::string_view((const char *)&letter, 1))[0]) - 32;
     }
 
     return page > 27 ? (letter + 224 * page - 6304) | 0x400 : letter + 224 * page - 5408;
@@ -373,7 +373,7 @@ static int get_two_bytes_character(int page, uint8_t letter)
 // first byte of a letter.
 static int get_western_letter(int character)
 {
-    constexpr int first = (32 + 224 * FF8_WESTERN_FONT - 6304) | 0x400;
+    constexpr int first = (32 + 224 * FF8TextLayer::WESTERN_FONT - 6304) | 0x400;
     const int letter = character - first;
 
     return letter < FF8_WESTERN_LETTER_COUNT ? letter : -1;
@@ -381,7 +381,7 @@ static int get_western_letter(int character)
 
 static bool is_western_character(int character)
 {
-    constexpr int first = (224 * FF8_WESTERN_FONT - 6304) | 0x400;
+    constexpr int first = (224 * FF8TextLayer::WESTERN_FONT - 6304) | 0x400;
 
     return character >= first;
 }
@@ -1008,7 +1008,7 @@ int ff8_fonts_get_text_dimensions(uint8_t *text_data, bool continue_on_new_line)
 
 int ff8_fonts_get_text_dimensions_font8(uint8_t *text_data)
 {
-    if (strchr((const char *)text_data, FF8_WESTERN_FONT) != nullptr)
+    if (strchr((const char *)text_data, FF8TextLayer::WESTERN_FONT) != nullptr)
     {
         return ff8_fonts_get_text_dimensions(text_data, false);
     }
@@ -1084,7 +1084,7 @@ ff8_draw_menu_sprite_texture_infos *ff8_fonts_parse_and_render_menu_texts_1(int 
 // The small font has no western letters
 ff8_draw_menu_sprite_texture_infos *ff8_fonts_draw_text_font8(int *a1, ff8_draw_menu_sprite_texture_infos *texture_infos, int x, int y, uint8_t *text_data, int current_color)
 {
-    if (text_data != nullptr && strchr((const char *)text_data, FF8_WESTERN_FONT) != nullptr)
+    if (text_data != nullptr && strchr((const char *)text_data, FF8TextLayer::WESTERN_FONT) != nullptr)
     {
         return ff8_fonts_parse_and_render_menu_texts_1(a1, texture_infos, x, y, text_data, current_color);
     }
@@ -1353,7 +1353,7 @@ ff8_draw_menu_sprite_texture_infos *ff8_fonts_parse_and_render_battle_texts_2(in
 // The game measures the names of the party itself, without the letters of the western font
 int ff8_fonts_draw_battle_hud_name(ff8_battle_hud_character *character, int a2, int a3)
 {
-    if (character->name != nullptr && strchr((const char *)character->name, FF8_WESTERN_FONT) != nullptr)
+    if (character->name != nullptr && strchr((const char *)character->name, FF8TextLayer::WESTERN_FONT) != nullptr)
     {
         character->name_width = uint16_t(ff8_fonts_get_text_dimensions(const_cast<uint8_t *>(character->name), false));
     }

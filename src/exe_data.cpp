@@ -28,7 +28,7 @@
 #include "patch.h"
 #include "saveload.h"
 #include "ff8/file.h"
-#include "ff8/text_files.h"
+#include "ff8/text_layer.h"
 #include "ff8/battle/monsters.h"
 
 constexpr char *FF8_EXE_BATTLE_SCANS = "battle_scans";
@@ -331,7 +331,7 @@ uint8_t *ff8_override_msd_data(const char *name, uint8_t *&msd_texts, bool &file
         msd_texts = ff8_open_msd(filename, &size);
     }
 
-    msd_texts = ff8_translate_exe_texts(name, msd_texts, size);
+    msd_texts = ff8TextLayer.translateExeTexts(name, msd_texts, size);
     file_is_absent = msd_texts == nullptr;
 
     if (data_size != nullptr)

@@ -17,99 +17,144 @@
 #pragma once
 
 #include <stdint.h>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
-// Reads <direct_mode_path>/<lang>/text/<name>, or else <direct_mode_path>/text/<name>. False if neither exists.
-bool ff8_read_text_file(const char *name, std::string &data);
-
-// Whether a language mod brings translated texts: text/namedic.msd exists and the game is the English one. Nothing changes
-// otherwise.
-bool ff8_text_layer_enabled();
-
-// The Japanese mode (game_language) has a font without small Latin letters, and its codes are not the western ones. There, a
-// text that is not translated has this code before each letter, to draw it with the western font (see fonts.cpp).
-constexpr uint8_t FF8_WESTERN_FONT = 0x1F;
-
-// A western text with the capitals and the digits of the Japanese font.
-std::string ff8_japanese_capitals(std::string_view text);
-
-// Whether the texts of a file are already Japanese ones, in the Japanese mode: a mod can bring its own.
-bool ff8_is_japanese(std::string_view texts);
-
-// The original texts of a game file and their translations, from a text/<name>.msd: a .msd with two texts for each text of
-// the game file, the original one then its translation.
-struct ff8_text_list
-{
-    std::vector<std::string> originals;
-    std::vector<std::string> translations;
-
-    uint32_t count() const
-    {
-        return uint32_t(originals.size());
-    }
-
-    // The translation of a text, nullptr when it is not the original one.
-    const std::string *find(std::string_view text, uint32_t position) const;
-};
-
-// Translated texts put over the texts of a game file once it is loaded, so one language mod works with any version of
-// the file another mod brings. A mod can have the translation of its own texts in direct/<lang>/text, used before the one of
-// the language mod in direct/text.
+// The FF8 text layer, see docs/mods/text_layer.md: a language mod brings only the texts, in direct/text, and they are put over
+// the game files once they are loaded, whichever mod the file comes from.
 //
-// A text is translated only while it is still the original one: a mod keeps the texts it changed or added.
-class ff8_text_layer
+// All the game texts go through this class:
+// - kernel.bin (translateKernel)
+// - the monster files c0mNNN.dat (translateBattleFile)
+// - the texts of the EXE (translateExeTexts)
+// - the rooms, the world map, mngrp.bin and the other menu files (hooks on the file reads)
+// - the names of a new game and of the save files (hooks on the save menu)
+// - the texts of FFNx itself (Translations)
+class FF8TextLayer
 {
   public:
-    explicit ff8_text_layer(const char *name);
+    // In a text of the Japanese mode: the next byte is a letter of the western font
+    static constexpr uint8_t WESTERN_FONT = 0x1F;
 
-    // Number of texts of the longest list, 0 when there is no translation.
-    uint32_t count() const;
-
-    // The list of the mod, then the one of the language mod, when they exist.
-    const std::vector<ff8_text_list> &lists() const
+    // The translations of one .msd file of direct/text: the list of a mod for its own texts, then the one of the language mod.
+    // The file has two texts for each text of the game: the original one, then its translation.
+    class Translations
     {
-        return lists_;
-    }
-
-    // A text that is not translated, with its words spelled out: it uses the original word list. In the Information menu,
-    // a link has two bytes after its code.
-    static std::string keep(std::string_view text, bool has_links = false);
-
-    // The same for a name of at most `size` bytes.
-    static std::string keep_name(std::string_view text, size_t size);
-
-    // The translation of a text, nullptr to keep it.
-    const std::string *find(std::string_view text, uint32_t position) const;
-
-    // The text to use in the file: its translation, or the same text.
-    std::string apply(std::string_view text, uint32_t position, bool has_links = false) const
-    {
-        if (text.empty())
+      public:
+        struct List
         {
-            return added(position);
+            std::vector<std::string> originals;
+            std::vector<std::string> translations;
+
+            uint32_t count() const
+            {
+                return uint32_t(originals.size());
+            }
+
+            // The translation of a text, nullptr when it is not the original one.
+            const std::string *find(std::string_view text, uint32_t position) const;
+        };
+
+        explicit Translations(const char *name);
+
+        // Number of texts of the longest list, 0 when there is no translation.
+        uint32_t count() const;
+
+        const std::vector<List> &lists() const
+        {
+            return lists_;
         }
-        const std::string *translation = find(text, position);
-        return translation != nullptr ? *translation : keep(text, has_links);
-    }
 
-    // The text to use when the file is the original one.
-    std::string text(uint32_t position) const;
+        // The translation of a text, nullptr to keep it.
+        const std::string *find(std::string_view text, uint32_t position) const;
 
-    // The original text, with the codes drawing two letters spelled out.
-    std::string original(uint32_t position) const;
+        // The text to use in the file: its translation, or the same text. In the Information menu, a link has two bytes
+        // after its code.
+        std::string apply(std::string_view text, uint32_t position, bool has_links = false) const;
 
-    // A text the language adds at a position where the original file has none, empty otherwise.
-    std::string added(uint32_t position) const;
+        // The text to use when the file is the original one.
+        std::string text(uint32_t position) const;
+
+        // The original text, with the codes drawing two letters spelled out.
+        std::string original(uint32_t position) const;
+
+        // A text the language adds at a position where the original file has none, empty otherwise.
+        std::string added(uint32_t position) const;
+
+      private:
+        std::vector<List> lists_;
+    };
+
+    // Installs the hooks when the language mod has the word list (text/namedic.msd). Call it once, before the kernel
+    // abilities: they hook the same calls of the save menu and call these hooks.
+    void init();
+
+    bool isEnabled() const;
+
+    // Returns the size of the translated kernel.bin, at most `capacity`.
+    uint32_t translateKernel(char *data, uint32_t size, uint32_t capacity);
+
+    // c0mNNN.dat, translated in place
+    void translateBattleFile(const char *filename, uint8_t *data);
+
+    // The texts of the EXE (see exe_data): `data` is the .msd of the mod, or nullptr. Returns new data, or `data`.
+    uint8_t *translateExeTexts(const char *name, uint8_t *data, int &size);
+
+    // The same text with the capitals and the digits of the Japanese font
+    static std::string toJapaneseCapitals(std::string_view text);
 
   private:
-    std::vector<ff8_text_list> lists_;
+    // ---- Files read by the game ----
+    static int __cdecl onReadFile(const char *filename, void *destination);
+    static int __cdecl onReadFileRange(const char *filename, int offset, int size, void *destination);
+    static int __cdecl onLoadMenuFile(void **destination, const char *filename);
+
+    int readOriginalFile(const char *filename, void *destination);
+    int readOriginalFileRange(const char *filename, int offset, int size, void *destination);
+
+    uint32_t readFileReplaceId = 0;
+    uint32_t readFileRangeReplaceId = 0;
+
+    // ---- Rooms ----
+    std::string translateRoomTexts(const std::string &room, const char *filename, std::string_view data);
+    std::string translateRoomScript(const std::string &room, std::string_view data);
+    bool isOriginalRoom(const std::string &room, const char *textsFilename, std::string_view texts);
+
+    // The last room whose texts were read and its script, when the language has the whole room
+    std::string wholeRoom;
+    std::string wholeRoomScript;
+
+    // ---- Menu files ----
+    std::string translateMenuFile(const char *filename, const std::string &data);
+    std::optional<std::string> translateAngeloMoves(const char *filename);
+
+    // ---- mngrp.bin ----
+    void loadMngrp(const char *headerFilename);
+
+    bool mngrpLoaded = false;
+    std::string mngrpHeader; // mngrphd.bin, once translated
+    std::string mngrpData;   // mngrp.bin, once translated
+
+    // ---- Names of a new game and of the save files ----
+    static int __cdecl onNewGame();
+    template <uint32_t Name> static void __cdecl onCopyExeName(char *destination, const char *source);
+    static void __cdecl onLoadSave(const void *source, void *destination, uint32_t size);
+    static int __cdecl onCreateSaveImage(int slot, uint8_t *image);
+    static int __cdecl onDrawSaveEntry(uint8_t *menu, int a2, int a3, int x, int y, int entry);
+
+    void forgetLoadedNames();
+
+    // The names of the loaded file, to write the same ones again: a long one loses its small letters in the Japanese mode.
+    struct LoadedName
+    {
+        std::string western;
+        std::string japanese;
+    };
+    std::vector<LoadedName> loadedNames;
+    // First default name of the language of the loaded file
+    uint32_t savedLanguage = 0;
 };
 
-// Writes the translation of a name of the save data, or the same name.
-void ff8_translate_name(uint8_t (&name)[12], uint32_t position, const ff8_text_layer &names, const char *source);
-
-// Default names of a New Game: the GFs (init.out), then Squall, Rinoa, Angelo, Boko and Griever (EXE). In the Japanese mode,
-// also the names of the save files.
-void ff8_text_layer_init();
+extern FF8TextLayer ff8TextLayer;

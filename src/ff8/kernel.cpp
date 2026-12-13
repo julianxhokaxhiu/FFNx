@@ -17,7 +17,6 @@
 #include "kernel.h"
 #include "kernel_magic.h"
 #include "kernel_ability.h"
-#include "text_files.h"
 #include "text_layer.h"
 
 static constexpr uint32_t record_sizes[] = {
@@ -63,8 +62,8 @@ uint32_t ff8_kernel_record_size(ff8_kernel_section section)
 
 void ff8_kernel_init()
 {
-    ff8_text_layer_init();
-    ff8_text_files_init();
+    // Before the kernel abilities, which hook the same calls of the save menu
+    ff8TextLayer.init();
     // The magic hook also reads the item and battle command sections when kernel.bin loads
     ff8_kernel_magic_init();
     ff8_kernel_ability_init();

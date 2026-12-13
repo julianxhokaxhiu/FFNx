@@ -3072,39 +3072,6 @@ void concat_lang_str(PCHAR buffer)
     }
 }
 
-bool ff8_language_paths(char *fs_lang, char *wmset_lang)
-{
-    switch (game_language)
-    {
-    case GAME_LANGUAGE_EN:
-        strcpy(fs_lang, "eng");
-        strcpy(wmset_lang, "us");
-        return true;
-    case GAME_LANGUAGE_FR:
-        strcpy(fs_lang, "fre");
-        strcpy(wmset_lang, "fr");
-        return true;
-    case GAME_LANGUAGE_DE:
-        strcpy(fs_lang, "ger");
-        strcpy(wmset_lang, "gr");
-        return true;
-    case GAME_LANGUAGE_SP:
-        strcpy(fs_lang, "spa");
-        strcpy(wmset_lang, "sp");
-        return true;
-    case GAME_LANGUAGE_IT:
-        strcpy(fs_lang, "ita");
-        strcpy(wmset_lang, "it");
-        return true;
-    case GAME_LANGUAGE_JP:
-        strcpy(fs_lang, "jp");
-        strcpy(wmset_lang, "jp");
-        return true;
-    }
-
-    return false;
-}
-
 void get_data_lang_path(PCHAR buffer, bool absolute)
 {
     if (absolute)

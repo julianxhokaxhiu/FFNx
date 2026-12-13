@@ -207,7 +207,7 @@ void ff8_menu_volume_init()
             t = &translation;
     }
 
-    const ff8_text_layer layer("sound_menu");
+    const FF8TextLayer::Translations layer("sound_menu");
 
     for (int i = 0; i <= SOUND_COUNT; ++i)
     {
