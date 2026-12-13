@@ -433,6 +433,7 @@ void Widescreen::initParamsFromConfig()
         if (background_top <= camera_range.bottom - 240)
             camera_range.top = std::max(camera_range.top, background_top);
     }
+    uncrop_camera_top_adjustment = camera_range.top - field_triggers_header_ptr->camera_range.top;
     if (camera_range.right - camera_range.left >= game_width / 2 + abs(wide_viewport_x))
         widescreen_mode = WM_EXTEND_WIDE;
     else
@@ -459,7 +460,10 @@ void Widescreen::initParamsFromConfig()
         if (auto bottomNode = node["bottom"])
             camera_range.bottom = bottomNode.value_or(0);
         if (auto topNode = node["top"])
+        {
             camera_range.top = topNode.value_or(0);
+            uncrop_camera_top_adjustment = 0;
+        }
         if (auto hOffsetNode = node["h_offset"])
             h_offset = hOffsetNode.value_or(0);
         if (auto vOffsetNode = node["v_offset"])

@@ -61,6 +61,7 @@ class Widescreen
     void initMovieParamsFromConfig(char *name);
 
     const field_camera_range &getCameraRange();
+    field_camera_range getDiagonalCameraRange();
     int getHorizontalOffset();
     int getVerticalOffset();
     bool isResetVerticalPos();
@@ -83,6 +84,7 @@ class Widescreen
     toml::parse_result movie_config;
 
     field_camera_range camera_range;
+    int uncrop_camera_top_adjustment = 0;
     int h_offset = 0;
     int v_offset = 0;
     bool is_reset_vertical_pos = false;
@@ -97,6 +99,13 @@ class Widescreen
 inline const field_camera_range &Widescreen::getCameraRange()
 {
     return camera_range;
+}
+
+inline field_camera_range Widescreen::getDiagonalCameraRange()
+{
+    auto range = camera_range;
+    range.top = static_cast<short>(range.top - uncrop_camera_top_adjustment);
+    return range;
 }
 
 inline int Widescreen::getHorizontalOffset()
