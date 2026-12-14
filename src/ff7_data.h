@@ -179,6 +179,9 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
     ff7_externals.battle_fanfare_music = get_relative_call(ff7_externals.battle_fight_end, 0x25);
     ff7_externals.battle_sub_427C22 = get_relative_call(ff7_externals.battle_sub_42DAE5, 0xF);
     ff7_externals.battle_menu_update_6CE8B3 = get_relative_call(battle_main_loop, 0x368);
+    uint32_t battle_update_actor_timers = get_relative_call(ff7_externals.battle_menu_update_6CE8B3, 0x13D);
+    WORD *battle_atb_gauges = (WORD *)get_absolute_value(battle_update_actor_timers, 0x3FB);
+    ff7_externals.battle_atb_gauge_pointers = {battle_atb_gauges, battle_atb_gauges + 544, battle_atb_gauges + 1088};
     ff7_externals.battle_sub_6DB0EE = get_relative_call(ff7_externals.battle_menu_update_6CE8B3, 0xD9);
     ff7_externals.is_battle_paused = (char *)get_absolute_value(ff7_externals.battle_menu_update_6CE8B3, 0xC3);
     ff7_externals.battle_actor_data = (battle_actor_data *)get_absolute_value(ff7_externals.battle_sub_6DB0EE, 0x276);
