@@ -445,6 +445,9 @@ void *ff7_engine_exit_game_mode(ff7_game_obj *game_object)
                 // Otherwise the first action scan finishes the old actor's turn and clears its new ATB.
                 *ff7_externals.battle_previous_action_actor = -1;
 
+                // A queued actor would reopen the command menu before the intro camera finishes.
+                std::fill(ff7_externals.battle_ready_actor_queue.begin(), ff7_externals.battle_ready_actor_queue.end(), 0xFF);
+
                 // Battle entry clears actor timers, but the HUD draws their old copies before updating them.
                 for (auto gauge : ff7_externals.battle_atb_gauge_pointers)
                     *gauge = 0;

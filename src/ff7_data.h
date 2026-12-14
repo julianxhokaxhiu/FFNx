@@ -781,6 +781,8 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
 
     // auto attack gamehacks
     ff7_externals.handle_actor_ready = ff7_externals.battle_menu_state_fn_table[0];
+    uint32_t battle_get_ready_actor = get_relative_call(ff7_externals.handle_actor_ready, 0xFD);
+    ff7_externals.battle_ready_actor_queue = std::span((byte *)get_absolute_value(battle_get_ready_actor, 0xD), 16);
     ff7_externals.battle_menu_state = (WORD *)get_absolute_value(ff7_externals.handle_actor_ready, 0x17B);
     ff7_externals.set_battle_menu_state_data = get_relative_call(ff7_externals.handle_actor_ready, 0x187);
     ff7_externals.dispatch_chosen_battle_action = get_relative_call(ff7_externals.battle_sub_6DB0EE, 0x50E);
