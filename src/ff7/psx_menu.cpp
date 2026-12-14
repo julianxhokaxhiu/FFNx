@@ -3282,6 +3282,13 @@ void install_chocobo_layout()
     }
 }
 
+int submit_chocobo_results_digit(chocobo_ui_quad *quad)
+{
+    auto aligned = *quad;
+    --aligned.corners[0][1];
+    return ff7_externals.chocobo_submit_ui_quad(&aligned);
+}
+
 void install_chocobo_results_layout()
 {
     if (!ff7_psx_mode)
@@ -3307,12 +3314,13 @@ void install_chocobo_results_layout()
     constexpr int panel_v[] = {0, 48, 16, 49, 82, 115, 148, 181, 100};
     constexpr int label_texture[] = {6, 12, 12, 10, 10, 10, 10, 6, 11, 11, 13};
     constexpr int label_y[] = {155, 36, 68, 108, 139, 168, 198, 10, 37, 70, 15};
-    bool compatible = layout_matches<uint32_t>(rows, name_rows);
+    constexpr LayoutOperand header_words[] = {{0x5D2, 10, 9}, {0x624, 10, 9}};
+    bool compatible = layout_matches<uint32_t>(rows, name_rows) && layout_matches<uint16_t>(results, header_words);
     for (int i = 0; i < 9; ++i)
         compatible &= panels[i].texture == (i < 2 || i == 8 ? 2 : 3) && panels[i].corners[0][1] == panel_y[i] && panels[i].width == panel_width[i] && panels[i].height == (i < 2 ? 34 : i == 8 ? 79 : i == 7 ? 23 : 26) && panels[i].u == (i < 2 || i == 8 ? 16 : 0) && panels[i].v == panel_v[i];
     for (int i = 0; i < 11; ++i)
         compatible &= labels[i].texture == label_texture[i] && labels[i].corners[0][1] == label_y[i];
-    compatible &= labels[1].u == 0 && labels[1].v == 0 && labels[2].u == 0 && labels[2].v == 26;
+    compatible &= labels[1].u == 0 && labels[1].v == 0 && labels[2].u == 0 && labels[2].v == 26 && labels[9].corners[0][0] == 220;
     for (int i = 0; i < 6; ++i)
         compatible &= digits[i].texture == 11 && digits[i].u == 48 + 16 * i && digits[i].v == 0 && digits[i].width == 15 && digits[i].height == 16;
     if (!compatible)
@@ -3322,6 +3330,8 @@ void install_chocobo_results_layout()
     }
 
     patch_layout_dwords(rows, name_rows);
+    for (const auto &operand : header_words)
+        patch_code_word(results + operand.offset, static_cast<uint16_t>(operand.psx));
     for (int i = 0; i < 9; ++i)
     {
         auto &quad = panels[i];
@@ -3341,6 +3351,10 @@ void install_chocobo_results_layout()
         auto &quad = labels[i];
         if (i == 2)
             patch_code_word(reinterpret_cast<uint32_t>(&quad.v), 31);
+        if (i == 7 || i == 10)
+            patch_code_word(reinterpret_cast<uint32_t>(&quad.corners[0][1]), label_y[i] - 1);
+        if (i == 9)
+            patch_code_word(reinterpret_cast<uint32_t>(&quad.corners[0][0]), 222);
         const float texture_width = quad.texture == 12 ? 32.0f : 256.0f;
         const float texture_height = quad.texture == 12 ? 64.0f : quad.texture == 13 ? 32.0f : quad.texture == 10 ? 256.0f : 128.0f;
         patch_code_float(reinterpret_cast<uint32_t>(&quad.normalized_u), quad.u / texture_width);
@@ -3358,6 +3372,7 @@ void install_chocobo_results_layout()
         patch_code_float(reinterpret_cast<uint32_t>(&quad.normalized_height), 16.0f / 128.0f);
     }
     replace_call_function(results + 0x92, draw_chocobo_results_text);
+    replace_call_function(results + 0x1D8, submit_chocobo_results_digit);
 }
 
 struct ChocoboTexture
