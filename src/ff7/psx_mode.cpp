@@ -35,9 +35,11 @@ FramebufferPresentation get_framebuffer_presentation()
             presentation.sourceHeight = 224.0f / 240.0f;
         break;
     case MODE_CONDOR:
-        presentation.sourceHeight = 216.0f / 240.0f;
-        // The native PC viewport begins at line 10 inside the 240-line frame.
+        // Center the picture rather than the signal's eight-line top margin.
+        presentation.sourceHeight = 208.0f / 240.0f;
         presentation.sourceY = 10.0f / 240.0f;
+        presentation.topInset = 16.0f / 240.0f;
+        presentation.bottomInset = 16.0f / 240.0f;
         break;
     }
     if (ff7_psx_crop_overscan)
@@ -47,8 +49,8 @@ FramebufferPresentation get_framebuffer_presentation()
         case MODE_WORLDMAP:
             break;
         case MODE_CONDOR:
-            presentation.topInset = 4.0f / 224.0f;
-            presentation.bottomInset = 4.0f / 224.0f;
+            presentation.topInset = 8.0f / 224.0f;
+            presentation.bottomInset = 8.0f / 224.0f;
             break;
         default:
             // Normalized coordinates also cover 16+16 lines of overscan at 480.

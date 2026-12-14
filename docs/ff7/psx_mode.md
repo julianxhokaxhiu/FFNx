@@ -7,8 +7,9 @@ archive described below.
 Set `ff7_psx_crop_overscan = false` to disable the default CRT-style crop.
 When enabled, 240-line modes, including minigames, crop eight lines from each
 vertical edge and scale the remaining 224 lines to the output height. World map
-is uncropped; Fort Condor keeps all 216 lines with four black lines above and
-below in the 224-line visible area.
+is uncropped. Fort Condor's 208-line picture is vertically centered, with eight
+black lines above and below in the 224-line visible area. With overscan disabled,
+it has 16 black lines above and below within the full 240-line frame.
 
 ## What to replace
 
