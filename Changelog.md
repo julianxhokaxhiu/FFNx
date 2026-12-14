@@ -6,6 +6,7 @@
 
 - Audio: Reduce latency issues and introduce frequency autodetection ( https://github.com/julianxhokaxhiu/FFNx/issues/1075 )
 - External music: Upgrade OpenPSF to 2.2.0, BIOS is optional and PSF output is more faithful to the PSX ( https://github.com/julianxhokaxhiu/FFNx/pull/1135 )
+- Modding: Allows mod to register their own new external texture ( https://github.com/julianxhokaxhiu/FFNx/pull/1149 )
 - Input: Deprecate DInput/XInput in favour of SDL3. This will allow us to support out of the box controllers like Nintendo Switch, 8BitDo, etc.
 - Rendering: Vulkan now supports HDR10 rendering
 - Rendering: Improve HDR autodetection to read the correct values based on which game the screen is running

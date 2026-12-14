@@ -1610,7 +1610,64 @@ void blit_framebuffer_texture(struct texture_set *texture_set, struct tex_header
 }
 
 // load modpath texture for tex file, returns true if successful
-uint32_t load_external_texture(void *image_data, uint32_t dataSize, struct texture_set *texture_set, struct tex_header *tex_header, uint32_t originalWidth, uint32_t originalHeight, uint32_t saveload_palette_index)
+// Texture data a mod's DLL gives the game from its own memory (nxRegisterTexture), with the name mods/Textures knows it by
+struct registered_texture
+{
+    const uint8_t *begin;
+    const uint8_t *end;
+    std::string name;
+};
+static std::vector<registered_texture> registered_textures;
+
+bool register_texture(const void *data, uint32_t size, const char *name)
+{
+    if (data == nullptr || size == 0 || name == nullptr || *name == '\0' || strlen(name) >= MAX_PATH / 2)
+    {
+        if (trace_all || trace_loaders)
+            ffnx_trace("%s: no data or no valid name (%s)\n", __func__, name != nullptr ? name : "null");
+
+        return false;
+    }
+
+    const uint8_t *begin = (const uint8_t *)data;
+
+    if (trace_all || trace_loaders)
+        ffnx_trace("%s: %s at 0x%X, %u bytes\n", __func__, name, begin, size);
+
+    for (registered_texture &registered : registered_textures)
+    {
+        if (registered.begin == begin)
+        {
+            registered = registered_texture{begin, begin + size, name};
+            return true;
+        }
+    }
+
+    registered_textures.push_back(registered_texture{begin, begin + size, name});
+
+    return true;
+}
+
+const char *registered_texture_name(const void *data, const uint8_t **begin, uint32_t *size)
+{
+    for (const registered_texture &registered : registered_textures)
+    {
+        if ((const uint8_t *)data >= registered.begin && (const uint8_t *)data < registered.end)
+        {
+            if (begin != nullptr)
+                *begin = registered.begin;
+
+            if (size != nullptr)
+                *size = uint32_t(registered.end - registered.begin);
+
+            return registered.name.c_str();
+        }
+    }
+
+    return nullptr;
+}
+
+uint32_t load_external_texture(void *image_data, uint32_t dataSize, struct texture_set *texture_set, struct tex_header *tex_header, const char *texture_name, uint32_t originalWidth, uint32_t originalHeight, uint32_t saveload_palette_index)
 {
     VOBJ(texture_set, texture_set, texture_set);
     VOBJ(tex_header, tex_header, tex_header);
@@ -1640,13 +1697,13 @@ uint32_t load_external_texture(void *image_data, uint32_t dataSize, struct textu
         }
     }
 
-    if ((uint32_t)VREF(tex_header, file.pc_name) > 32 && !save_textures)
+    if ((uint32_t)texture_name > 32 && !save_textures)
     {
         if (trace_all || trace_loaders)
-            ffnx_trace("texture file name: %s\n", VREF(tex_header, file.pc_name));
+            ffnx_trace("texture file name: %s\n", texture_name);
 
         // Don't use palette index on fallback (for keeping compatibility with Tonberry mods)
-        if (ff8 && _strnicmp(VREF(tex_header, file.pc_name), "field/mapdata/", strlen("field/mapdata/") - 1) == 0)
+        if (ff8 && _strnicmp(texture_name, "field/mapdata/", strlen("field/mapdata/") - 1) == 0)
             saveload_palette_index |= 0x80000000;
 
         if (hasRemasteredName && ModdedTexture::hasRemasteredArchiveTextureOverride(remasteredFilename + 6))
@@ -1656,14 +1713,14 @@ uint32_t load_external_texture(void *image_data, uint32_t dataSize, struct textu
 
         if (texture == 0)
         {
-            texture = load_texture(image_data, dataSize, VREF(tex_header, file.pc_name), saveload_palette_index, VREFP(texture_set, ogl.width), VREFP(texture_set, ogl.height), gl_set);
+            texture = load_texture(image_data, dataSize, texture_name, saveload_palette_index, VREFP(texture_set, ogl.width), VREFP(texture_set, ogl.height), gl_set);
         }
 
         if (!ff8)
         {
             if (enable_lighting)
             {
-                std::string path = VREF(tex_header, file.pc_name);
+                std::string path = texture_name;
                 std::string filename = path.substr(path.find_last_of("/") + 1);
 
                 if (lighting.isDisabledLightingTexture(filename))
@@ -1672,19 +1729,19 @@ uint32_t load_external_texture(void *image_data, uint32_t dataSize, struct textu
                 }
             }
 
-            if (!_strnicmp(VREF(tex_header, file.pc_name), "world", strlen("world") - 1))
+            if (!_strnicmp(texture_name, "world", strlen("world") - 1))
                 gl_set->force_filter = true;
 
-            if (!_strnicmp(VREF(tex_header, file.pc_name), "menu/usfont", strlen("menu/usfont") - 1))
+            if (!_strnicmp(texture_name, "menu/usfont", strlen("menu/usfont") - 1))
             {
                 gl_set->force_filter = true;
                 gl_set->force_zsort = true;
             }
 
-            if (!_strnicmp(VREF(tex_header, file.pc_name), "menu/btl_win", strlen("menu/btl_win") - 1))
+            if (!_strnicmp(texture_name, "menu/btl_win", strlen("menu/btl_win") - 1))
                 gl_set->force_zsort = true;
 
-            if (!_strnicmp(VREF(tex_header, file.pc_name), "flevel/hand_1", strlen("flevel/hand_1") - 1))
+            if (!_strnicmp(texture_name, "flevel/hand_1", strlen("flevel/hand_1") - 1))
                 gl_set->force_filter = true;
         }
     }
@@ -2040,7 +2097,8 @@ struct texture_set *common_load_texture(struct texture_set *_texture_set, struct
                     color_key = VREF(tex_header, palette_colorkey[VREF(tex_header, palette_index)]);
             }
 
-            const char *texture_name = VREF(tex_header, file.pc_name);
+            // The texture file name, or the name a mod registered for its data (nxRegisterTexture)
+            const char *texture_name = (uint32_t)VREF(tex_header, file.pc_name) > 32 ? VREF(tex_header, file.pc_name) : registered_texture_name(VREF(tex_header, image_data));
             const bool can_cache_animated_state = !ff8 && VREF(texture_set, ogl.gl_set->is_animated) && !save_textures && !save_gpu_textures && tex_format->use_palette && tex_format->bytesperpixel == 1 && tex_format->palette_data && (uint32_t)texture_name > 32 && w && h && uint64_t(w) * h <= UINT32_MAX / 4 && uint64_t(VREF(tex_header, palette_index)) * VREF(tex_header, palette_entries) <= UINT32_MAX && VREF(texture_set, ogl.gl_set->animated_texture_state).prepare(_tex_header, texture_name, VREF(tex_header, image_data), size_t(w) * h, w, h);
 
             if (can_cache_animated_state)
@@ -2074,17 +2132,17 @@ struct texture_set *common_load_texture(struct texture_set *_texture_set, struct
                 convert_image_data(VREF(tex_header, image_data), image_data, w, h, tex_format, invert_alpha, color_key, palette_offset, reference_alpha);
 
             // save texture to modpath if save_textures is enabled
-            if (save_textures && (uint32_t)VREF(tex_header, file.pc_name) > 32)
+            if (save_textures && (uint32_t)texture_name > 32)
             {
-                save_texture(image_data, image_data_size, w, h, saveload_palette_index, VREF(tex_header, file.pc_name), VREF(texture_set, ogl.gl_set->is_animated));
+                save_texture(image_data, image_data_size, w, h, saveload_palette_index, texture_name, VREF(texture_set, ogl.gl_set->is_animated));
             }
 
             // check if this texture can be loaded from the modpath, we may not have to do any conversion
-            if (!load_external_texture(image_data, image_data_size, _texture_set, _tex_header, w, h, saveload_palette_index))
+            if (!load_external_texture(image_data, image_data_size, _texture_set, _tex_header, texture_name, w, h, saveload_palette_index))
             {
-                if (save_gpu_textures && (uint32_t)VREF(tex_header, file.pc_name) > 32)
+                if (save_gpu_textures && (uint32_t)texture_name > 32)
                 {
-                    save_gpu_texture(image_data, image_data_size, w, h, saveload_palette_index, VREF(tex_header, file.pc_name), VREF(texture_set, ogl.gl_set->is_animated));
+                    save_gpu_texture(image_data, image_data_size, w, h, saveload_palette_index, texture_name, VREF(texture_set, ogl.gl_set->is_animated));
                 }
 
                 // commit PBO and populate texture set

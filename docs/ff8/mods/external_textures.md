@@ -30,6 +30,13 @@ When there are both files for the two types of mods, the VRAM page image takes p
 
 Again, use [`trace_loaders`](../../mods/external_textures.md) option to see in the logs the paths the game try to lookup.
 
+## Textures added by a mod's DLL
+
+A DLL that gives the game a TIM from its own memory (the game then copies it into the VRAM like its own textures) registers
+the whole TIM (header, palette, image) with [`nxRegisterTexture`](../../mods/external_textures.md#textures-added-by-a-mods-dll).
+FFNx reads the image depth from the TIM header. The external texture is the whole image in full colour,
+like `cardgame/cards_00`: `{mod_path}/mymod/new_cards_00.dds` for the name `mymod/new_cards`.
+
 ## Triple Triad
 
 Path: `{mod_path}\cardgame`

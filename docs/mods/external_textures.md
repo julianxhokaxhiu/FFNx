@@ -8,6 +8,22 @@ It is also possible to dump textures on runtime in PNG format by setting the opt
 
 By default, FFNx looks for textures relatively to the `./mods/Textures` directory, this path can be changed via the option `mod_path`.
 
+## Textures added by a mod's DLL
+
+A texture that a mod's DLL gives the game from its own memory has no file name, so it can't be replaced. The DLL can give it one with this FFNx export:
+
+```c
+bool __stdcall nxRegisterTexture(const void *data, uint32_t size, const char *name);
+```
+
+- `data`, `size`: the texture data as the game reads it. It must stay in memory while the game uses it.
+- `name`: the texture name, a path without extension, for example `mymod/new_cards`. FFNx then loads `{mod_path}/mymod/new_cards_00.dds` (or `.png`) like any game texture.
+- Returns `false` when there is no data or the name is empty or too long. Registering the same data again replaces its name.
+
+Textures the game already names (from a file) keep their name. The DLL finds the function with `GetProcAddress` on the FFNx module (`FFNx.dll`, or `AF3DN.P` when FFNx is installed as the game's graphics driver). An older FFNx without it has no external texture for that data.
+
+In FF8, a texture uploaded to the VRAM must be registered as a whole TIM (header, palette, image), see [FF8 external textures](../ff8/mods/external_textures.md#textures-added-by-a-mods-dll).
+
 ## FF8
 
 [List of external textures](../ff8/mods/external_textures.md)
