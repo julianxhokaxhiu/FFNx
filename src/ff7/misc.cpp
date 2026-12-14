@@ -442,6 +442,9 @@ void *ff7_engine_exit_game_mode(ff7_game_obj *game_object)
                 for (auto state : ff7_externals.battle_substate_pointers)
                     *state = 0;
 
+                // Otherwise the first action scan finishes the old actor's turn and clears its new ATB.
+                *ff7_externals.battle_previous_action_actor = -1;
+
                 // Battle entry clears actor timers, but the HUD draws their old copies before updating them.
                 for (auto gauge : ff7_externals.battle_atb_gauge_pointers)
                     *gauge = 0;

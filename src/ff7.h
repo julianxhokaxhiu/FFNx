@@ -2940,7 +2940,8 @@ struct ff7_externals
     uint32_t battle_loop;
     battle_actor_data *battle_actor_data;
     DWORD *battle_mode;
-    std::array<uint32_t *, 8> battle_substate_pointers;
+    std::array<uint32_t *, 13> battle_substate_pointers;
+    int *battle_previous_action_actor;
     std::array<WORD *, 3> battle_atb_gauge_pointers;
     WORD *battle_location_id;
     WORD *battle_formation_id;
