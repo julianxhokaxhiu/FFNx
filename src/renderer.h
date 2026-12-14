@@ -53,9 +53,10 @@
 
 struct FramebufferPresentation
 {
-    // Normalized source coordinates and destination bottom padding.
+    // Normalized source coordinates and destination padding.
     float sourceY = 0.0f;
     float sourceHeight = 1.0f;
+    float topInset = 0.0f;
     float bottomInset = 0.0f;
 };
 

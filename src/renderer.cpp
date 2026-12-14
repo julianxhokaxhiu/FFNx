@@ -529,7 +529,9 @@ void Renderer::renderFrame()
     // 1
     float x1 = x0;
     float y1 = game_height - y0;
-    y1 -= (y1 - y0) * framebufferPresentation.bottomInset;
+    const float destinationHeight = y1 - y0;
+    y0 += destinationHeight * framebufferPresentation.topInset;
+    y1 -= destinationHeight * framebufferPresentation.bottomInset;
     float u1 = u0;
     float v1 = bottomV;
     // 2

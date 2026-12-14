@@ -5,6 +5,10 @@ Use **PC asset formats and text encoding**, except for the Japanese font
 archive described below.
 
 Set `ff7_psx_crop_overscan = false` to disable the default CRT-style crop.
+When enabled, 240-line modes, including minigames, crop eight lines from each
+vertical edge and scale the remaining 224 lines to the output height. World map
+is uncropped; Fort Condor keeps all 216 lines with four black lines above and
+below in the 224-line visible area.
 
 ## What to replace
 

@@ -36,28 +36,24 @@ FramebufferPresentation get_framebuffer_presentation()
         break;
     case MODE_CONDOR:
         presentation.sourceHeight = 216.0f / 240.0f;
-        // PC Condor draws two lines below the equivalent PSX scanout.
-        presentation.sourceY = 2.0f / 240.0f;
+        // The native PC viewport begins at line 10 inside the 240-line frame.
+        presentation.sourceY = 10.0f / 240.0f;
         break;
     }
     if (ff7_psx_crop_overscan)
     {
         switch (mode)
         {
-        case MODE_FIELD:
-        case MODE_BATTLE:
-        case MODE_MENU:
-        case MODE_MAIN_MENU:
-        case MODE_SWIRL:
-        case MODE_INTRO:
-        case MODE_ENDINGMOVIE:
+        case MODE_WORLDMAP:
+            break;
+        case MODE_CONDOR:
+            presentation.topInset = 4.0f / 224.0f;
+            presentation.bottomInset = 4.0f / 224.0f;
+            break;
+        default:
             // Normalized coordinates also cover 16+16 lines of overscan at 480.
             presentation.sourceY = 8.0f / 240.0f;
             presentation.sourceHeight = 224.0f / 240.0f;
-            break;
-        case MODE_CONDOR:
-            // Its 216-line scanout starts at the top of the 224-line CRT-visible window.
-            presentation.bottomInset = 8.0f / 224.0f;
             break;
         }
     }
