@@ -3212,8 +3212,8 @@ void install_chocobo_layout()
     const uint32_t setup = ff7_externals.chocobo_init_viewport_values_76D320;
     const uint32_t betting = ff7_externals.chocobo_betting_ui_quad_call - 0x5EC;
     const uint32_t prizes = ff7_externals.chocobo_gift_text_call_addresses[0] - 0x1B;
-    constexpr LayoutOperand number_bytes[] = {{0x6AE, 43, 43}, {0x6D9, 66, 66}};
-    constexpr LayoutOperand number_dwords[] = {{0x67D, 214, 214}};
+    constexpr LayoutOperand number_bytes[] = {{0x6AE, 43, 41}, {0x6D9, 66, 64}};
+    constexpr LayoutOperand number_dwords[] = {{0x67D, 214, 212}, {0x6DB, 284, 285}};
     constexpr LayoutOperand prize_dwords[] = {{0xA6, 169, 169}, {0xF7, 185, 185}};
     constexpr LayoutOperand viewport_bytes[] = {{0x176, 4, 0}, {0x1A2, 124, 120}};
     constexpr LayoutOperand viewport_dwords[] = {{0x161, 4, 0}};
@@ -3237,7 +3237,7 @@ void install_chocobo_layout()
     auto *labels = reinterpret_cast<chocobo_ui_quad *>(get_absolute_value(setup, 0xDF));
     auto *panels = reinterpret_cast<chocobo_ui_quad *>(get_absolute_value(setup, 0xF3));
     auto *racer_numbers = reinterpret_cast<chocobo_ui_quad *>(get_absolute_value(setup, 0x107));
-    bool compatible = labels[0].corners[0][1] == 14 && labels[1].corners[0][1] == 10 && labels[9].corners[0][1] == 10 && panels[0].corners[0][1] == 3 && panels[1].corners[0][1] == 3 && labels[6].corners[0][1] == 48 && labels[7].corners[0][1] == 218 && labels[8].corners[0][1] == 192 && panels[6].corners[0][1] == 105 && panels[7].corners[0][1] == 105;
+    bool compatible = labels[0].corners[0][1] == 14 && labels[1].corners[0][1] == 10 && labels[9].corners[0][1] == 10 && panels[0].corners[0][1] == 3 && panels[1].corners[0][1] == 3 && labels[6].corners[0][0] == 295 && labels[6].corners[0][1] == 48 && labels[7].corners[0][1] == 218 && labels[8].corners[0][1] == 192 && panels[6].corners[0][1] == 105 && panels[7].corners[0][1] == 105;
     for (int i = 0; i < 6; ++i)
         compatible &= racer_numbers[i].corners[0][1] == 181;
     for (int i : {6, 7})
@@ -3265,6 +3265,13 @@ void install_chocobo_layout()
 
     patch_layout_bytes(setup, viewport_bytes);
     patch_layout_dwords(setup, viewport_dwords);
+    patch_layout_bytes(betting, number_bytes);
+    patch_layout_dwords(betting, number_dwords);
+    for (int i : {0, 1, 9})
+        patch_code_word(reinterpret_cast<uint32_t>(&labels[i].corners[0][1]), labels[i].corners[0][1] - 1);
+    for (int i : {6, 7})
+        patch_code_word(reinterpret_cast<uint32_t>(&labels[i].corners[0][1]), labels[i].corners[0][1] - 2);
+    patch_code_word(reinterpret_cast<uint32_t>(&labels[6].corners[0][0]), 293);
     replace_call_function(ff7_externals.chocobo_name_text_call_776B76, draw_chocobo_betting_text);
     for (uint32_t address : ff7_externals.chocobo_gift_text_call_addresses)
         replace_call_function(address, draw_chocobo_betting_text);
