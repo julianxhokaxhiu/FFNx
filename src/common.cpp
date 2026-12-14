@@ -66,7 +66,7 @@
 #include "lighting.h"
 #include "achievement.h"
 #include "game_cfg.h"
-#include "exe_data.h"
+#include "ff8/exe_data.h"
 #include "utils.h"
 #include "steam.h"
 
@@ -1003,9 +1003,8 @@ int common_create_window(HINSTANCE hInstance, struct game_obj *game_object)
                         *ff8_externals.current_viewport_width_dword_1A77654 = wide_viewport_width;
                         *ff8_externals.current_viewport_height_dword_1A77650 = wide_viewport_height;
                     }
+                    exe_data_init();
                 }
-
-                exe_data_init();
 
                 // Init Day Night Cycle
                 if (!ff8 && enable_time_cycle)

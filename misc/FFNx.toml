@@ -512,7 +512,7 @@ save_textures_legacy = false
 save_gpu_textures = false
 
 # Dump identified data from EXE to "<direct_mode_path>/exe/"
-# List of files dumped here: https://github.com/julianxhokaxhiu/FFNx/tree/master/docs/mods/exe_data.md
+# List of files dumped here: https://github.com/julianxhokaxhiu/FFNx/tree/master/docs/ff8/mods/exe_data.md
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 save_exe_data = false
 

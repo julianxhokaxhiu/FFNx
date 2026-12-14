@@ -22,14 +22,14 @@
 #include <shlwapi.h>
 
 #include "exe_data.h"
-#include "common.h"
-#include "log.h"
-#include "utils.h"
-#include "patch.h"
-#include "saveload.h"
-#include "ff8/file.h"
-#include "ff8/text_layer.h"
-#include "ff8/battle/monsters.h"
+#include "file.h"
+#include "text_layer.h"
+#include "battle/monsters.h"
+#include "../common.h"
+#include "../log.h"
+#include "../utils.h"
+#include "../patch.h"
+#include "../saveload.h"
 
 constexpr char *FF8_EXE_BATTLE_SCANS = "battle_scans";
 constexpr char *FF8_EXE_CARD_NAMES = "card_names";
@@ -505,21 +505,18 @@ void dump_exe_data()
     normalize_path(dirname);
     make_path(dirname);
 
-    if (ff8)
+    ff8_dump_battle_scan_texts();
+    ff8_dump_battle_actor_sounds();
+    ff8_dump_battle_scan_cameras();
+    ff8_dump_card_names();
+
+    if (!ff8_get_exe_path(FF8_EXE_DRAW_POINT, dirname))
     {
-        ff8_dump_battle_scan_texts();
-        ff8_dump_battle_actor_sounds();
-        ff8_dump_battle_scan_cameras();
-        ff8_dump_card_names();
-
-        if (!ff8_get_exe_path(FF8_EXE_DRAW_POINT, dirname))
-        {
-            ff8_dump_msd(dirname, *(uint8_t **)ff8_externals.drawpoint_messages);
-        }
-
-        ff8_dump_card_texts(FF8_EXE_CARD_TEXTS, *ff8_externals.card_texts_off_B96968);
-        ff8_dump_card_texts(FF8_EXE_CARD_LOCATIONS, *ff8_externals.card_locations_off_B96500);
+        ff8_dump_msd(dirname, *(uint8_t **)ff8_externals.drawpoint_messages);
     }
+
+    ff8_dump_card_texts(FF8_EXE_CARD_TEXTS, *ff8_externals.card_texts_off_B96968);
+    ff8_dump_card_texts(FF8_EXE_CARD_LOCATIONS, *ff8_externals.card_locations_off_B96500);
 }
 
 static void ff8_actor_sound_data_init()
@@ -577,35 +574,32 @@ void exe_data_init()
         dump_exe_data();
     }
 
-    if (ff8)
+    ff8_actor_sound_data_init();
+    ff8_scan_camera_data_init();
+    replace_call(ff8_externals.sub_84F8D0 + 0x88, ff8_battle_get_scan_text);
+    replace_function(ff8_externals.get_card_name, ff8_get_card_name);
+    uint8_t *msd = ff8_override_msd_data(FF8_EXE_DRAW_POINT, ff8_exe_draw_point, ff8_exe_draw_point_file_absent);
+    if (msd == nullptr && ff8_remastered_edition && !JP_VERSION)
     {
-        ff8_actor_sound_data_init();
-        ff8_scan_camera_data_init();
-        replace_call(ff8_externals.sub_84F8D0 + 0x88, ff8_battle_get_scan_text);
-        replace_function(ff8_externals.get_card_name, ff8_get_card_name);
-        uint8_t *msd = ff8_override_msd_data(FF8_EXE_DRAW_POINT, ff8_exe_draw_point, ff8_exe_draw_point_file_absent);
-        if (msd == nullptr && ff8_remastered_edition && !JP_VERSION)
-        {
-            msd = ff8_remastered_open_exe_file("off_text_draw_point");
-        }
-        if (msd != nullptr)
-        {
-            patch_code_uint(ff8_externals.drawpoint_messages, uint32_t(msd));
-        }
-        msd = ff8_override_card_texts(FF8_EXE_CARD_TEXTS, *ff8_externals.card_texts_off_B96968);
-        if (msd == nullptr && ff8_remastered_edition)
-        {
-            msd = ff8_remastered_open_exe_file("byte_card_texts");
-        }
-        if (msd != nullptr)
-        {
-            patch_code_uint(uint32_t(ff8_externals.card_texts_off_B96504), uint32_t(msd));
-            patch_code_uint(uint32_t(ff8_externals.card_texts_off_B96968), uint32_t(msd));
-        }
-        msd = ff8_override_card_texts(FF8_EXE_CARD_LOCATIONS, *ff8_externals.card_locations_off_B96500);
-        if (msd != nullptr)
-        {
-            patch_code_uint(uint32_t(ff8_externals.card_locations_off_B96500), uint32_t(msd));
-        }
+        msd = ff8_remastered_open_exe_file("off_text_draw_point");
+    }
+    if (msd != nullptr)
+    {
+        patch_code_uint(ff8_externals.drawpoint_messages, uint32_t(msd));
+    }
+    msd = ff8_override_card_texts(FF8_EXE_CARD_TEXTS, *ff8_externals.card_texts_off_B96968);
+    if (msd == nullptr && ff8_remastered_edition)
+    {
+        msd = ff8_remastered_open_exe_file("byte_card_texts");
+    }
+    if (msd != nullptr)
+    {
+        patch_code_uint(uint32_t(ff8_externals.card_texts_off_B96504), uint32_t(msd));
+        patch_code_uint(uint32_t(ff8_externals.card_texts_off_B96968), uint32_t(msd));
+    }
+    msd = ff8_override_card_texts(FF8_EXE_CARD_LOCATIONS, *ff8_externals.card_locations_off_B96500);
+    if (msd != nullptr)
+    {
+        patch_code_uint(uint32_t(ff8_externals.card_locations_off_B96500), uint32_t(msd));
     }
 }

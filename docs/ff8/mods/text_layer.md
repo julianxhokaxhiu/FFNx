@@ -12,7 +12,7 @@ the file comes from. The game must be the English one. FFNx only looks for the t
 
 ## Files
 
-The files are in `direct/text/`, or in `direct/<language>/text/` (see [Direct mode](direct_mode.md)).
+The files are in `direct/text/`, or in `direct/<language>/text/` (see [Direct mode](../../mods/direct_mode.md)).
 
 The `.msd` files are normal ones: a list of 32-bit offsets from the start of the file, then the texts, each ending with
 a 0 byte. They have **two texts for each text of the original file**: the original one, then its translation. Write
