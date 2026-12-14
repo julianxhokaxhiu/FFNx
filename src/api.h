@@ -26,3 +26,4 @@
 
 FFNX_API void __stdcall nxRegisterMouseListener(MouseListener *listener);
 FFNX_API void __stdcall nxRegisterKeyListener(KeyListener *listener);
+FFNX_API bool __stdcall nxRegisterTexture(const void *data, uint32_t size, const char *name);

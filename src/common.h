@@ -368,6 +368,9 @@ void internal_set_renderstate(uint32_t state, uint32_t option, struct game_obj *
 uint32_t create_framebuffer_texture(struct texture_set *texture_set, struct tex_header *tex_header);
 void blit_framebuffer_texture(struct texture_set *texture_set, struct tex_header *tex_header);
 
+bool register_texture(const void *data, uint32_t size, const char *name);
+const char *registered_texture_name(const void *data, const uint8_t **begin = nullptr, uint32_t *size = nullptr);
+
 void get_data_lang_path(PCHAR buffer, bool absolute = true);
 void concat_lang_str(PCHAR buffer);
 void get_userdata_path(PCHAR buffer, size_t bufSize, bool isSavegameFile);
