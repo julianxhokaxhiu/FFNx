@@ -3213,7 +3213,7 @@ void install_chocobo_layout()
     const uint32_t betting = ff7_externals.chocobo_betting_ui_quad_call - 0x5EC;
     const uint32_t prizes = ff7_externals.chocobo_gift_text_call_addresses[0] - 0x1B;
     constexpr LayoutOperand number_bytes[] = {{0x6AE, 43, 41}, {0x6D9, 66, 64}};
-    constexpr LayoutOperand number_dwords[] = {{0x67D, 214, 212}, {0x6DB, 284, 285}};
+    constexpr LayoutOperand number_dwords[] = {{0x67D, 214, 212}, {0x6B0, 284, 281}, {0x6DB, 284, 282}};
     constexpr LayoutOperand prize_dwords[] = {{0xA6, 169, 169}, {0xF7, 185, 185}};
     constexpr LayoutOperand viewport_bytes[] = {{0x176, 4, 0}, {0x1A2, 124, 120}};
     constexpr LayoutOperand viewport_dwords[] = {{0x161, 4, 0}};
@@ -3271,7 +3271,7 @@ void install_chocobo_layout()
         patch_code_word(reinterpret_cast<uint32_t>(&labels[i].corners[0][1]), labels[i].corners[0][1] - 1);
     for (int i : {6, 7})
         patch_code_word(reinterpret_cast<uint32_t>(&labels[i].corners[0][1]), labels[i].corners[0][1] - 2);
-    patch_code_word(reinterpret_cast<uint32_t>(&labels[6].corners[0][0]), 293);
+    patch_code_word(reinterpret_cast<uint32_t>(&labels[6].corners[0][0]), 292);
     replace_call_function(ff7_externals.chocobo_name_text_call_776B76, draw_chocobo_betting_text);
     for (uint32_t address : ff7_externals.chocobo_gift_text_call_addresses)
         replace_call_function(address, draw_chocobo_betting_text);
