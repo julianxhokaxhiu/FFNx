@@ -189,26 +189,36 @@ void ff7_widescreen_hook_init()
     }
 
     // Battle fix
-    if (widescreen_enabled)
+    if (widescreen_enabled || enable_uncrop)
     {
-        // The HUD fade is separate from the scene fade; retain its native vertical bounds.
         const uint32_t hud_fade = ff7_externals.battle_submit_hud_fade_6CF5C5;
         constexpr uint32_t left_operands[] = {0x68, 0xB1};
         constexpr uint32_t right_operands[] = {0xFA, 0x143};
+        constexpr uint32_t bottom_operands[] = {0xBB, 0x14D};
         bool compatible = true;
         for (const uint32_t offset : left_operands)
             compatible &= *reinterpret_cast<const uint16_t *>(hud_fade + offset - 2) == 0x01C7 && *reinterpret_cast<const float *>(hud_fade + offset) == 0.0f;
         for (const uint32_t offset : right_operands)
             compatible &= *reinterpret_cast<const uint16_t *>(hud_fade + offset - 2) == 0x01C7 && *reinterpret_cast<const float *>(hud_fade + offset) == 640.0f;
+        if (enable_uncrop)
+            for (const uint32_t offset : bottom_operands)
+                compatible &= *reinterpret_cast<const uint16_t *>(hud_fade + offset - 3) == 0x42C7 && *reinterpret_cast<const byte *>(hud_fade + offset - 1) == 4 && *reinterpret_cast<const float *>(hud_fade + offset) == 480.0f;
 
         if (!compatible)
-            ffnx_error("FF7 widescreen battle HUD fade: native horizontal operands do not match executable version %u.\n", version);
+            ffnx_error("FF7 battle HUD fade: native operands do not match executable version %u.\n", version);
         else
         {
-            for (const uint32_t offset : left_operands)
-                patch_code_float(hud_fade + offset, wide_viewport_x);
-            for (const uint32_t offset : right_operands)
-                patch_code_float(hud_fade + offset, wide_viewport_x + wide_viewport_width);
+            if (widescreen_enabled)
+            {
+                for (const uint32_t offset : left_operands)
+                    patch_code_float(hud_fade + offset, wide_viewport_x);
+                for (const uint32_t offset : right_operands)
+                    patch_code_float(hud_fade + offset, wide_viewport_x + wide_viewport_width);
+            }
+            // The scene is already faded; do not fade the exposed area below the HUD twice.
+            if (enable_uncrop)
+                for (const uint32_t offset : bottom_operands)
+                    patch_code_float(hud_fade + offset, 444.0f);
         }
     }
     patch_code_dword(ff7_externals.battle_sub_5BD050 + 0x4B, (uint32_t)&wide_viewport_width);
