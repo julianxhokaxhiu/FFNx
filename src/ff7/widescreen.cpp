@@ -437,18 +437,28 @@ void Widescreen::initParamsFromConfig()
     {
         const field_tile *tiles = *ff7_externals.field_layer1_tiles;
         short background_top = tiles[0].y;
+        int background_bottom = tiles[0].y + 16;
         for (uint32_t i = 1; i < *ff7_externals.field_layer1_tiles_num; ++i)
+        {
             background_top = std::min(background_top, tiles[i].y);
+            background_bottom = std::max(background_bottom, tiles[i].y + 16);
+        }
         // Normal graphics mode can store part of the static background in layer 2.
         tiles = *ff7_externals.field_layer2_tiles;
         for (uint32_t i = 0; i < *ff7_externals.field_layer2_tiles_num; ++i)
             if (!tiles[i].use_fx_page && !tiles[i].anim_group)
+            {
                 background_top = std::min(background_top, tiles[i].y);
+                background_bottom = std::max(background_bottom, tiles[i].y + 16);
+            }
         // Native camera ranges can include empty rows hidden by the cropped viewport.
         if (background_top <= camera_range.bottom - 240)
             camera_range.top = std::max(camera_range.top, background_top);
+        if (background_bottom >= camera_range.top + 240)
+            camera_range.bottom = static_cast<short>(std::min<int>(camera_range.bottom, background_bottom));
     }
     uncrop_camera_top_adjustment = camera_range.top - field_triggers_header_ptr->camera_range.top;
+    uncrop_camera_bottom_adjustment = field_triggers_header_ptr->camera_range.bottom - camera_range.bottom;
     if (camera_range.right - camera_range.left >= game_width / 2 + abs(wide_viewport_x))
         widescreen_mode = WM_EXTEND_WIDE;
     else
@@ -473,7 +483,10 @@ void Widescreen::initParamsFromConfig()
         if (auto rightNode = node["right"])
             camera_range.right = rightNode.value_or(0);
         if (auto bottomNode = node["bottom"])
+        {
             camera_range.bottom = bottomNode.value_or(0);
+            uncrop_camera_bottom_adjustment = 0;
+        }
         if (auto topNode = node["top"])
         {
             camera_range.top = topNode.value_or(0);

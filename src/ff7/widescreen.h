@@ -85,6 +85,7 @@ class Widescreen
 
     field_camera_range camera_range;
     int uncrop_camera_top_adjustment = 0;
+    int uncrop_camera_bottom_adjustment = 0;
     int h_offset = 0;
     int v_offset = 0;
     bool is_reset_vertical_pos = false;
@@ -105,6 +106,7 @@ inline field_camera_range Widescreen::getDiagonalCameraRange()
 {
     auto range = camera_range;
     range.top = static_cast<short>(range.top - uncrop_camera_top_adjustment);
+    range.bottom = static_cast<short>(range.bottom + uncrop_camera_bottom_adjustment);
     return range;
 }
 

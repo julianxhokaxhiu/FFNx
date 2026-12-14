@@ -626,7 +626,7 @@ void float_sub_643628(field_trigger_header *trigger_header, vector2<float> *delt
 
     if (trigger_header->field_14[0] == 1)
     {
-        float diff_top_bottom = camera_range.bottom - 120 - (diagonal_camera_range.top + 120);
+        float diff_top_bottom = diagonal_camera_range.bottom - 120 - (diagonal_camera_range.top + 120);
         float diff_right_left = camera_range.right - half_width - (camera_range.left + half_width);
         float temp_1 = -(diff_top_bottom * (diagonal_camera_range.top + 120 - delta_position->y) + diff_right_left * (camera_range.left + half_width - delta_position->x));
         float temp_square_value = (diff_top_bottom * diff_top_bottom + diff_right_left * diff_right_left) / 256.f;
@@ -635,20 +635,20 @@ void float_sub_643628(field_trigger_header *trigger_header, vector2<float> *delt
     }
     if (trigger_header->field_14[0] == 2)
     {
-        float diff_bottom_top = diagonal_camera_range.top + 120 - (camera_range.bottom - 120);
+        float diff_bottom_top = diagonal_camera_range.top + 120 - (diagonal_camera_range.bottom - 120);
         float diff_right_left = camera_range.right - half_width - (camera_range.left + half_width);
-        float temp_1 = -((diff_bottom_top) * (camera_range.bottom - 120 - delta_position->y) + diff_right_left * (camera_range.left + half_width - delta_position->x));
+        float temp_1 = -((diff_bottom_top) * (diagonal_camera_range.bottom - 120 - delta_position->y) + diff_right_left * (camera_range.left + half_width - delta_position->x));
         float temp_square_value = (diff_bottom_top * diff_bottom_top + diff_right_left * diff_right_left) / 256.f;
         delta_position->x = ((diff_right_left * temp_1 / temp_square_value) / 256.f) + camera_range.left + half_width;
-        delta_position->y = ((diff_bottom_top * temp_1 / temp_square_value) / 256.f) + camera_range.bottom - 120;
+        delta_position->y = ((diff_bottom_top * temp_1 / temp_square_value) / 256.f) + diagonal_camera_range.bottom - 120;
     }
 
-    // Trim the authored diagonal at the uncropped top bound without changing its slope.
-    if ((trigger_header->field_14[0] == 1 || trigger_header->field_14[0] == 2) && camera_range.top > diagonal_camera_range.top && delta_position->y < camera_range.top + 120)
+    // Trim the authored diagonal at the uncropped bounds without changing its slope.
+    if ((trigger_header->field_14[0] == 1 || trigger_header->field_14[0] == 2) && ((camera_range.top > diagonal_camera_range.top && delta_position->y < camera_range.top + 120) || (camera_range.bottom < diagonal_camera_range.bottom && delta_position->y > camera_range.bottom - 120)))
     {
-        delta_position->y = camera_range.top + 120;
-        float height = camera_range.bottom - diagonal_camera_range.top - 240;
-        float fraction = trigger_header->field_14[0] == 1 ? (delta_position->y - diagonal_camera_range.top - 120) / height : (camera_range.bottom - 120 - delta_position->y) / height;
+        delta_position->y = std::clamp(delta_position->y, static_cast<float>(camera_range.top + 120), static_cast<float>(camera_range.bottom - 120));
+        float height = diagonal_camera_range.bottom - diagonal_camera_range.top - 240;
+        float fraction = trigger_header->field_14[0] == 1 ? (delta_position->y - diagonal_camera_range.top - 120) / height : (diagonal_camera_range.bottom - 120 - delta_position->y) / height;
         delta_position->x = camera_range.left + half_width + fraction * (camera_range.right - camera_range.left - 2 * half_width);
     }
 }
