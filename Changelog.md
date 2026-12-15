@@ -28,7 +28,7 @@
 
 ## FF8
 
-- Core: Add a text layer: a language mod only brings the texts, and they are put over the files of any other mod, see [FF8 text layer](docs/ff8/mods/text_layer.md) ( https://github.com/julianxhokaxhiu/FFNx/pull/1133 )
+- Core: Allow to have text edit independent of gameplay changes ( https://github.com/julianxhokaxhiu/FFNx/pull/1133 )
 - Core: Allow magazines and tutorial books to show new pictures: a page on mngrp.bin slot 185-255 shows `menu/magNNN.TEX` from the direct folder, the game stops at its 30 pictures ( https://github.com/julianxhokaxhiu/FFNx/pull/1111 )
 - Core: Fix a crash when closing the game after a game over ( https://github.com/julianxhokaxhiu/FFNx/pull/1127 )
 - Core: Fix battle menu windows disappearing for a few frames while another window opens, like the Magic or Item list when choosing an ally target ( https://github.com/julianxhokaxhiu/FFNx/pull/1076 )
