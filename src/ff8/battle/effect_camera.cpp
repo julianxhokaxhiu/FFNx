@@ -25,7 +25,7 @@
 #include "../../globals.h"
 #include "../../cfg.h"
 #include "../../log.h"
-#include "../../exe_data.h"
+#include "../exe_data.h"
 
 #include <intrin.h>
 #include <stdint.h>

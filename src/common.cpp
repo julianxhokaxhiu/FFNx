@@ -66,7 +66,7 @@
 #include "lighting.h"
 #include "achievement.h"
 #include "game_cfg.h"
-#include "exe_data.h"
+#include "ff8/exe_data.h"
 #include "utils.h"
 #include "steam.h"
 
@@ -1005,9 +1005,8 @@ int common_create_window(HINSTANCE hInstance, struct game_obj *game_object)
                         *ff8_externals.current_viewport_width_dword_1A77654 = wide_viewport_width;
                         *ff8_externals.current_viewport_height_dword_1A77650 = wide_viewport_height;
                     }
+                    exe_data_init();
                 }
-
-                exe_data_init();
 
                 // Init Day Night Cycle
                 if (!ff8 && enable_time_cycle)
@@ -3148,39 +3147,6 @@ void concat_lang_str(PCHAR buffer)
         strcat(buffer, "jp");
         break;
     }
-}
-
-bool ff8_language_paths(char *fs_lang, char *wmset_lang)
-{
-    switch (game_language)
-    {
-    case GAME_LANGUAGE_EN:
-        strcpy(fs_lang, "eng");
-        strcpy(wmset_lang, "us");
-        return true;
-    case GAME_LANGUAGE_FR:
-        strcpy(fs_lang, "fre");
-        strcpy(wmset_lang, "fr");
-        return true;
-    case GAME_LANGUAGE_DE:
-        strcpy(fs_lang, "ger");
-        strcpy(wmset_lang, "gr");
-        return true;
-    case GAME_LANGUAGE_SP:
-        strcpy(fs_lang, "spa");
-        strcpy(wmset_lang, "sp");
-        return true;
-    case GAME_LANGUAGE_IT:
-        strcpy(fs_lang, "ita");
-        strcpy(wmset_lang, "it");
-        return true;
-    case GAME_LANGUAGE_JP:
-        strcpy(fs_lang, "jp");
-        strcpy(wmset_lang, "jp");
-        return true;
-    }
-
-    return false;
 }
 
 void get_data_lang_path(PCHAR buffer, bool absolute)

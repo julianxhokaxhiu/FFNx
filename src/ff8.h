@@ -720,6 +720,15 @@ struct ff8_gamepad_vibration_state
     uint8_t gamepad_options; // is_enabled (1-bit) | u40 | u20 | u10 | u8 | analog sensitivity (1 to 4, 3-bits)
 };
 
+// A character in the list of the party, in battle
+struct ff8_battle_hud_character
+{
+    const uint8_t *name;
+    uint8_t unknown4[70];
+    uint16_t name_width;
+    // unknown after
+};
+
 struct ff8_driver_input_state
 {
     ff8_gamepad_vibration_state_entry entry;
@@ -1508,6 +1517,7 @@ struct ff8_externals
     BOOL (*reg_set_midiguid)(const BYTE *);
     int (*reg_get_graphics)();
     uint32_t (*sm_pc_read)(char *, void *);
+    int (*sm_pc_read_range_sub_52D670)(const char *, int, int, void *);
     uint32_t get_disk_number;
     char *disk_data_path;
     const char *app_path;
@@ -1614,6 +1624,7 @@ struct ff8_externals
     char (*menu_use_items_sub_4F81F0)(int);
     uint32_t menu_cards_render;
     uint32_t sub_534AD0;
+    uint8_t **card_locations_off_B96500;
     uint8_t **card_texts_off_B96504;
     uint32_t sub_4EFC00;
     uint32_t sub_4EFCD0;
@@ -1633,6 +1644,10 @@ struct ff8_externals
     uint32_t menu_shop_draw_items_sub_4ED6B0;
     uint32_t main_menu_render_sub_4E5550;
     uint32_t main_menu_controller;
+    uint8_t **menu_save_data_off_B86D30;
+    void (*load_save_sub_49A7B0)(const void *, void *, uint32_t);
+    int (*create_save_image_sub_4E2EF0)(int, uint8_t *);
+    int (*new_game_sub_56DA10)();
     uint32_t sub_4C2FF0;
     uint32_t menu_23_render_sub_4D58A0;
     uint32_t menu_23_controller_sub_4D4D30;

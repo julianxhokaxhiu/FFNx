@@ -1004,5 +1004,8 @@ class ff8_kernel_file
     bool valid_;
 };
 
+// Size of a record of a data section.
+uint32_t ff8_kernel_record_size(ff8_kernel_section section);
+
 // kernel.bin extensions: more magic, abilities, items and battle commands. Call once.
 void ff8_kernel_init();
