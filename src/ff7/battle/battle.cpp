@@ -340,6 +340,14 @@ void battle_text_autosize_init()
 
 void battle_hook_init()
 {
+    // The PC texture is already extracted from the PSX atlas; the atlas U offset distorts it.
+    const uint32_t aura = ff7_externals.enemy_skill_aura_effects_5C06BF;
+    const byte expected_opcode[] = {0x66, 0xC7, 0x05};
+    if (aura && memcmp(reinterpret_cast<const void *>(aura + 0x13B), expected_opcode, sizeof(expected_opcode)) == 0 && *reinterpret_cast<const uint16_t *>(aura + 0x142) == 128)
+        patch_code_word(aura + 0x142, 0);
+    else
+        ffnx_error("Enemy Skill aura: UV offset instruction does not match executable version %u\n", version);
+
     // The final call in the actor's shadow block submits only the KAGE resource.
     replace_call_function(ff7_externals.battle_sub_42F3E8 + 0xDC3, draw_battle_shadow);
 
