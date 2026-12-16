@@ -81,6 +81,7 @@ class Widescreen
   private:
     // Config
     toml::parse_result config;
+    std::vector<toml::parse_result> override_configs;
     toml::parse_result movie_config;
 
     field_camera_range camera_range;

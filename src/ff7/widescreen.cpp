@@ -22,6 +22,8 @@
 /****************************************************************************/
 
 #include "cmath"
+#include <algorithm>
+#include <filesystem>
 
 #include "../ff7.h"
 #include "../cfg.h"
@@ -32,6 +34,7 @@
 #include "../globals.h"
 #include "../patch.h"
 #include "../log.h"
+#include "../utils.h"
 
 #include "widescreen.h"
 #include "field/defs.h"
@@ -396,6 +399,41 @@ void Widescreen::loadConfig()
     {
         config = toml::parse("");
     }
+
+    override_configs.clear();
+
+    char overrides_path[MAX_PATH];
+    sprintf(overrides_path, "%s/%s/overrides", basedir, external_widescreen_path.c_str());
+    if (!fileExists(overrides_path))
+        return;
+
+    std::vector<std::filesystem::path> override_files;
+    try
+    {
+        for (const auto &entry : std::filesystem::directory_iterator(overrides_path))
+            if (fileExists(entry.path().string().c_str()) && entry.is_regular_file() && entry.path().extension() == ".toml")
+                override_files.push_back(entry.path());
+    }
+    catch (const std::filesystem::filesystem_error &err)
+    {
+        ffnx_warning("Could not scan widescreen override directory %s: %s\n", overrides_path, err.what());
+        return;
+    }
+
+    std::sort(override_files.begin(), override_files.end(), [](const std::filesystem::path &left, const std::filesystem::path &right) { return left.filename().string() < right.filename().string(); });
+
+    for (const auto &override_file : override_files)
+    {
+        try
+        {
+            override_configs.push_back(toml::parse_file(override_file.string()));
+        }
+        catch (const toml::parse_error &err)
+        {
+            ffnx_warning("Parse error while opening widescreen override %s. Skipping this override.\n", override_file.string().c_str());
+            ffnx_warning("%s (Line %u Column %u)\n", err.what(), err.source().begin.line, err.source().begin.column);
+        }
+    }
 }
 
 void Widescreen::loadMovieConfig()
@@ -476,34 +514,48 @@ void Widescreen::initParamsFromConfig()
 
     std::string _name(pName);
     auto node = config[_name];
-    if (node)
+    auto getFieldValue = [&](const char *key) {
+        for (auto override_config = override_configs.rbegin(); override_config != override_configs.rend(); ++override_config)
+        {
+            auto override_node = (*override_config)[_name];
+            if (override_node)
+            {
+                auto override_value = override_node[key];
+                if (override_value)
+                    return override_value;
+            }
+        }
+        return node[key];
+    };
+
+    if (node || !override_configs.empty())
     {
-        if (auto leftNode = node["left"])
+        if (auto leftNode = getFieldValue("left"))
             camera_range.left = leftNode.value_or(0);
-        if (auto rightNode = node["right"])
+        if (auto rightNode = getFieldValue("right"))
             camera_range.right = rightNode.value_or(0);
-        if (auto bottomNode = node["bottom"])
+        if (auto bottomNode = getFieldValue("bottom"))
         {
             camera_range.bottom = bottomNode.value_or(0);
             uncrop_camera_bottom_adjustment = 0;
         }
-        if (auto topNode = node["top"])
+        if (auto topNode = getFieldValue("top"))
         {
             camera_range.top = topNode.value_or(0);
             uncrop_camera_top_adjustment = 0;
         }
-        if (auto hOffsetNode = node["h_offset"])
+        if (auto hOffsetNode = getFieldValue("h_offset"))
             h_offset = hOffsetNode.value_or(0);
-        if (auto vOffsetNode = node["v_offset"])
+        if (auto vOffsetNode = getFieldValue("v_offset"))
             v_offset = vOffsetNode.value_or(0);
-        if (auto vResetVerticalPosNode = node["reset_vertical_pos"])
+        if (auto vResetVerticalPosNode = getFieldValue("reset_vertical_pos"))
             is_reset_vertical_pos = vResetVerticalPosNode.value_or(false);
-        if (auto vScriptedClipNode = node["scripted_clip"])
+        if (auto vScriptedClipNode = getFieldValue("scripted_clip"))
             is_scripted_clip_enabled = vScriptedClipNode.value_or(true);
-        if (auto vScriptedVerticalClipNode = node["scripted_vertical_clip"])
+        if (auto vScriptedVerticalClipNode = getFieldValue("scripted_vertical_clip"))
             is_scripted_vertical_clip_enabled = vScriptedVerticalClipNode.value_or(enable_uncrop);
 
-        if (auto modeNode = node["mode"])
+        if (auto modeNode = getFieldValue("mode"))
             widescreen_mode = static_cast<WIDESCREEN_MODE>(modeNode.value_or(0));
 
         if (widescreen_mode == WM_ZOOM)
