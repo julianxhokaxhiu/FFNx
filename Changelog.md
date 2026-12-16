@@ -6,8 +6,8 @@
 
 - Audio: Reduce latency issues and introduce frequency autodetection ( https://github.com/julianxhokaxhiu/FFNx/issues/1075 )
 - External music: Upgrade OpenPSF to 2.2.0, BIOS is optional and PSF output is more faithful to the PSX ( https://github.com/julianxhokaxhiu/FFNx/pull/1135 )
-- Modding: Allows mod to register their own new external texture ( https://github.com/julianxhokaxhiu/FFNx/pull/1149 )
 - Input: Deprecate DInput/XInput in favour of SDL3. This will allow us to support out of the box controllers like Nintendo Switch, 8BitDo, etc.
+- Modding: Allows mod to register their own new external texture ( https://github.com/julianxhokaxhiu/FFNx/pull/1149 )
 - Rendering: Vulkan now supports HDR10 rendering
 - Rendering: Improve HDR autodetection to read the correct values based on which game the screen is running
 - SFX: Fix effects sounding garbled and cut short when played again before their end, like the menu cursor when holding a direction, when `use_external_sfx` is enabled ( https://github.com/julianxhokaxhiu/FFNx/pull/1131 )
@@ -31,6 +31,7 @@
 - Core: Fix incorrect battle status after soft reset ( https://github.com/julianxhokaxhiu/FFNx/issues/1117 )
 - Core: Add ability to autosize battle message and info boxes ( https://github.com/julianxhokaxhiu/FFNx/issues/1113 )
 - Cheats: Add support to skip credits using the Skip FMV cheat shortcut
+- Modding: Allow to override single sections of the widescreen `config.toml` ( https://github.com/julianxhokaxhiu/FFNx/issues/1150 )
 - Music: Avoid restarting custom world-map music when leaving a vehicle and playing the default track before custom world-map battle music ( https://github.com/julianxhokaxhiu/FFNx/issues/1144 )
 - Renderer: Restore PSX-style field facial lighting and texture modulation across all `game_lighting` modes, including scripted colors and fades ( https://github.com/julianxhokaxhiu/FFNx/issues/1095 )
 - Renderer: Fix various Uncrop visual artifacts ( https://github.com/julianxhokaxhiu/FFNx/issues/1102 )
