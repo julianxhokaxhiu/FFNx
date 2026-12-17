@@ -31,6 +31,7 @@
 - Core: Fix incorrect battle status after soft reset ( https://github.com/julianxhokaxhiu/FFNx/issues/1117 )
 - Core: Add ability to autosize battle message and info boxes ( https://github.com/julianxhokaxhiu/FFNx/issues/1113 )
 - Core: Fix battle dialogue displaying too quickly when the battle speed is set to slow at 30 or 60 FPS ( https://github.com/julianxhokaxhiu/FFNx/issues/944 )
+- Core: Add spring bones to gltf models (hair, capes, sashes) ( https://github.com/julianxhokaxhiu/FFNx/pull/1080 )
 - Cheats: Add support to skip credits using the Skip FMV cheat shortcut
 - Modding: Allow to override single sections of the widescreen `config.toml` ( https://github.com/julianxhokaxhiu/FFNx/issues/1150 )
 - Music: Avoid restarting custom world-map music when leaving a vehicle and playing the default track before custom world-map battle music ( https://github.com/julianxhokaxhiu/FFNx/issues/1144 )

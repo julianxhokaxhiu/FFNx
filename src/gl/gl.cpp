@@ -664,20 +664,22 @@ void gl_draw_external_mesh(ExternalMesh *externalMesh, struct light_data *lightd
         {
             const auto &anim = externalMesh->animations[skin.current_anim];
             AnimationPosition position = getAnimationPosition(anim, skin.current_frame, skin.current_frame_count, skin.current_clock);
+            int springSteps = externalMesh->hasSpringBones ? externalMesh->getSpringSteps() : 0;
 
+            float scaleMatrix[16];
+            bx::mtxScale(scaleMatrix, scale);
+
+            // Places a joint from its local transform and its parent (parents always come before their children)
+            auto poseJoint = [&](Joint &joint) {
+                const float *parentMatrix = joint.parentJointIndex != -1 ? skin.joints[joint.parentJointIndex].calculatedMatrix : scaleMatrix;
+                bx::mtxMul(joint.calculatedMatrix, joint.localMatrix, parentMatrix);
+            };
+
+            // The animation's pose; spring bones (and everything below them) wait until the body is posed
             for (int i = 0; i < jointCount; ++i)
             {
                 auto &joint = skin.joints[i];
                 const auto &keyFrame = anim.keyFrames[i];
-
-                float parentMatrix[16];
-                bx::mtxScale(parentMatrix, scale);
-
-                if (joint.parentJointIndex != -1)
-                {
-                    auto &parentBone = skin.joints[joint.parentJointIndex];
-                    memcpy(parentMatrix, parentBone.calculatedMatrix, sizeof(float) * 16);
-                }
 
                 auto currentTranslation = sampleTranslation(keyFrame.translationTimes, keyFrame.translation, position, joint.translation);
                 auto currentRotation = sampleRotation(keyFrame.rotationTimes, keyFrame.rotation, position, joint.rotation);
@@ -690,41 +692,44 @@ void gl_draw_external_mesh(ExternalMesh *externalMesh, struct light_data *lightd
                 bx::Quaternion rotationQuaternion = {currentRotation.x, currentRotation.y, currentRotation.z, -currentRotation.w};
                 bx::mtxFromQuaternion(currentRotationMatrix, rotationQuaternion);
 
-                float currentMatrix[16];
-                bx::mtxMul(currentMatrix, currentRotationMatrix, currentTranslationMatrix);
+                bx::mtxMul(joint.localMatrix, currentRotationMatrix, currentTranslationMatrix);
 
-                float currentGlobalMatrix[16];
-                bx::mtxMul(currentGlobalMatrix, currentMatrix, parentMatrix);
+                if (!joint.isSpring)
+                    poseJoint(joint);
+            }
 
-                float boneMatrix[16];
-                bx::mtxMul(boneMatrix, joint.inverseBindPoseMatrix, currentGlobalMatrix);
+            // Spring bones swing after the animation, colliding with this frame's body; children follow the swung bone
+            if (externalMesh->hasSpringBones)
+            {
+                externalMesh->updateSpringColliders(skin, jointCount);
 
-                memcpy(joint.calculatedMatrix, currentGlobalMatrix, sizeof(float) * 16);
+                for (int i = 0; i < jointCount; ++i)
+                {
+                    auto &joint = skin.joints[i];
+                    if (!joint.isSpring)
+                        continue;
 
-                float identityMatrix[16];
-                bx::mtxIdentity(identityMatrix);
+                    poseJoint(joint);
+                    externalMesh->simulateSpringBone(joint, joint.calculatedMatrix, springSteps, scale);
+                }
+            }
 
-                memcpy(matrix_palette[i].m[0], boneMatrix, sizeof(float) * 16);
+            for (int i = 0; i < jointCount; ++i)
+            {
+                auto &joint = skin.joints[i];
+                bx::mtxMul(matrix_palette[i].m[0], joint.inverseBindPoseMatrix, joint.calculatedMatrix);
             }
         }
         else
         {
             for (int i = 0; i < jointCount; ++i)
-            {
-                float parentMatrix[16];
-                bx::mtxScale(parentMatrix, scale);
-                memcpy(matrix_palette[i].m[0], parentMatrix, sizeof(float) * 16);
-            }
+                bx::mtxScale(matrix_palette[i].m[0], scale);
         }
     }
     else
     {
         for (int i = 0; i < MAX_BONE_MATRICES; ++i)
-        {
-            float identityMatrix[16];
-            bx::mtxIdentity(identityMatrix);
-            memcpy(matrix_palette[i].m[0], identityMatrix, sizeof(float) * 16);
-        }
+            bx::mtxIdentity(matrix_palette[i].m[0]);
     }
 
     if (!ff8 && lightdata != nullptr && game_lighting != GAME_LIGHTING_ORIGINAL && (!kawai_active || current_state.kawai_effect.kind == ff7::field::kawai::Kind::clip || ff7::field::kawai::gpu_color_offset(current_state.kawai_effect, true)))
