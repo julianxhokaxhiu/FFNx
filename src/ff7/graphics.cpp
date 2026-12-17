@@ -931,7 +931,7 @@ void draw_3d_model_smooth_skinning(uint32_t current_frame, struct anim_header *a
         }
 
         // Where the model is drawn in the field, for spring bones to react to its movement
-        memcpy(&external_mesh->springWorldMatrix, &world_matrix, sizeof(world_matrix));
+        external_mesh->springWorldMatrix = world_matrix;
         external_mesh->hasSpringWorldMatrix = true;
     }
     else

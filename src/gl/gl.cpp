@@ -666,17 +666,12 @@ void gl_draw_external_mesh(ExternalMesh *externalMesh, struct light_data *lightd
             AnimationPosition position = getAnimationPosition(anim, skin.current_frame, skin.current_frame_count, skin.current_clock);
             int springSteps = externalMesh->hasSpringBones ? externalMesh->getSpringSteps() : 0;
 
+            float scaleMatrix[16];
+            bx::mtxScale(scaleMatrix, scale);
+
             // Places a joint from its local transform and its parent (parents always come before their children)
             auto poseJoint = [&](Joint &joint) {
-                float parentMatrix[16];
-                bx::mtxScale(parentMatrix, scale);
-
-                if (joint.parentJointIndex != -1)
-                {
-                    auto &parentBone = skin.joints[joint.parentJointIndex];
-                    memcpy(parentMatrix, parentBone.calculatedMatrix, sizeof(float) * 16);
-                }
-
+                const float *parentMatrix = joint.parentJointIndex != -1 ? skin.joints[joint.parentJointIndex].calculatedMatrix : scaleMatrix;
                 bx::mtxMul(joint.calculatedMatrix, joint.localMatrix, parentMatrix);
             };
 
@@ -722,31 +717,19 @@ void gl_draw_external_mesh(ExternalMesh *externalMesh, struct light_data *lightd
             for (int i = 0; i < jointCount; ++i)
             {
                 auto &joint = skin.joints[i];
-
-                float boneMatrix[16];
-                bx::mtxMul(boneMatrix, joint.inverseBindPoseMatrix, joint.calculatedMatrix);
-
-                memcpy(matrix_palette[i].m[0], boneMatrix, sizeof(float) * 16);
+                bx::mtxMul(matrix_palette[i].m[0], joint.inverseBindPoseMatrix, joint.calculatedMatrix);
             }
         }
         else
         {
             for (int i = 0; i < jointCount; ++i)
-            {
-                float parentMatrix[16];
-                bx::mtxScale(parentMatrix, scale);
-                memcpy(matrix_palette[i].m[0], parentMatrix, sizeof(float) * 16);
-            }
+                bx::mtxScale(matrix_palette[i].m[0], scale);
         }
     }
     else
     {
         for (int i = 0; i < MAX_BONE_MATRICES; ++i)
-        {
-            float identityMatrix[16];
-            bx::mtxIdentity(identityMatrix);
-            memcpy(matrix_palette[i].m[0], identityMatrix, sizeof(float) * 16);
-        }
+            bx::mtxIdentity(matrix_palette[i].m[0]);
     }
 
     if (!ff8 && lightdata != nullptr && game_lighting != GAME_LIGHTING_ORIGINAL && (!kawai_active || current_state.kawai_effect.kind == ff7::field::kawai::Kind::clip || ff7::field::kawai::gpu_color_offset(current_state.kawai_effect, true)))

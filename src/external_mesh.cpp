@@ -1080,8 +1080,8 @@ void ExternalMesh::simulateSpringBone(Joint &joint, float *globalMatrix, int ste
     if (!hasSpringWorldMatrix)
         return;
 
-    float worldMatrix[16], inverseWorldMatrix[16], worldGlobalMatrix[16];
-    memcpy(worldMatrix, springWorldMatrix.m, sizeof(worldMatrix));
+    const float *worldMatrix = springWorldMatrix.m[0];
+    float inverseWorldMatrix[16], worldGlobalMatrix[16];
     bx::mtxInverse(inverseWorldMatrix, worldMatrix);
     bx::mtxMul(worldGlobalMatrix, globalMatrix, worldMatrix);
 
