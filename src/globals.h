@@ -26,7 +26,8 @@
 #include <toml++/toml.h>
 
 #if defined(__cplusplus)
-extern "C" {
+extern "C"
+{
 #endif
 
 #include <libavcodec/avcodec.h>
@@ -91,7 +92,6 @@ extern double frame_rate;
 extern int battle_frame_multiplier;
 extern int common_frame_multiplier;
 
-extern bool xinput_connected;
 extern bool simulate_OK_button;
 extern GamepadAnalogueIntent gamepad_analogue_intent;
 

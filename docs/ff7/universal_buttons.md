@@ -2,6 +2,14 @@
 
 FFNx can replace button symbols in Final Fantasy VII field dialogue with prompts that match the player's current input device. The feature works with every game language supported by FFNx.
 
+In [PSX mode](psx_mode.md), the shared prompt system always uses native PSX
+artwork, regardless of the input device. This also applies to menu prompts,
+both Config binding columns, Chocobo prompts and Fort Condor. External button
+atlases are not loaded in this mode; the device-selection and replacement rules
+below apply only with PSX mode disabled. Input bindings are not changed.
+Native PSX symbols follow the same physical-button mapping as normal-mode
+PlayStation prompts, including controller rebinding.
+
 The prompt atlas is selected automatically when the menu graphics are loaded:
 
 | Input device | Texture basename | Reference size |
@@ -32,7 +40,8 @@ FFNx tries each extension listed in the `mod_ext` configuration option, in order
 
 ## Device selection and fallback
 
-When SDL gamepad input is enabled, FFNx selects the Xbox, PlayStation, or Nintendo Switch atlas from the connected controller type. Switch Pro Controllers, individual Joy-Cons, and paired Joy-Cons use the Switch atlas. With the legacy input backend, XInput devices use the Xbox atlas, DirectInput joysticks use the PlayStation atlas, and keyboard input uses the keyboard atlas.
+FFNx selects the Xbox, PlayStation, or Nintendo Switch atlas from the connected SDL controller type. Switch Pro Controllers, individual Joy-Cons, and paired Joy-Cons use the Switch atlas. Joysticks without a gamepad mapping use the PlayStation atlas; keyboard input uses the keyboard atlas.
+When several controllers are connected, FFNx prioritizes Xbox-type controllers, then non-Xbox controllers with rumble, and keeps the current controller among equally ranked devices. SDL temporarily opens other controllers to check rumble capability; this can interrupt their use by other applications.
 
 If the selected keyboard, Xbox, or Switch atlas is missing, FFNx falls back to the available `buttons_ps4` atlas format. If the selected image has the wrong proportions, FFNx rejects it and records a warning in `FFNx.log`.
 
@@ -142,6 +151,7 @@ Keep these points in mind when editing or rebuilding an `flevel`:
 - Use the Japanese column only for dialogue encoded with the Japanese field character set.
 - Treat each prompt as one displayed item when manually sizing a fixed dialogue window.
 - FFNx-aware automatic window sizing recognizes these controls and includes their prompt width.
+  Native Japanese PSX mode instead preserves authored window dimensions; size those windows manually.
 - Test with keyboard and controller input because the same field control selects different atlas
   artwork at runtime.
 

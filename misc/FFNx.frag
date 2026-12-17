@@ -23,7 +23,7 @@
 // This shader is always used for 2D elements.
 // This shader is used for 3D elements when advanced lighting is disabled.
 
-$input v_color0, v_texcoord0, v_position0, v_normal0
+$input v_color0, v_texcoord0, v_position0, v_normal0, v_normal1, v_gameLight0
 
 #include <bgfx/bgfx_shader.sh>
 #include "FFNx.common.sh"
@@ -83,6 +83,13 @@ uniform vec4 kawaiColorOffset;
 #define isTimeFilterEnabled TimeData.x > 0.0 && TimeData.y > 0.0
 
 #define gameLightingMode gameLightingFlags.x
+#define isPSXFieldFacial gameLightingFlags.y > 0.0
+#define useGameLighting gameLightingFlags.z > 0.0
+#define isPSXGameMaterial gameLightingFlags.w > 0.0 && !(isTLVertex)
+#define isPSXFieldFacialTexture gameLightingFlags.w > 1.5 && !(isTLVertex)
+#define isReplacementTexture FSTexFlags.w > 0.0
+#define isReplacementTEX FSTexFlags.w > 1.5
+#define GAME_LIGHTING_PER_VERTEX 1
 #define GAME_LIGHTING_PER_PIXEL 2
 
 #define isFogEnabled WMFlags.y > 0.0
@@ -115,9 +122,28 @@ void main()
 {
     // v_color0 is used for solid 2D colors (e.g., textbox backgrounds), solid-color polygon faces (e.g., all original FF7 models), and colorizing textures
     vec4 color = v_color0;
+    if (!(isTLVertex) && useGameLighting && gameLightingMode == GAME_LIGHTING_PER_PIXEL)
+    {
+        vec3 worldNormal = normalize(mul(invViewMatrix, vec4(normalize(v_normal0), 0)).xyz);
+        color.rgb = ApplyPSXGameLighting(color.rgb, worldNormal, gameGlobalLightColor.rgb,
+            gameLightColor1.rgb, gameLightColor2.rgb, gameLightColor3.rgb,
+            gameLightDir1.xyz, gameLightDir2.xyz, gameLightDir3.xyz, true) * gameScriptedLightColor.rgb;
+    }
+    vec3 facialColor = color.rgb;
+    if (useGameLighting && !(isPSXFieldFacial) && kawaiColorOffset.w > 0.0)
+    {
+        facialColor = ApplyKawaiColorOffset(facialColor, kawaiColorOffset);
+        color.rgb = facialColor;
+    }
     float worldDither = GetPSXWorldDither(gl_FragCoord.xy, PSXWorldDither);
-    if (PSXWorldDither.w > 1.5) color.rgb = ApplyPSXWorldAverageDither(color.rgb);
-    else if (isPSXWorld || PSXWorldDither.w > 0.5) color.rgb = ApplyPSXWorldColorPrecision(color.rgb, worldDither);
+    if (isPSXFieldFacial)
+    {
+        facialColor = ApplyKawaiColorOffset(facialColor, kawaiColorOffset);
+        facialColor = floor(saturate(facialColor * gameScriptedLightColor.rgb) * 255.0 + vec3_splat(0.0001)) / 255.0;
+        color.rgb = toLinear(facialColor);
+    }
+    else if (!(isReplacementTEX) && PSXWorldDither.w > 1.5) color.rgb = ApplyPSXWorldAverageDither(color.rgb);
+    else if (!(isReplacementTEX) && (isPSXWorld || PSXWorldDither.w > 0.5)) color.rgb = ApplyPSXWorldColorPrecision(color.rgb, worldDither);
     else color.rgb = toLinear(color.rgb);
 
     if (isTexture)
@@ -182,7 +208,8 @@ void main()
             // The original framebuffer modulation operates on encoded RGB.
             color.rgb = toLinear(v_color0.rgb * texture_color.rgb);
         }
-        else if (isPSXWorld) color.rgb = ApplyPSXWorldModulation(v_color0.rgb, texture_color.rgb, worldDither, PSXWorldDither.w, WMFlags.z > 1.5);
+        else if (isPSXFieldFacialTexture || (!(isReplacementTexture) && (isPSXFieldFacial || (isPSXGameMaterial && !(isPSXWorld))))) color.rgb = ApplyPSXFieldModulation(facialColor, texture_color.rgb, isReplacementTexture);
+        else if (isPSXWorld && !(isReplacementTEX)) color.rgb = ApplyPSXWorldModulation(useGameLighting ? facialColor : v_color0.rgb, texture_color.rgb, worldDither, PSXWorldDither.w, WMFlags.z > 1.5);
         else color.rgb *= texture_color.rgb;
 
         // multiply by v_color0
@@ -201,22 +228,7 @@ void main()
     // return to sRGB gamma space so we can do alpha blending the same way FF7/8 did.
     color.rgb = toGamma(color.rgb);
 
-    // In this default shader, lighting is applied in gamma space so that it does better match the original lighting
-    if (gameLightingMode == GAME_LIGHTING_PER_PIXEL)
-    {
-        vec3 normal = normalize(v_normal0);
-        vec3 worldNormal = mul(invViewMatrix, vec4(normal, 0)).xyz;
-        float dotLight1 = saturate(dot(worldNormal, gameLightDir1.xyz));
-        float dotLight2 = saturate(dot(worldNormal, gameLightDir2.xyz));
-        float dotLight3 = saturate(dot(worldNormal, gameLightDir3.xyz));
-        vec3 light1Ambient = gameLightColor1.rgb * dotLight1 * dotLight1;
-        vec3 light2Ambient = gameLightColor2.rgb * dotLight2 * dotLight2;
-        vec3 light3Ambient = gameLightColor3.rgb * dotLight3 * dotLight3;
-        vec3 lightAmbient = gameScriptedLightColor.rgb * (gameGlobalLightColor.rgb + light1Ambient + light2Ambient + light3Ambient);
-        color.rgb *= gameGlobalLightColor.w * lightAmbient;
-    }
-    
-    if (!(isTLVertex) && kawaiColorOffset.w > 0.0)
+    if (!(isTLVertex) && !(isPSXFieldFacial) && !(useGameLighting) && kawaiColorOffset.w > 0.0)
         color.rgb = ApplyKawaiColorOffset(color.rgb, kawaiColorOffset);
 
     gl_FragColor = color;

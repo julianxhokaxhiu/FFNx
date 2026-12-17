@@ -29,13 +29,18 @@ $input v_color0, v_texcoord0
 SAMPLER2D(tex_0, 0);
 
 uniform vec4 FSHDRFlags;
+uniform vec4 postprocessingUV;
 
 #define isHDR FSHDRFlags.x > 0.0
 #define monitorNits FSHDRFlags.y
 
 void main()
 {
-	vec4 color = texture2D(tex_0, v_texcoord0.xy);
+	vec2 coordinates = v_texcoord0.xy;
+	// Native-resolution upscaling must sample the same source row across a scanline.
+	if (postprocessingUV.x > 0.0)
+		coordinates = gl_FragCoord.xy * postprocessingUV.xy + postprocessingUV.zw;
+	vec4 color = texture2D(tex_0, coordinates);
 
 	if (isHDR) {
 		// Dither because we will increase effective bit depth.
@@ -45,7 +50,7 @@ void main()
 		// Dither in gamma space so dither step size is proportional to quantization step size.
 		// Can't dither in rec2084 gamma space because our max signal only occupies a small space near the bottom of the range.
 		ivec2 dimensions = textureSize(tex_0, 0);
-		color.rgb = QuasirandomDither(color.rgb, v_texcoord0.xy, dimensions, dimensions, dimensions, vec3_splat(256.0), 2160.0);
+		color.rgb = QuasirandomDither(color.rgb, coordinates, dimensions, dimensions, dimensions, vec3_splat(256.0), 2160.0);
 		// back to linear for gamut conversion and PQ gamma curve
 		color.rgb = toLinear(color.rgb);
 		color.rgb = convertGamut_SRGBtoREC2020(color.rgb);

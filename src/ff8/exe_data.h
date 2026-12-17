@@ -2,7 +2,7 @@
 //    Copyright (C) 2009 Aali132                                            //
 //    Copyright (C) 2018 quantumpencil                                      //
 //    Copyright (C) 2018 Maxime Bacoux                                      //
-//    Copyright (C) 2020 myst6re                                            //
+//    Copyright (C) 2024 myst6re                                            //
 //    Copyright (C) 2020 Chris Rizzitello                                   //
 //    Copyright (C) 2020 John Pritchard                                     //
 //    Copyright (C) 2026 Julian Xhokaxhiu                                   //
@@ -21,40 +21,7 @@
 
 #pragma once
 
-#include <Windows.h>
-#include <Xinput.h>
+void exe_data_init();
 
-// Kudos to https://katyscode.wordpress.com/2013/08/30/xinput-tutorial-part-1-adding-gamepad-support-to-your-windows-game/
-class Gamepad
-{
-private:
-    int cId;
-    XINPUT_STATE state;
-    XINPUT_VIBRATION vibration;
-
-    float deadzoneX;
-    float deadzoneY;
-
-public:
-    Gamepad() : deadzoneX(0.05f), deadzoneY(0.02f) {}
-    Gamepad(float dzX, float dzY) : deadzoneX(dzX), deadzoneY(dzY) {}
-
-    float leftStickX;
-    float leftStickY;
-    float rightStickX;
-    float rightStickY;
-    float leftTrigger;
-    float rightTrigger;
-
-    int  GetPort() const;
-    XINPUT_GAMEPAD* GetState();
-    const XINPUT_VIBRATION &GetVibrationState() const;
-    bool CheckConnection();
-    // Get state from remote device
-    bool Refresh();
-    bool Vibrate(WORD wLeftMotorSpeed, WORD wRightMotorSpeed);
-    bool IsPressed(WORD) const;
-    bool IsIdle();
-};
-
-extern Gamepad gamepad;
+// <direct_mode_path>/<lang>/exe/<name>.<extension>, or else <direct_mode_path>/exe/<name>.<extension>. False if neither exists.
+bool ff8_get_exe_path(const char *name, char *target_filename, const char *extension = "msd");

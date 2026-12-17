@@ -2,23 +2,85 @@
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.25.2...master
 
+## Common
+
+- Audio: Reduce latency issues and introduce frequency autodetection ( https://github.com/julianxhokaxhiu/FFNx/issues/1075 )
+- External music: Upgrade OpenPSF to 2.2.0, BIOS is optional and PSF output is more faithful to the PSX ( https://github.com/julianxhokaxhiu/FFNx/pull/1135 )
+- Input: Deprecate DInput/XInput in favour of SDL3. This will allow us to support out of the box controllers like Nintendo Switch, 8BitDo, etc.
+- Modding: Allows mod to register their own new external texture ( https://github.com/julianxhokaxhiu/FFNx/pull/1149 )
+- Rendering: Vulkan now supports HDR10 rendering
+- Rendering: Improve HDR autodetection to read the correct values based on which game the screen is running
+- SFX: Fix effects sounding garbled and cut short when played again before their end, like the menu cursor when holding a direction, when `use_external_sfx` is enabled ( https://github.com/julianxhokaxhiu/FFNx/pull/1131 )
+
 ## FF7
 
+- Animated Textures: Optimize again the loading and caching pathway, fixing heavy fields tanking FPS down even on good workstations ( https://github.com/julianxhokaxhiu/FFNx/issues/1141 )
+- Core: Restore PSX-style gauge gradients at both UI scales and correct main-menu fills overlapping their upper frames ( https://github.com/julianxhokaxhiu/FFNx/issues/611 )
 - Core: Add support for the PSX Star Field loop in post-credits, instead of closing the game. Thanks to the https://github.com/Xeeynamo/ff7-decomp project for the PSX source.
-- Core: World rendering now matches the PSX edition of the game when run vanilla
+- Core: Added a new PSX mode that allows to play the entire game as it was on the real PSX hardware
 - Core: Fix KAWAI TRNSP behavior when using lighting on the GPU, instead of on the CPU, preventing a double lighting bug
+- Core: Fix model flickering after ordinary KAWAI LIGHT fades finish by settling both packet buffers without delaying scripts ( https://github.com/julianxhokaxhiu/FFNx/issues/1096 )
+- Core: Restore Cloud's PSX KAWAI LIGHT strobing during the Lifestream sequence by preserving authored fade steps and intentional packet-buffer color differences ( https://github.com/julianxhokaxhiu/FFNx/issues/1097 )
+- Core: Fix Universal Button Prompts rendering incorrectly in World game mode
+- Core: Fix Safer Sephiroth missing eyes and mouth in death animation ( https://github.com/julianxhokaxhiu/FFNx/issues/1057 )
+- Core: Fix field transitions and background rendering, for eg. Whirlwind Maze illusion ( https://github.com/julianxhokaxhiu/FFNx/issues/1103 )
+- Core: Restore FF7's stock battle shadows with PSX-style shadows when Advanced Lighting is off ( https://github.com/julianxhokaxhiu/FFNx/issues/1104 )
+- Core: gltf animations no longer need one key per game frame; idles loop on their own and animation switches blend ( https://github.com/julianxhokaxhiu/FFNx/pull/1078 )
+- Core: Load gltf animations about twice as fast ( https://github.com/julianxhokaxhiu/FFNx/pull/1079 )
+- Core: Fix missing status tint and incorrect alpha blending for facial textures in Battle ( https://github.com/julianxhokaxhiu/FFNx/issues/1106 )
+- Core: Fix incorrect battle status after soft reset ( https://github.com/julianxhokaxhiu/FFNx/issues/1117 )
+- Core: Add ability to autosize battle message and info boxes ( https://github.com/julianxhokaxhiu/FFNx/issues/1113 )
+- Core: Fix battle dialogue displaying too quickly when the battle speed is set to slow at 30 or 60 FPS ( https://github.com/julianxhokaxhiu/FFNx/issues/944 )
+- Core: Add spring bones to gltf models (hair, capes, sashes) ( https://github.com/julianxhokaxhiu/FFNx/pull/1080 )
 - Core: Load each gltf model once and share it between characters and fields; fix a memory leak on field changes ( https://github.com/julianxhokaxhiu/FFNx/pull/1081 )
 - Cheats: Add support to skip credits using the Skip FMV cheat shortcut
+- Modding: Allow to override single sections of the widescreen `config.toml` ( https://github.com/julianxhokaxhiu/FFNx/issues/1150 )
+- Music: Avoid restarting custom world-map music when leaving a vehicle and playing the default track before custom world-map battle music ( https://github.com/julianxhokaxhiu/FFNx/issues/1144 )
+- Renderer: Restore PSX-style field facial lighting and texture modulation across all `game_lighting` modes, including scripted colors and fades ( https://github.com/julianxhokaxhiu/FFNx/issues/1095 )
+- Renderer: Fix various Uncrop visual artifacts ( https://github.com/julianxhokaxhiu/FFNx/issues/1102 )
+- Renderer: Fix incorrect rendering for Ultima weapon ( https://github.com/julianxhokaxhiu/FFNx/issues/1070 )
+- Renderer: Fix incorrect lighting of train models when `game_lighting` was set to either `1` or `2` ( https://github.com/julianxhokaxhiu/FFNx/issues/1116 )
 
 ## FF8
 
+- Core: Allow to have text edit independent of gameplay changes ( https://github.com/julianxhokaxhiu/FFNx/pull/1133 )
+- Core: Allow magazines and tutorial books to show new pictures: a page on mngrp.bin slot 185-255 shows `menu/magNNN.TEX` from the direct folder, the game stops at its 30 pictures ( https://github.com/julianxhokaxhiu/FFNx/pull/1111 )
+- Core: Fix a crash at the title screen when a kernel.bin adds items (Cronos) and `aspect_ratio` is 16:9 or 16:10, AddMoreItems patched the widescreen shop code instead of the game's ( https://github.com/julianxhokaxhiu/FFNx/pull/1143 )
+- Core: Fix a crash when closing the game after a game over ( https://github.com/julianxhokaxhiu/FFNx/pull/1127 )
+- Core: Fix a random crash once the game uses more than 2 GB of memory, like after a long session with HD textures ( https://github.com/julianxhokaxhiu/FFNx/pull/1146 )
 - Core: Fix battle menu windows disappearing for a few frames while another window opens, like the Magic or Item list when choosing an ally target ( https://github.com/julianxhokaxhiu/FFNx/pull/1076 )
+- Core: Fix battle sounds playing almost all on the right and field footsteps jumping from one side to the other, they are panned from the screen position like on PSX ( https://github.com/julianxhokaxhiu/FFNx/pull/1084 )
+- Core: Fix battle weapons shaking in the hand holding them (Selphie's nunchaku) and field models looking warped (Squall's face in the infirmary) ( https://github.com/julianxhokaxhiu/FFNx/pull/1110 )
+- Core: Fix Eden's summon showing the pit and the sky in flat blue for one frame: a triangle with a vertex far off screen covered the screen, the PS1 never draws it ( https://github.com/julianxhokaxhiu/FFNx/pull/1091 )
+- Core: Fix lightning and acid streams drawn as thin or crossed lines (Quezacotl, Breath, Electric Discharge, Gastric Juice, Electrocute, Acid, Saliva, Dissolving Acid, Mega Spark, Mega Pulse Cannon, X-ATM092, Ultimecia), they are as wide as on PSX ( https://github.com/julianxhokaxhiu/FFNx/pull/1085 )
+- Core: Fix Quezacotl's summon showing pieces of its own texture on the lightning dome instead of the blue veil ( https://github.com/julianxhokaxhiu/FFNx/pull/1129 )
 - Core: Fix Scan not saving scanned enemies in the vanilla savemap field when no loose scene.out is found ( https://github.com/julianxhokaxhiu/FFNx/issues/1077 )
+- Core: Fix the countdown (Fire Cavern...) and the game time still running while the game is paused on the field or the world map with a rumble gamepad ( https://github.com/julianxhokaxhiu/FFNx/pull/1126 )
+- Core: Fix the Doom countdown drawn lower than on PSX and overlapping the second status countdown above battle models ( https://github.com/julianxhokaxhiu/FFNx/pull/1086 )
+- Core: Fix the letter spacing, the button names and the color of "Lv" when `game_language` is Japanese ( https://github.com/julianxhokaxhiu/FFNx/pull/1134 )
 - Core: Fix the missing light on Cure, Cura, Potion and Hi-Potion, the missing swirl on Hypnotize, and the missing flash on Boko's ChocoBocle ( https://github.com/julianxhokaxhiu/FFNx/pull/1083 )
+- Core: Fix the missing sword slash on Gilgamesh's Masamune, the Eden sparkles drawn off screen and the long spikes Magic Summon throws across the screen ( https://github.com/julianxhokaxhiu/FFNx/pull/1088 )
+- Core: Fix the world map check that lifts the camera when terrain hides the player: it tested a point near the top-left corner of the screen instead of the player ( https://github.com/julianxhokaxhiu/FFNx/pull/1089 )
 - Direct mode: Add the chunk feature for the character and weapon battle files (dXcNNN.dat, dXwNNN.dat), see [Direct mode](docs/mods/direct_mode.md) ( https://github.com/julianxhokaxhiu/FFNx/pull/1074 )
+- Direct mode: Allow to override Remastered models for FF8R edition, see [Direct mode](docs/mods/direct_mode.md)
+- Exe data: Add `card_locations.msd`, to be able to edit card location text stored in the exe ( https://github.com/julianxhokaxhiu/FFNx/pull/1133 )
+- Music: Fix battle music per battle ID not working in battles started from the menu, like Diablos with the Magical Lamp ( https://github.com/julianxhokaxhiu/FFNx/pull/1125 )
 - Renderer: Preserve PSX texture-page coordinates, fixing battle effects sampling past their image edges, including Tonberry's Doink bubble ( https://github.com/julianxhokaxhiu/FFNx/issues/1073 )
 - Renderer: Restore world-map UV precision automatically without affecting unrelated polygons. The `ff8_fix_uv_coords_precision` option is no longer needed and is ignored.
 - Renderer: Fix UV gemotry for Roads and Rail tracks in World
+- Renderer: Keep world-map rail textures aligned when rotating the camera or pausing, with or without texture mods ( https://github.com/julianxhokaxhiu/FFNx/issues/1100 )
+- SFX: Fix a crash when loading a save on a field that plays a sound as it starts, like the Fire Cavern, when `use_external_sfx` is enabled ( https://github.com/julianxhokaxhiu/FFNx/pull/1132 )
+
+## FF8 Steam
+
+- Input: Load Steam launcher `ff8input.cfg` mapping only when launching the game via the stock launcher
+
+## FF8 Remastered
+
+- Core: Fix a crash when a Potion is used on Rinoa in battle ( https://github.com/julianxhokaxhiu/FFNx/pull/1136 )
+- Core: Fix Garden Festival background music not playing ( https://github.com/julianxhokaxhiu/FFNx/issues/1094 )
+- Core: Fix Pandemona's summon showing pieces of the wrong HD texture on its body and wings ( https://github.com/julianxhokaxhiu/FFNx/issues/1140 )
+- SFX: Fix the missing sound effects, like the menu cursor, when `use_external_sfx` is enabled: the fallback to the original effects now reads audio.dat from other.zzz ( https://github.com/julianxhokaxhiu/FFNx/pull/1123 )
 
 # 1.25.2
 
@@ -37,6 +99,7 @@
 - Core: Fix learned abilities past ID 127 being lost when loading a save ( https://github.com/julianxhokaxhiu/FFNx/pull/1058 )
 - Core: Fix world map draw points saying no one can draw when kernel.bin moves the Draw command ability ( https://github.com/julianxhokaxhiu/FFNx/pull/1058 )
 - Core: Fix AddMoreItems never starting since BattleAnimSetFiles, kernel.bin extensions now start without checking the game code ( https://github.com/julianxhokaxhiu/FFNx/pull/1064 )
+- Core: Support kernel.bin enemy attacks beyond the vanilla 384 (ids up to 32767), see [Extended enemy attacks](docs/ff8/kernel.md#extended-enemy-attacks) ( https://github.com/julianxhokaxhiu/FFNx/pull/1137 )
 - External textures: Reduce battle and magic loading hitches by loading classic palettes on demand and avoiding repeated virtual archive metadata checks ( https://github.com/julianxhokaxhiu/FFNx/issues/778 )
 - External textures: Fix custom controller icons not loading with `ff8_use_gamepad_icons` enabled due to an incorrect fallback to low-resolution icons
 

@@ -14,7 +14,7 @@ Mods only ship the files of the sets they change, and every set without a file s
 <direct_mode_path>/exe/effect_NNN_K.animset
 ```
 
-Like the other [EXE data](../../mods/exe_data.md) files, `<direct_mode_path>/<language>/exe/` takes precedence when the file exists there.
+Like the other [EXE data](exe_data.md) files, `<direct_mode_path>/<language>/exe/` takes precedence when the file exists there.
 
 - `<direct_mode_path>` is the `direct_mode_path` option of `FFNx.toml` (`direct` by default), inside the game folder.
 - `NNN` is the effect id of the action, zero padded to 3 digits: the same id as the [battle effect cameras](effect_camera.md) (`effect_188.bcam` and `effect_188.animset` both belong to Normal Shot).

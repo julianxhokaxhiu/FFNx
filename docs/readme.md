@@ -12,6 +12,7 @@ Welcome to the FFNx documentation!
 
 ## FF7
 
+- [PSX Mode (320x240)](ff7/psx_mode.md)
 - [Advanced Field Blinking and Facial Expressions](ff7/advanced_blinking.md)
 - [Multibyte Font Mode](ff7/multibyte_font.md)
 - [Universal Field Button Prompts](ff7/universal_buttons.md)
@@ -24,7 +25,6 @@ Welcome to the FFNx documentation!
 
 - [DevTools](mods/devtools.md)
 - [Direct Mode](mods/direct_mode.md)
-- [EXE Data](mods/exe_data.md)
 - [Audio Engine](mods/audio_engine.md)
 - [Video Encoding Guide](mods/video_encoding_guide.md)
 - [External textures](mods/external_textures.md)

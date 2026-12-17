@@ -55,12 +55,13 @@ struct KeyPair
 
 class Widescreen
 {
-public:
+  public:
     void init();
     void initParamsFromConfig();
     void initMovieParamsFromConfig(char *name);
 
-    const field_camera_range& getCameraRange();
+    const field_camera_range &getCameraRange();
+    field_camera_range getDiagonalCameraRange();
     int getHorizontalOffset();
     int getVerticalOffset();
     bool isResetVerticalPos();
@@ -73,16 +74,19 @@ public:
 
     void zoomBackground();
 
-private:
+  private:
     void loadConfig();
     void loadMovieConfig();
 
-private:
+  private:
     // Config
     toml::parse_result config;
+    std::vector<toml::parse_result> override_configs;
     toml::parse_result movie_config;
 
     field_camera_range camera_range;
+    int uncrop_camera_top_adjustment = 0;
+    int uncrop_camera_bottom_adjustment = 0;
     int h_offset = 0;
     int v_offset = 0;
     bool is_reset_vertical_pos = false;
@@ -94,9 +98,17 @@ private:
     WIDESCREEN_MODE widescreen_movie_mode = WM_DISABLED;
 };
 
-inline const field_camera_range& Widescreen::getCameraRange()
+inline const field_camera_range &Widescreen::getCameraRange()
 {
     return camera_range;
+}
+
+inline field_camera_range Widescreen::getDiagonalCameraRange()
+{
+    auto range = camera_range;
+    range.top = static_cast<short>(range.top - uncrop_camera_top_adjustment);
+    range.bottom = static_cast<short>(range.bottom + uncrop_camera_bottom_adjustment);
+    return range;
 }
 
 inline int Widescreen::getHorizontalOffset()
@@ -126,8 +138,9 @@ inline bool Widescreen::isScriptedVerticalClipEnabled()
 
 inline WIDESCREEN_MODE Widescreen::getMode()
 {
-    struct game_mode* mode = getmode_cached();
-    if (mode->driver_mode != MODE_FIELD) return WM_DISABLED;
+    struct game_mode *mode = getmode_cached();
+    if (mode->driver_mode != MODE_FIELD)
+        return WM_DISABLED;
 
     return widescreen_mode;
 }
