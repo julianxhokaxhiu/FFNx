@@ -5,6 +5,7 @@
 ## Common
 
 - Audio: Reduce latency issues and introduce frequency autodetection ( https://github.com/julianxhokaxhiu/FFNx/issues/1075 )
+- Core: Add `popup_position_x` and `popup_position_y` to choose where the messages shown when using a shortcut appear on the screen ( https://github.com/julianxhokaxhiu/FFNx/pull/1153 )
 - External music: Upgrade OpenPSF to 2.2.0, BIOS is optional and PSF output is more faithful to the PSX ( https://github.com/julianxhokaxhiu/FFNx/pull/1135 )
 - Input: Deprecate DInput/XInput in favour of SDL3. This will allow us to support out of the box controllers like Nintendo Switch, 8BitDo, etc.
 - Modding: Allows mod to register their own new external texture ( https://github.com/julianxhokaxhiu/FFNx/pull/1149 )

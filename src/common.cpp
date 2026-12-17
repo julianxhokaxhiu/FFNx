@@ -26,6 +26,7 @@
 #include <stdio.h>
 #include <sys/timeb.h>
 #include <hwinfo/hwinfo.h>
+#include <algorithm>
 #include <regex>
 #include <shlwapi.h>
 #include <shlobj.h>
@@ -1162,10 +1163,11 @@ void common_flip(struct game_obj *game_object)
 
     newRenderer.drawOverlay();
 
+    uint32_t row = 1;
+
     if (fullscreen || borderless)
     {
         static uint32_t col = 4;
-        uint32_t row = 1;
 
         if (show_version)
         {
@@ -1260,7 +1262,12 @@ void common_flip(struct game_obj *game_object)
     // if there is an active popup message, display it
     if (popup_ttl > 0)
     {
-        if (gl_draw_text(4, newRenderer.getStats()->textHeight - 2, popup_color, (popup_ttl * 255) / POPUP_TTL_MAX, popup_msg))
+        // Keep a margin of 4 columns and 1 row, and stay below the version, renderer, FPS and stats lines
+        int freeColumns = std::max(newRenderer.getStats()->textWidth - 8 - (int)strlen(popup_msg), 0);
+        uint32_t popupCol = 4 + lround(freeColumns * popup_position_x / 100.0);
+        uint32_t popupRow = 1 + lround((newRenderer.getStats()->textHeight - 3) * popup_position_y / 100.0);
+
+        if (gl_draw_text(popupCol, std::max(popupRow, row), popup_color, (popup_ttl * 255) / POPUP_TTL_MAX, popup_msg))
         {
             uint32_t diff = (POPUP_TTL_MAX - popup_ttl) / 10;
 
