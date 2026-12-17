@@ -29,7 +29,7 @@
       "port-version": 0
     },
     "openpsf": {
-      "baseline": "1.3.0",
+      "baseline": "2.2.0",
       "port-version": 0
     },
     "steamworkssdk": {

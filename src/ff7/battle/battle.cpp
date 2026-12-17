@@ -19,6 +19,7 @@
 //    GNU General Public License for more details.                          //
 /****************************************************************************/
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 
@@ -32,11 +33,169 @@
 #include "../../renderer.h"
 
 #include "defs.h"
+#include "../defs.h"
+#include "../psx_japanese_font.h"
+#include "../psx_japanese_text.h"
 
 namespace ff7::battle
 {
 namespace
 {
+byte *battle_title_text(short box, char command, unsigned short action)
+{
+    if (box != 22)
+        return reinterpret_cast<byte *>(*ff7_externals.battle_text_buffer_DC208C);
+
+    switch (command)
+    {
+    case 0:
+    case 2:
+        return reinterpret_cast<byte *>(ff7_externals.get_kernel_text(0, action, 8));
+    case 3:
+        return reinterpret_cast<byte *>(ff7_externals.get_kernel_text(6, action, 8));
+    case 4:
+    case 8:
+        return reinterpret_cast<byte *>(ff7_externals.get_kernel_text(4, action, 8));
+    case 7:
+        ff7_externals.sub_6D70F1(action);
+        return reinterpret_cast<byte *>(ff7_externals.byte_DC3640);
+    case 13:
+        return reinterpret_cast<byte *>(ff7_externals.get_kernel_text(2, action, 8));
+    case 20:
+        return reinterpret_cast<byte *>(ff7_externals.get_kernel_text(3, action, 8));
+    case 32:
+        return reinterpret_cast<byte *>(ff7_externals.get_kernel_text(9, action, 8));
+    default:
+        return reinterpret_cast<byte *>(ff7_externals.get_kernel_text(0, 0, 8));
+    }
+}
+
+byte *trim_japanese_battle_title(byte *text, std::array<byte, 513> &trimmed)
+{
+    const byte *cursor = text;
+    const byte *first_content = nullptr;
+    const byte *last_content_end = nullptr;
+    int count = 0;
+    while (count < 256 && *cursor != 0xFF)
+    {
+        const byte *letter = cursor++;
+        if (*letter == 0xF8 || (*letter >= 0xFA && *letter <= 0xFE))
+        {
+            if (*cursor == 0xFF && *letter != 0xFD)
+                return text;
+            ++cursor;
+        }
+        if (*letter != 0x3F && *letter != 0xF8)
+        {
+            if (!first_content)
+                first_content = letter;
+            last_content_end = cursor;
+        }
+        ++count;
+    }
+    if (count == 256)
+        return text;
+
+    byte *out = trimmed.data();
+    const byte *end = cursor;
+    for (cursor = text; cursor < end;)
+    {
+        const byte *letter = cursor++;
+        if (*letter == 0xF8 || (*letter >= 0xFA && *letter <= 0xFE))
+            ++cursor;
+        if (*letter != 0x3F || (first_content && letter >= first_content && letter < last_content_end))
+            out = std::copy(letter, cursor, out);
+    }
+    *out = 0xFF;
+    return trimmed.data();
+}
+
+int battle_title_text_width(byte *text)
+{
+    if (use_psx_japanese_font())
+    {
+        if (!get_psx_window())
+        {
+            ffnx_unexpected_once("Cannot size battle text without the Japanese PSX font\n");
+            return -1;
+        }
+        return psx_japanese_battle_text_width(text);
+    }
+    if (ff7_japanese_edition || ff7_multibyte_font)
+        return battle_title_text_width_jp(text);
+
+    if (!ff7_externals.g_text_spacing_DB958C || !*ff7_externals.g_text_spacing_DB958C)
+    {
+        ffnx_unexpected_once("Cannot size battle text without font spacing data\n");
+        return -1;
+    }
+    const byte *spacing = *ff7_externals.g_text_spacing_DB958C;
+    constexpr int pages[] = {0, 231, 441, 672};
+    int width = 0;
+    const byte *cursor = text;
+    for (int i = 0; i < 256; ++i)
+    {
+        byte character = *cursor++;
+        if (character == 0xFF)
+            return width;
+        if (character == 0xF8)
+        {
+            ++cursor;
+            continue;
+        }
+        int page = 0;
+        if (character >= 0xFA && character <= 0xFC)
+        {
+            page = character - 0xF9;
+            character = *cursor++;
+        }
+        const byte metric = spacing[pages[page] + character];
+        width += (metric & 0x1F) + (metric >> 5);
+    }
+    return width;
+}
+
+void draw_autosized_battle_title(int a1, short box, char command, unsigned short action)
+{
+    byte *text = battle_title_text(box, command, action);
+    if (!text)
+    {
+        ffnx_unexpected_once("Cannot size null battle title text\n");
+        ff7_externals.draw_text_top_display_6D1CC0(a1, box, command, action);
+        return;
+    }
+    std::array<byte, 513> trimmed;
+    if (ff7_japanese_edition)
+        text = trim_japanese_battle_title(text, trimmed);
+
+    const auto draw = [&]() {
+        auto *saved_text = *ff7_externals.battle_text_buffer_DC208C;
+        *ff7_externals.battle_text_buffer_DC208C = reinterpret_cast<attack_name_fixed_buffer *>(text);
+        ff7_externals.draw_text_top_display_6D1CC0(a1, box == 22 ? 25 : box, command, action);
+        *ff7_externals.battle_text_buffer_DC208C = saved_text;
+    };
+    const bool small = *ff7_externals.menu_is_small_viewport_320_240_DC130C == 1;
+    int width = battle_title_text_width(text);
+    if (width <= 0)
+    {
+        draw();
+        return;
+    }
+    if (!small && !ff7_japanese_edition && !ff7_multibyte_font)
+        width *= 2;
+
+    auto &window = (*ff7_externals.battle_menu_data_DC3630)[box == 22 ? 25 : box];
+    const auto saved_window = window;
+    const int screen_width = small ? 320 : 640;
+    const int window_width = std::min(screen_width, width + (small ? 12 : 24));
+    const int center = window.offset_x + window.menu_width / 2;
+    window.menu_width = static_cast<unsigned short>(window_width);
+    window.offset_x = static_cast<unsigned short>(std::clamp(center - window_width / 2, 0, screen_width - window_width));
+
+    draw();
+    window = saved_window;
+}
+
 struct BattleShadowResource
 {
     matrix_set *matrices;
@@ -154,8 +313,41 @@ ff7_graphics_object *bind_hyperjump_texture(int index, void *resources)
 }
 } // namespace
 
+void battle_text_autosize_init()
+{
+    if (!ff7_battle_autosize_text_box)
+        return;
+    if (ff7_psx_mode && ff7_multibyte_font && !ff7_japanese_edition)
+    {
+        ffnx_error("FF7 battle text autosize: PSX mode does not support the multibyte battle text renderer\n");
+        return;
+    }
+    constexpr uint32_t offsets[] = {0x9A, 0xC3, 0x6E6};
+    const auto display = ff7_externals.battle_display_text_6D7245;
+    const auto draw = reinterpret_cast<uint32_t>(ff7_externals.draw_text_top_display_6D1CC0);
+    for (const auto offset : offsets)
+    {
+        const auto call = display + offset;
+        if (*reinterpret_cast<const byte *>(call) != 0xE8 || get_relative_call(call, 0) != draw)
+        {
+            ffnx_error("FF7 battle text autosize: draw call does not match executable version %u\n", version);
+            return;
+        }
+    }
+    for (const auto offset : offsets)
+        replace_call_function(display + offset, draw_autosized_battle_title);
+}
+
 void battle_hook_init()
 {
+    // The PC texture is already extracted from the PSX atlas; the atlas U offset distorts it.
+    const uint32_t aura = ff7_externals.enemy_skill_aura_effects_5C06BF;
+    const byte expected_opcode[] = {0x66, 0xC7, 0x05};
+    if (aura && memcmp(reinterpret_cast<const void *>(aura + 0x13B), expected_opcode, sizeof(expected_opcode)) == 0 && *reinterpret_cast<const uint16_t *>(aura + 0x142) == 128)
+        patch_code_word(aura + 0x142, 0);
+    else
+        ffnx_error("Enemy Skill aura: UV offset instruction does not match executable version %u\n", version);
+
     // The final call in the actor's shadow block submits only the KAGE resource.
     replace_call_function(ff7_externals.battle_sub_42F3E8 + 0xDC3, draw_battle_shadow);
 

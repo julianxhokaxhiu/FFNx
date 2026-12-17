@@ -86,8 +86,18 @@ space. Text header entries point into the persistent file buffer.
 
 Mapping all sections does not extend every native consumer. The currently supported
 count changes include Magic, Battle commands, Command ability data, the seven
-learned-ability groups and the item sections. Their limits and references are described in
-[Extended kernel abilities and battle commands](kernel_abilities.md) and
-[Extended items and inventory pages](items.md). Other tables
+learned-ability groups, the item sections and the enemy attacks. Their limits and references are described in
+[Extended kernel abilities and battle commands](kernel_abilities.md),
+[Extended items and inventory pages](items.md) and [Extended enemy attacks](#extended-enemy-attacks). Other tables
 retain the counts expected by the game; a changed unsupported table is reported.
 Existing saves are not migrated, except for items: see [Saves](items.md#saves).
+
+## Extended enemy attacks
+
+Section 4 can append enemy attacks after the vanilla 384: ids 384 to 32767. A monster uses one
+like any other, from its ability lists (type 8, the attack id on 16 bits), and its name comes from
+the enemy attack text section as usual. With a vanilla count, nothing changes.
+
+On a grown `kernel.bin`, the native image keeps the first 384 attacks and FFNx holds them all:
+the instructions that read the table read FFNx's copy instead. Each is checked first: if one is
+not where it is expected, the log says so and the added attacks are ignored.

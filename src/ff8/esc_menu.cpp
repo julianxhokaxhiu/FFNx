@@ -18,6 +18,7 @@
 #include "../globals.h"
 #include "../common.h"
 #include "engine.h"
+#include "text_layer.h"
 
 #include <algorithm>
 #include <cstring>
@@ -129,7 +130,7 @@ static void exit_game()
     ((ff8_game_obj *)common_externals.get_game_object())->do_quit = 1;
 }
 
-static void restart_game()
+void ff8_esc_menu_restart()
 {
     restart_frames = 30; // Ctrl+R held for a while, the game resets after more than 5 checks in a row
 }
@@ -141,7 +142,7 @@ void ff8_esc_menu_update(bool esc_down)
     esc_pressed = esc_down && !esc_was_down;
     esc_was_down = esc_down;
 
-    // Also is_game_paused, the field and world map pause: the game's vibration pause screen clears the other flag each frame
+    // Also is_game_paused, the field and world map pause
     bool paused = ff8_externals.is_paused_sub_49F510() || *ff8_externals.is_game_paused;
 
     // Esc waits for the game to pause, then for its pause screen, which the battle draws from its second paused frame.
@@ -220,7 +221,7 @@ int ff8_esc_menu_pause_screen(int callback)
         return 0;
 
     if (choice == ESC_MENU_RESTART)
-        restart_game(); // The field and world map check Ctrl+R only while they run
+        ff8_esc_menu_restart(); // The field and world map check Ctrl+R only while they run
 
     return 1;
 }
@@ -239,7 +240,7 @@ ff8_draw_menu_sprite_texture_infos *ff8_esc_menu_battle_pause_window(int a1, ff8
         if (choice == ESC_MENU_EXIT)
             exit_game();
         if (choice == ESC_MENU_RESTART)
-            restart_game(); // The battle checks Ctrl+R while paused
+            ff8_esc_menu_restart(); // The battle checks Ctrl+R while paused
     }
 
     draw_menu(a1, ff8_externals.battle_pause_window_rect);
@@ -267,8 +268,10 @@ void ff8_esc_menu_init()
             t = &translation;
     }
 
+    const FF8TextLayer::Translations layer("esc_menu");
+
     for (int i = 0; i < ESC_MENU_COUNT; ++i)
-        texts[i] = japanese ? t->rows[i] : ff8_encode_text(t->rows[i]);
+        texts[i] = japanese ? t->rows[i] : layer.apply(ff8_encode_text(t->rows[i]), i);
 
     // Like the game's menus, the Japanese edition takes Circle for OK and Cross for Cancel
     if (JP_VERSION)

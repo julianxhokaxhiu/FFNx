@@ -351,6 +351,8 @@ struct driver_stats
     uint32_t texture_reloads;
     uint32_t palette_writes;
     uint32_t palette_changes;
+    uint32_t animated_texture_checks;
+    uint32_t animated_texture_hits;
     uint32_t vertex_count;
     uint32_t deferred;
     time_t timer;
@@ -365,6 +367,9 @@ struct tex_header *make_framebuffer_tex(uint32_t tex_w, uint32_t tex_h, uint32_t
 void internal_set_renderstate(uint32_t state, uint32_t option, struct game_obj *game_object);
 uint32_t create_framebuffer_texture(struct texture_set *texture_set, struct tex_header *tex_header);
 void blit_framebuffer_texture(struct texture_set *texture_set, struct tex_header *tex_header);
+
+bool register_texture(const void *data, uint32_t size, const char *name);
+const char *registered_texture_name(const void *data, const uint8_t **begin = nullptr, uint32_t *size = nullptr);
 
 void get_data_lang_path(PCHAR buffer, bool absolute = true);
 void concat_lang_str(PCHAR buffer);

@@ -201,7 +201,7 @@ result VGMStream::load(const char *aFilename, const char *ext)
 
 result VGMStream::loadWavFromArchive(const char *filename, uint32_t offset, uint32_t length, std::span<const uint8_t> format, uint32_t loopStart, uint32_t loopEnd)
 {
-    STREAMFILE *archive = open_stdio_streamfile(filename);
+    STREAMFILE *archive = strncmp(filename, "zzz://", 6) == 0 ? open_ZZZ_STREAMFILE(filename + 6) : open_stdio_streamfile(filename);
     if (archive == nullptr)
         return FILE_NOT_FOUND;
 

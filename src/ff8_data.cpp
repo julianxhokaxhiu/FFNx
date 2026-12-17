@@ -463,6 +463,7 @@ void ff8_find_externals()
     ff8_externals.opcode_choicemusic = common_externals.execute_opcode_table[0x135];
     ff8_externals.opcode_drawpoint = common_externals.execute_opcode_table[0x137];
     ff8_externals.opcode_cardgame = (int (*)(int))common_externals.execute_opcode_table[0x13A];
+    ff8_externals.opcode_killbar = (int (*)(ff8_field_state_common *))common_externals.execute_opcode_table[0x13D];
     ff8_externals.opcode_musicskip = common_externals.execute_opcode_table[0x144];
     ff8_externals.opcode_musicvolsync = common_externals.execute_opcode_table[0x149];
     ff8_externals.opcode_getmusicoffset = common_externals.execute_opcode_table[0x16F];
@@ -575,6 +576,7 @@ void ff8_find_externals()
     ff8_externals.ssigpu_callbacks_2 = (uint32_t *)get_absolute_value(ff8_externals.sub_45D080, 0x122);
     ff8_externals.ssigpu_callbacks_3 = (uint32_t *)get_absolute_value(ff8_externals.sub_45D080, 0x239);
     ff8_externals.ssigpu_packet_in_pixels_dword_1CA89FC = (uint32_t *)get_absolute_value(ff8_externals.sub_45D080, 0xC3);
+    ff8_externals.ssigpu_set_texture_window_sub_45BC60 = (void (*)(ssigpu_texture_window_packet *))get_relative_call(ff8_externals.ssigpu_callbacks_1[0xE2], 0x5);
     ff8_externals.sub_461E00 = ff8_externals.ssigpu_callbacks_1[52];
     ff8_externals.sub_461220 = get_relative_call(ff8_externals.sub_461E00, 0x50);
     ff8_externals.dword_1CA8848 = get_absolute_value(ff8_externals.sub_461E00, 0x56);
@@ -582,6 +584,8 @@ void ff8_find_externals()
     ff8_externals.sub_462DF0 = get_relative_call(ff8_externals.sub_462AD0, 0x62);
     ff8_externals.ssigpu_tx_select_2_sub_465CE0 = get_relative_call(ff8_externals.sub_462DF0, 0x33);
     ff8_externals.sub_464F70 = (int (*)(struc_50 *, texture_page *, int, int, int, int, int, int, int, uint8_t *))get_relative_call(ff8_externals.ssigpu_tx_select_2_sub_465CE0, 0x281);
+    ff8_externals.find_texture_format_sub_419410 = get_relative_call(uint32_t(ff8_externals.sub_464F70), 0x17B);
+    ff8_externals.match_texture_format_sub_4199BB = get_absolute_value(ff8_externals.find_texture_format_sub_419410, 0x204);
     ff8_externals.read_vram_1 = (void (*)(uint8_t *, int, uint8_t *, int, signed int, int, int))get_relative_call(uint32_t(ff8_externals.sub_464F70), 0x2C5);
     ff8_externals.sub_464DB0 = get_relative_call(ff8_externals.ssigpu_tx_select_2_sub_465CE0, 0x2CF);
     ff8_externals.write_palette_texture_set_sub_466190 = get_relative_call(ff8_externals.ssigpu_tx_select_2_sub_465CE0, 0x315);
@@ -603,6 +607,7 @@ void ff8_find_externals()
     ff8_externals.menu_use_items_sub_4F81F0 = (char (*)(int))get_absolute_value(uint32_t(ff8_externals.menu_callbacks[2].func), 0x8);
     ff8_externals.menu_cards_render = get_absolute_value(uint32_t(ff8_externals.menu_callbacks[7].func), 0x5);
     ff8_externals.sub_534AD0 = get_relative_call(ff8_externals.menu_cards_render, 0x76);
+    ff8_externals.card_locations_off_B96500 = (uint8_t **)get_absolute_value(ff8_externals.sub_534AD0, 0x6C);
     ff8_externals.card_texts_off_B96504 = (uint8_t **)get_absolute_value(ff8_externals.sub_534AD0, 0xB1);
     ff8_externals.sub_4EFC00 = get_relative_call(ff8_externals.menu_cards_render, 0x2B6);
     ff8_externals.sub_4EFCD0 = get_absolute_value(ff8_externals.sub_4EFC00, 0xB0);
@@ -616,6 +621,9 @@ void ff8_find_externals()
     ff8_externals.menu_config_render_list_sub_4EEB70 = get_relative_call(ff8_externals.menu_config_render, 0x125);
     ff8_externals.get_text_width_sub_4A0F80 = (int (*)(const char *))get_relative_call(ff8_externals.menu_config_render, 0x7F);
     ff8_externals.menu_shop_sub_4EBE40 = get_absolute_value(uint32_t(ff8_externals.menu_callbacks[11].func), 0x39);
+    ff8_externals.menu_shop_render_sub_4ED1B0 = get_absolute_value(uint32_t(ff8_externals.menu_callbacks[11].func), 0x34);
+    ff8_externals.menu_shop_draw_owned_sub_4ED5B0 = get_relative_call(ff8_externals.menu_shop_render_sub_4ED1B0, JP_VERSION ? 0x295 : 0x241);
+    ff8_externals.menu_shop_draw_items_sub_4ED6B0 = get_relative_call(ff8_externals.menu_shop_render_sub_4ED1B0, JP_VERSION ? 0x2BF : 0x26B);
     ff8_externals.menu_junkshop_sub_4EA890 = get_absolute_value(uint32_t(ff8_externals.menu_callbacks[12].func), 0x10);
     ff8_externals.menu_name_selection_render_sub_4E7170 = get_absolute_value(uint32_t(ff8_externals.menu_callbacks[15].func), 0x3);
     ff8_externals.menu_name_selection_controller_sub_4E6990 = get_absolute_value(uint32_t(ff8_externals.menu_callbacks[15].func), 0x8);
@@ -845,6 +853,10 @@ void ff8_find_externals()
 
     if (FF8_US_VERSION)
     {
+        ff8_externals.create_save_image_sub_4E2EF0 = (int (*)(int, uint8_t *))get_relative_call(ff8_externals.main_menu_controller, 0xB20);
+        ff8_externals.menu_save_data_off_B86D30 = (uint8_t **)get_absolute_value(uint32_t(ff8_externals.create_save_image_sub_4E2EF0), 0x1);
+        ff8_externals.new_game_sub_56DA10 = (int (*)())get_relative_call(ff8_externals.main_menu_controller, 0x1371);
+        ff8_externals.load_save_sub_49A7B0 = (void (*)(const void *, void *, uint32_t))get_relative_call(ff8_externals.main_menu_controller, 0x1E8E);
         ff8_externals.worldmap_wmset_path = (char **)get_absolute_value(ff8_externals.worldmap_sub_53F310, 0x51);
         ff8_externals.worldmap_sub_53F310_call_24D = ff8_externals.worldmap_sub_53F310 + 0x24D;
         ff8_externals.worldmap_wmset_set_pointers_sub_542DA0 = get_relative_call(ff8_externals.worldmap_sub_53F310, 0x24D);
@@ -864,6 +876,7 @@ void ff8_find_externals()
         ff8_externals.worldmap_sub_53F310_call_3B5 = ff8_externals.worldmap_sub_53F310 + 0x3B5;
         ff8_externals.worldmap_sub_554AA0 = get_relative_call(ff8_externals.worldmap_sub_53F310, 0x3B5);
         ff8_externals.worldmap_sub_554AA0_call_C2 = ff8_externals.worldmap_sub_554AA0 + 0xC2;
+        ff8_externals.sm_pc_read_range_sub_52D670 = (int (*)(const char *, int, int, void *))get_relative_call(ff8_externals.worldmap_sub_53F310, 0x48E);
         ff8_externals.worldmap_sub_53F310_loc_53F7EE = ff8_externals.worldmap_sub_53F310 + 0x4DE;
         ff8_externals.worldmap_sub_541970_upload_tim = get_relative_call(ff8_externals.worldmap_sub_53F310, 0x330);
         ff8_externals.worldmap_sub_545E20 = get_relative_call(ff8_externals.worldmap_sub_53F310, 0x60C);

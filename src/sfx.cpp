@@ -103,7 +103,11 @@ SoLoud::VGMStream *sfx_load_original(int id, bool loop)
     }
 
     char filename[MAX_PATH];
-    snprintf(filename, sizeof(filename), "%s\\data\\sound\\audio.dat", basedir);
+    // The Remastered edition keeps audio.dat in other.zzz
+    if (ff8_remastered_edition)
+        snprintf(filename, sizeof(filename), "zzz://data\\sound\\audio.dat");
+    else
+        snprintf(filename, sizeof(filename), "%s\\data\\sound\\audio.dat", basedir);
     auto stream = new SoLoud::VGMStream();
     stream->setLooping(loop);
     const auto result = stream->loadWavFromArchive(filename, offset, length, {reinterpret_cast<const uint8_t *>(format), sizeof(WAVEFORMATEX) + format->cbSize}, loopStart / bytesPerFrame, loopEnd / bytesPerFrame);
@@ -362,8 +366,12 @@ bool ff8_sfx_play_layered(int channel, int id, int volume, float panning)
     switch (mode->driver_mode)
     {
     case MODE_FIELD:
-        sprintf(track_name, "%s_%d_%d", get_current_field_name(), *common_externals.current_triangle_id, id);
-        playing = nxAudioEngine.playSFX(track_name, id, channel, panningf, loop, volumef);
+        // Not known yet when an init script plays a sound on the first field loaded
+        if (common_externals.current_triangle_id != nullptr)
+        {
+            sprintf(track_name, "%s_%d_%d", get_current_field_name(), *common_externals.current_triangle_id, id);
+            playing = nxAudioEngine.playSFX(track_name, id, channel, panningf, loop, volumef);
+        }
         if (!playing)
             sprintf(track_name, "%s_%d", get_current_field_name(), id);
         break;

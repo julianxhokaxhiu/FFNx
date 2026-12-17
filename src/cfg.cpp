@@ -21,6 +21,7 @@
 /****************************************************************************/
 
 #include <toml++/toml.h>
+#include <cmath>
 
 #include "cfg.h"
 #include "common.h"
@@ -128,10 +129,12 @@ bool enable_animated_textures;
 std::vector<std::string> disable_animated_textures_on_field;
 long ff7_fps_limiter;
 bool ff7_psx_mode;
+bool ff7_psx_crop_overscan;
 bool ff7_footsteps;
+bool ff7_always_capture_input;
 bool ff7_field_center;
 long ff7_field_autosize_text_box;
-bool use_sdl_gamepad;
+bool ff7_battle_autosize_text_box;
 bool ff7_japanese_text;
 bool enable_analogue_controls;
 bool enable_inverted_vertical_camera_controls;
@@ -182,6 +185,16 @@ std::vector<std::string> get_string_or_array_of_strings(const toml::node_view<to
     }
 
     return std::vector<std::string>(1, node.value_or(""));
+}
+
+static double controller_deadzone(const char *name, double value)
+{
+    if (!std::isfinite(value) || value < 0.0 || value > 1.0)
+    {
+        ffnx_warning("Invalid %s value %g; using 0.1 (valid range: 0 to 1).\n", name, value);
+        return 0.1;
+    }
+    return value;
 }
 
 void read_cfg()
@@ -302,20 +315,22 @@ void read_cfg()
     disable_animated_textures_on_field = get_string_or_array_of_strings(config["disable_animated_textures_on_field"]);
     ff7_fps_limiter = config["ff7_fps_limiter"].value_or(FPS_LIMITER_DEFAULT);
     ff7_psx_mode = !ff8 && config["ff7_psx_mode"].value_or(false);
+    ff7_psx_crop_overscan = config["ff7_psx_crop_overscan"].value_or(true);
     ff7_footsteps = config["ff7_footsteps"].value_or(false);
+    ff7_always_capture_input = config["ff7_always_capture_input"].value_or(false);
     ff7_field_center = config["ff7_field_center"].value_or(true);
     ff7_field_autosize_text_box = config["ff7_field_autosize_text_box"].value_or(0);
+    ff7_battle_autosize_text_box = config["ff7_battle_autosize_text_box"].value_or(false);
     ff7_multibyte_font = config["ff7_multibyte_font"].value_or(false);
-    use_sdl_gamepad = config["use_sdl_gamepad"].value_or(false);
     ff7_japanese_text = config["ff7_japanese_text"].value_or(false);
     ff7_japanese_edition = config["ff7_japanese_edition"].value_or(false);
     enable_analogue_controls = config["enable_analogue_controls"].value_or(false);
     enable_inverted_vertical_camera_controls = config["enable_inverted_vertical_camera_controls"].value_or(false);
     enable_inverted_horizontal_camera_controls = config["enable_inverted_horizontal_camera_controls"].value_or(false);
-    left_analog_stick_deadzone = config["left_analog_stick_deadzone"].value_or(0.1);
-    right_analog_stick_deadzone = config["right_analog_stick_deadzone"].value_or(0.1);
-    left_analog_trigger_deadzone = config["left_analog_trigger_deadzone"].value_or(0.1);
-    right_analog_trigger_deadzone = config["right_analog_trigger_deadzone"].value_or(0.1);
+    left_analog_stick_deadzone = controller_deadzone("left_analog_stick_deadzone", config["left_analog_stick_deadzone"].value_or(0.1));
+    right_analog_stick_deadzone = controller_deadzone("right_analog_stick_deadzone", config["right_analog_stick_deadzone"].value_or(0.1));
+    left_analog_trigger_deadzone = controller_deadzone("left_analog_trigger_deadzone", config["left_analog_trigger_deadzone"].value_or(0.1));
+    right_analog_trigger_deadzone = controller_deadzone("right_analog_trigger_deadzone", config["right_analog_trigger_deadzone"].value_or(0.1));
     enable_auto_run = config["enable_auto_run"].value_or(false);
     external_vibrate_path = config["external_vibrate_path"].value_or("");
     enable_steam_achievements = config["enable_steam_achievements"].value_or(false);
@@ -553,6 +568,8 @@ void read_cfg()
     if (!ff8 && ff7_psx_mode)
     {
         ffnx_info("FF7 PSX mode: native 320x240 rendering; overriding internal scale, aspect ratio, uncrop, antialiasing and texture filtering.\n");
+        if (ff7_psx_crop_overscan)
+            ffnx_info("FF7 PSX mode: CRT overscan cropping enabled; movies use the PSX logical display area.\n");
         internal_resolution_scale = 1;
         aspect_ratio = AR_ORIGINAL;
         enable_uncrop = false;

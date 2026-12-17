@@ -179,6 +179,9 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
     ff7_externals.battle_fanfare_music = get_relative_call(ff7_externals.battle_fight_end, 0x25);
     ff7_externals.battle_sub_427C22 = get_relative_call(ff7_externals.battle_sub_42DAE5, 0xF);
     ff7_externals.battle_menu_update_6CE8B3 = get_relative_call(battle_main_loop, 0x368);
+    uint32_t battle_update_actor_timers = get_relative_call(ff7_externals.battle_menu_update_6CE8B3, 0x13D);
+    WORD *battle_atb_gauges = (WORD *)get_absolute_value(battle_update_actor_timers, 0x3FB);
+    ff7_externals.battle_atb_gauge_pointers = {battle_atb_gauges, battle_atb_gauges + 544, battle_atb_gauges + 1088};
     ff7_externals.battle_sub_6DB0EE = get_relative_call(ff7_externals.battle_menu_update_6CE8B3, 0xD9);
     ff7_externals.is_battle_paused = (char *)get_absolute_value(ff7_externals.battle_menu_update_6CE8B3, 0xC3);
     ff7_externals.battle_actor_data = (battle_actor_data *)get_absolute_value(ff7_externals.battle_sub_6DB0EE, 0x276);
@@ -711,7 +714,6 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
     ff7_externals.chocobo_switch_mode_76DB33 = (void (*)(void *))get_relative_call(ff7_externals.chocobo_main_loop, 0x7E);
 
     ff7_externals.condor_enter = get_absolute_value(main_loop, 0xA28);
-    ff7_externals.condor_exit = get_absolute_value(main_loop, 0xA2F);
     ff7_externals.sub_5F7756 = get_relative_call(ff7_externals.condor_enter, 0x1B0);
     ff7_externals.sub_5F4273 = get_relative_call(ff7_externals.sub_5F7756, 0xA2);
     ff7_externals.sub_5F342C = get_relative_call(ff7_externals.sub_5F4273, 0xBF);
@@ -779,6 +781,8 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
 
     // auto attack gamehacks
     ff7_externals.handle_actor_ready = ff7_externals.battle_menu_state_fn_table[0];
+    uint32_t battle_get_ready_actor = get_relative_call(ff7_externals.handle_actor_ready, 0xFD);
+    ff7_externals.battle_ready_actor_queue = std::span((byte *)get_absolute_value(battle_get_ready_actor, 0xD), 16);
     ff7_externals.battle_menu_state = (WORD *)get_absolute_value(ff7_externals.handle_actor_ready, 0x17B);
     ff7_externals.set_battle_menu_state_data = get_relative_call(ff7_externals.handle_actor_ready, 0x187);
     ff7_externals.dispatch_chosen_battle_action = get_relative_call(ff7_externals.battle_sub_6DB0EE, 0x50E);
@@ -821,10 +825,14 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
     ff7_externals.battle_sub_430DD0 = get_relative_call(ff7_externals.battle_loop, 0x99E);
     uint32_t battle_run_action_script = get_relative_call(ff7_externals.battle_loop, 0x447);
     uint32_t battle_wait_for_action = get_relative_call(ff7_externals.battle_loop, 0x322);
+    uint32_t battle_dispatch_action = get_relative_call(ff7_externals.battle_loop, 0x3B8);
+    uint32_t battle_execute_action = get_relative_call(battle_dispatch_action, 0x505);
+    uint32_t battle_finish_actor_turn = get_relative_call(battle_dispatch_action, 0x5A3);
+    ff7_externals.battle_previous_action_actor = (int *)get_absolute_value(battle_finish_actor_turn, 0x6);
     uint32_t battle_arena_next_scene = get_relative_call(ff7_externals.battle_loop, 0x8C8);
     uint32_t battle_chocobo_escape = get_relative_call(ff7_externals.battle_loop, 0x765);
     ff7_externals.battle_substate_pointers = {
-        (uint32_t *)get_absolute_value(battle_run_action_script, 0x7), (uint32_t *)get_absolute_value(battle_wait_for_action, 0x5), (uint32_t *)get_absolute_value(ff7_externals.battle_loop, 0x6D6), (uint32_t *)get_absolute_value(ff7_externals.battle_loop, 0x845), (uint32_t *)get_absolute_value(ff7_externals.battle_loop, 0x94B), (uint32_t *)get_absolute_value(ff7_externals.battle_sub_430DD0, 0x7), (uint32_t *)get_absolute_value(battle_arena_next_scene, 0x13), (uint32_t *)get_absolute_value(battle_chocobo_escape, 0xE),
+        (uint32_t *)get_absolute_value(battle_run_action_script, 0x7), (uint32_t *)get_absolute_value(battle_wait_for_action, 0x5), (uint32_t *)get_absolute_value(ff7_externals.battle_loop, 0x6D6), (uint32_t *)get_absolute_value(ff7_externals.battle_loop, 0x845), (uint32_t *)get_absolute_value(ff7_externals.battle_loop, 0x94B), (uint32_t *)get_absolute_value(ff7_externals.battle_sub_430DD0, 0x7), (uint32_t *)get_absolute_value(battle_arena_next_scene, 0x13), (uint32_t *)get_absolute_value(battle_chocobo_escape, 0xE), (uint32_t *)get_absolute_value(battle_dispatch_action, 0x8), (uint32_t *)get_absolute_value(battle_dispatch_action, 0x21), (uint32_t *)get_absolute_value(battle_dispatch_action, 0x18F), (uint32_t *)get_absolute_value(battle_dispatch_action, 0x43B), (uint32_t *)get_absolute_value(battle_execute_action, 0x8),
     };
     ff7_externals.battle_sub_429D8A = get_absolute_value(ff7_externals.battle_loop, 0x59);
     ff7_externals.update_battle_camera_sub_5C20CE = get_relative_call(ff7_externals.battle_sub_42D992, 0xFB);
@@ -1234,6 +1242,7 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
 
     // Battle menu
     uint32_t battle_sub_6D83C8 = get_relative_call(ff7_externals.battle_menu_update_6CE8B3, 0x77);
+    ff7_externals.battle_submit_hud_fade_6CF5C5 = get_relative_call(battle_sub_6D83C8, 0xF0);
     uint32_t battle_sub_6D82EA = get_relative_call(battle_sub_6D83C8, 0xE0);
     ff7_externals.display_battle_menu_6D797C = get_relative_call(battle_sub_6D82EA, 0x59);
     ff7_externals.flush_battle_text_640x480_6DC1EB = get_relative_call(ff7_externals.display_battle_menu_6D797C, 0x1D5);
@@ -1303,6 +1312,7 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
     ff7_externals.world_get_current_key_input_status = (int (*)())get_relative_call(ff7_externals.world_update_player_74EA48, 0x4A);
     ff7_externals.world_get_player_walkmap_type = (int (*)())get_relative_call(ff7_externals.world_update_player_74EA48, 0x7DF);
     ff7_externals.world_get_player_walkmap_region = (int (*)())get_relative_call(ff7_externals.world_sub_767641, 0x2B);
+    ff7_externals.world_player_entity = (world_event_data **)get_absolute_value((uint32_t)ff7_externals.world_get_player_walkmap_region, 0x6);
     ff7_externals.world_sub_753D00 = (void (*)(vector3<short> *, short))get_relative_call(ff7_externals.run_world_event_scripts_system_operations, 0xDF9);
     ff7_externals.world_update_model_movement_762E87 = (void (*)(int, int))get_relative_call(ff7_externals.world_update_player_74EA48, 0xCDF);
     ff7_externals.engine_apply_rotation_to_transform_matrix_6628DE = (void (*)(vector3<short> *, rotation_matrix *))get_relative_call(ff7_externals.world_update_player_74EA48, 0x733);
@@ -1818,8 +1828,12 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
         ff7_externals.psx_japanese_menu_character = get_relative_call(ff7_externals.psx_japanese_menu_text, 0xB1);
         ff7_externals.psx_japanese_menu_width = get_relative_call(ff7_externals.menu_sub_6FEDB0, 0x7FE);
         ff7_externals.psx_japanese_menu_text_length = (char *)get_absolute_value(ff7_externals.psx_japanese_menu_text, 0x3A);
-        const uint32_t low_menu_viewport = get_relative_call(ff7_externals.menu_sub_6FEDB0, 0x92D);
-        const uint32_t low_menu_draw = get_relative_call(ff7_externals.menu_sub_6FEDB0, 0xA7F);
+    }
+    if (ff7_psx_mode)
+    {
+        const uint32_t localized_menu_offset = version == VERSION_FF7_102_SP ? 0x68 : version == VERSION_FF7_102_FR || version == VERSION_FF7_102_DE ? 0x22 : 0;
+        const uint32_t low_menu_viewport = get_relative_call(ff7_externals.menu_sub_6FEDB0, 0x92D + localized_menu_offset);
+        const uint32_t low_menu_draw = get_relative_call(ff7_externals.menu_sub_6FEDB0, 0xA7F + localized_menu_offset);
         const uint32_t low_battle_update = get_relative_call(ff7_externals.battle_menu_update_6CE8B3, 0x96);
         const uint32_t low_battle_wrapper = get_relative_call(low_battle_update, 0xE0);
         const uint32_t low_battle_display = get_relative_call(low_battle_wrapper, 0x59);

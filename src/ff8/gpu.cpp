@@ -25,6 +25,10 @@
 // Triangles inside the GTE range are left alone: the PC port draws some large polygons (summon close-ups) that the
 // PS1 version splits into smaller ones before they reach the GPU.
 
+// Texture window: the PS1 GPU only uses the offset bits that are set in the mask, so a window 256 texels wide has no X
+// offset. The PC port keeps the offset and cuts the size to what is left of the page: the dome at the end of
+// Quezacotl's summon (window 128,128 256x128) was drawn with Quezacotl's own texture instead of the lightning veil.
+
 #include "gpu.h"
 
 #include "../ff8.h"
@@ -47,6 +51,7 @@ constexpr int PSX_MAX_HEIGHT = 511;
 constexpr int GTE_MIN_POSITION = -1024;
 constexpr int GTE_MAX_POSITION = 1023;
 constexpr int EIGHTHS = 8;
+constexpr uint8_t TEXTURE_WINDOW_CODE = 0xE2;
 constexpr size_t POLYGON_CODES = POLYGON_LAST_CODE - POLYGON_FIRST_CODE + 1;
 
 typedef void (*polygon_handler)(uint8_t *packet);
@@ -190,6 +195,14 @@ void wrap_polygon_handlers(uint32_t *callbacks, polygon_handler *handlers, const
             callbacks[POLYGON_FIRST_CODE + i] = reinterpret_cast<uint32_t>(wrappers[i]);
     }
 }
+
+void set_texture_window(ssigpu_texture_window_packet *packet)
+{
+    ssigpu_texture_window_packet window = *packet;
+    window.offset_x &= window.mask_x;
+    window.offset_y &= window.mask_y;
+    ff8_externals.ssigpu_set_texture_window_sub_45BC60(&window);
+}
 } // namespace
 
 void ff8_gpu_init()
@@ -199,4 +212,8 @@ void ff8_gpu_init()
     static constexpr auto pass_2_wrappers = polygon_wrappers<false>(std::make_index_sequence<POLYGON_CODES>{});
     wrap_polygon_handlers(ff8_externals.ssigpu_callbacks_1, pass_1_handlers, pass_1_wrappers);
     wrap_polygon_handlers(ff8_externals.ssigpu_callbacks_3, pass_2_handlers, pass_2_wrappers);
+
+    // callbacks_3 shares the handler of callbacks_1
+    replace_call(ff8_externals.ssigpu_callbacks_1[TEXTURE_WINDOW_CODE] + 0x5, set_texture_window);
+    replace_call(ff8_externals.ssigpu_callbacks_2[TEXTURE_WINDOW_CODE] + 0x5, set_texture_window);
 }

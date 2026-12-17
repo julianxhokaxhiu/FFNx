@@ -22,6 +22,8 @@
 /****************************************************************************/
 
 #include "cmath"
+#include <algorithm>
+#include <filesystem>
 
 #include "../ff7.h"
 #include "../cfg.h"
@@ -31,6 +33,8 @@
 #include "../gl.h"
 #include "../globals.h"
 #include "../patch.h"
+#include "../log.h"
+#include "../utils.h"
 
 #include "widescreen.h"
 #include "field/defs.h"
@@ -188,6 +192,38 @@ void ff7_widescreen_hook_init()
     }
 
     // Battle fix
+    if (widescreen_enabled || enable_uncrop)
+    {
+        const uint32_t hud_fade = ff7_externals.battle_submit_hud_fade_6CF5C5;
+        constexpr uint32_t left_operands[] = {0x68, 0xB1};
+        constexpr uint32_t right_operands[] = {0xFA, 0x143};
+        constexpr uint32_t bottom_operands[] = {0xBB, 0x14D};
+        bool compatible = true;
+        for (const uint32_t offset : left_operands)
+            compatible &= *reinterpret_cast<const uint16_t *>(hud_fade + offset - 2) == 0x01C7 && *reinterpret_cast<const float *>(hud_fade + offset) == 0.0f;
+        for (const uint32_t offset : right_operands)
+            compatible &= *reinterpret_cast<const uint16_t *>(hud_fade + offset - 2) == 0x01C7 && *reinterpret_cast<const float *>(hud_fade + offset) == 640.0f;
+        if (enable_uncrop)
+            for (const uint32_t offset : bottom_operands)
+                compatible &= *reinterpret_cast<const uint16_t *>(hud_fade + offset - 3) == 0x42C7 && *reinterpret_cast<const byte *>(hud_fade + offset - 1) == 4 && *reinterpret_cast<const float *>(hud_fade + offset) == 480.0f;
+
+        if (!compatible)
+            ffnx_error("FF7 battle HUD fade: native operands do not match executable version %u.\n", version);
+        else
+        {
+            if (widescreen_enabled)
+            {
+                for (const uint32_t offset : left_operands)
+                    patch_code_float(hud_fade + offset, wide_viewport_x);
+                for (const uint32_t offset : right_operands)
+                    patch_code_float(hud_fade + offset, wide_viewport_x + wide_viewport_width);
+            }
+            // The scene is already faded; do not fade the exposed area below the HUD twice.
+            if (enable_uncrop)
+                for (const uint32_t offset : bottom_operands)
+                    patch_code_float(hud_fade + offset, 444.0f);
+        }
+    }
     patch_code_dword(ff7_externals.battle_sub_5BD050 + 0x4B, (uint32_t)&wide_viewport_width);
     patch_code_dword(ff7_externals.battle_sub_5BD050 + 0x68, (uint32_t)&wide_viewport_x);
     patch_code_dword(ff7_externals.battle_sub_5BD050 + 0x8B, (uint32_t)&wide_viewport_width);
@@ -210,6 +246,9 @@ void ff7_widescreen_hook_init()
     patch_code_dword(ff7_externals.display_battle_damage_5BB410 + 0x24C, (uint32_t)&wide_viewport_x);
     patch_code_int(ff7_externals.shadow_flare_draw_white_bg_57747E + 0x18, wide_viewport_x);
     patch_code_int(ff7_externals.shadow_flare_draw_white_bg_57747E + 0x1F, wide_viewport_width / 2);
+    // 40 tiles at 12 pixels each cover the full 480-line frame.
+    if (enable_uncrop)
+        patch_code_int(ff7_externals.shadow_flare_draw_white_bg_57747E + 0x11, 40);
     patch_code_int(ff7_externals.pollensalta_cold_breath_atk_enter_sub_5474F0 + 0x83, wide_viewport_width);
     patch_code_int(ff7_externals.pollensalta_cold_breath_atk_enter_sub_5474F0 + 0x8D, wide_viewport_height);
     patch_code_short(ff7_externals.pollensalta_cold_breath_atk_main_loop_5476B0 + 0x191, wide_viewport_x - 200);
@@ -360,6 +399,41 @@ void Widescreen::loadConfig()
     {
         config = toml::parse("");
     }
+
+    override_configs.clear();
+
+    char overrides_path[MAX_PATH];
+    sprintf(overrides_path, "%s/%s/overrides", basedir, external_widescreen_path.c_str());
+    if (!fileExists(overrides_path))
+        return;
+
+    std::vector<std::filesystem::path> override_files;
+    try
+    {
+        for (const auto &entry : std::filesystem::directory_iterator(overrides_path))
+            if (fileExists(entry.path().string().c_str()) && entry.is_regular_file() && entry.path().extension() == ".toml")
+                override_files.push_back(entry.path());
+    }
+    catch (const std::filesystem::filesystem_error &err)
+    {
+        ffnx_warning("Could not scan widescreen override directory %s: %s\n", overrides_path, err.what());
+        return;
+    }
+
+    std::sort(override_files.begin(), override_files.end(), [](const std::filesystem::path &left, const std::filesystem::path &right) { return left.filename().string() < right.filename().string(); });
+
+    for (const auto &override_file : override_files)
+    {
+        try
+        {
+            override_configs.push_back(toml::parse_file(override_file.string()));
+        }
+        catch (const toml::parse_error &err)
+        {
+            ffnx_warning("Parse error while opening widescreen override %s. Skipping this override.\n", override_file.string().c_str());
+            ffnx_warning("%s (Line %u Column %u)\n", err.what(), err.source().begin.line, err.source().begin.column);
+        }
+    }
 }
 
 void Widescreen::loadMovieConfig()
@@ -397,6 +471,32 @@ void Widescreen::initParamsFromConfig()
     camera_range.right = field_triggers_header_ptr->camera_range.right;
     camera_range.bottom = field_triggers_header_ptr->camera_range.bottom;
     camera_range.top = field_triggers_header_ptr->camera_range.top;
+    if (enable_uncrop && *ff7_externals.field_layer1_tiles_num > 0)
+    {
+        const field_tile *tiles = *ff7_externals.field_layer1_tiles;
+        short background_top = tiles[0].y;
+        int background_bottom = tiles[0].y + 16;
+        for (uint32_t i = 1; i < *ff7_externals.field_layer1_tiles_num; ++i)
+        {
+            background_top = std::min(background_top, tiles[i].y);
+            background_bottom = std::max(background_bottom, tiles[i].y + 16);
+        }
+        // Normal graphics mode can store part of the static background in layer 2.
+        tiles = *ff7_externals.field_layer2_tiles;
+        for (uint32_t i = 0; i < *ff7_externals.field_layer2_tiles_num; ++i)
+            if (!tiles[i].use_fx_page && !tiles[i].anim_group)
+            {
+                background_top = std::min(background_top, tiles[i].y);
+                background_bottom = std::max(background_bottom, tiles[i].y + 16);
+            }
+        // Native camera ranges can include empty rows hidden by the cropped viewport.
+        if (background_top <= camera_range.bottom - 240)
+            camera_range.top = std::max(camera_range.top, background_top);
+        if (background_bottom >= camera_range.top + 240)
+            camera_range.bottom = static_cast<short>(std::min<int>(camera_range.bottom, background_bottom));
+    }
+    uncrop_camera_top_adjustment = camera_range.top - field_triggers_header_ptr->camera_range.top;
+    uncrop_camera_bottom_adjustment = field_triggers_header_ptr->camera_range.bottom - camera_range.bottom;
     if (camera_range.right - camera_range.left >= game_width / 2 + abs(wide_viewport_x))
         widescreen_mode = WM_EXTEND_WIDE;
     else
@@ -405,7 +505,7 @@ void Widescreen::initParamsFromConfig()
     v_offset = 0;
     is_reset_vertical_pos = false;
     is_scripted_clip_enabled = true;
-    is_scripted_vertical_clip_enabled = false;
+    is_scripted_vertical_clip_enabled = enable_uncrop;
     movie_v_offset.clear();
 
     auto pName = get_current_field_name();
@@ -414,28 +514,48 @@ void Widescreen::initParamsFromConfig()
 
     std::string _name(pName);
     auto node = config[_name];
-    if (node)
-    {
-        if (auto leftNode = node["left"])
-            camera_range.left = leftNode.value_or(0);
-        if (auto rightNode = node["right"])
-            camera_range.right = rightNode.value_or(0);
-        if (auto bottomNode = node["bottom"])
-            camera_range.bottom = bottomNode.value_or(0);
-        if (auto topNode = node["top"])
-            camera_range.top = topNode.value_or(0);
-        if (auto hOffsetNode = node["h_offset"])
-            h_offset = hOffsetNode.value_or(0);
-        if (auto vOffsetNode = node["v_offset"])
-            v_offset = vOffsetNode.value_or(0);
-        if (auto vResetVerticalPosNode = node["reset_vertical_pos"])
-            is_reset_vertical_pos = vResetVerticalPosNode.value_or(false);
-        if (auto vScriptedClipNode = node["scripted_clip"])
-            is_scripted_clip_enabled = vScriptedClipNode.value_or(true);
-        if (auto vScriptedVerticalClipNode = node["scripted_vertical_clip"])
-            is_scripted_vertical_clip_enabled = vScriptedVerticalClipNode.value_or(false);
+    auto getFieldValue = [&](const char *key) {
+        for (auto override_config = override_configs.rbegin(); override_config != override_configs.rend(); ++override_config)
+        {
+            auto override_node = (*override_config)[_name];
+            if (override_node)
+            {
+                auto override_value = override_node[key];
+                if (override_value)
+                    return override_value;
+            }
+        }
+        return node[key];
+    };
 
-        if (auto modeNode = node["mode"])
+    if (node || !override_configs.empty())
+    {
+        if (auto leftNode = getFieldValue("left"))
+            camera_range.left = leftNode.value_or(0);
+        if (auto rightNode = getFieldValue("right"))
+            camera_range.right = rightNode.value_or(0);
+        if (auto bottomNode = getFieldValue("bottom"))
+        {
+            camera_range.bottom = bottomNode.value_or(0);
+            uncrop_camera_bottom_adjustment = 0;
+        }
+        if (auto topNode = getFieldValue("top"))
+        {
+            camera_range.top = topNode.value_or(0);
+            uncrop_camera_top_adjustment = 0;
+        }
+        if (auto hOffsetNode = getFieldValue("h_offset"))
+            h_offset = hOffsetNode.value_or(0);
+        if (auto vOffsetNode = getFieldValue("v_offset"))
+            v_offset = vOffsetNode.value_or(0);
+        if (auto vResetVerticalPosNode = getFieldValue("reset_vertical_pos"))
+            is_reset_vertical_pos = vResetVerticalPosNode.value_or(false);
+        if (auto vScriptedClipNode = getFieldValue("scripted_clip"))
+            is_scripted_clip_enabled = vScriptedClipNode.value_or(true);
+        if (auto vScriptedVerticalClipNode = getFieldValue("scripted_vertical_clip"))
+            is_scripted_vertical_clip_enabled = vScriptedVerticalClipNode.value_or(enable_uncrop);
+
+        if (auto modeNode = getFieldValue("mode"))
             widescreen_mode = static_cast<WIDESCREEN_MODE>(modeNode.value_or(0));
 
         if (widescreen_mode == WM_ZOOM)

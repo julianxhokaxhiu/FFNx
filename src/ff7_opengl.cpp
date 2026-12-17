@@ -584,9 +584,13 @@ void ff7_init_hooks(struct game_obj *_game_object)
     replace_function((uint32_t)ff7_externals.field_text_box_window_opening_6317A9, field_text_box_window_opening_6317A9_autosize);
     replace_call_function(ff7_externals.world_opcode_message + 0x5A, world_text_box_window_opening_autosize);
     replace_call_function(ff7_externals.world_opcode_ask + 0x5A, world_text_box_window_opening_autosize);
-    replace_call_function(ff7_externals.chocobo_betting_ui_quad_call, universal_buttons_submit_chocobo_quad);
-    for (uint32_t address : ff7_externals.chocobo_gift_text_call_addresses)
-        replace_call_function(address, chocobo_draw_text_up);
+    ff7::battle::battle_text_autosize_init();
+    if (!ff7_psx_mode)
+    {
+        replace_call_function(ff7_externals.chocobo_betting_ui_quad_call, universal_buttons_submit_chocobo_quad);
+        for (uint32_t address : ff7_externals.chocobo_gift_text_call_addresses)
+            replace_call_function(address, chocobo_draw_text_up);
+    }
     if (!ff7_japanese_edition && !psx_japanese)
         replace_call_function(ff7_externals.chocobo_end_scene_call_77B79E, universal_buttons_flush_chocobo);
     if (ff7_japanese_edition && !psx_japanese)
@@ -619,7 +623,7 @@ void ff7_init_hooks(struct game_obj *_game_object)
         // 3-mode (hiragana/katakana/eisuu) name-entry screen
         name_input_jp_install();
     }
-    if (ff7_externals.menu_sub_6CDE72)
+    if (ff7_externals.menu_sub_6CDE72 && !ff7_psx_mode)
     {
         replace_call_function(ff7_externals.menu_sub_6CDE72 + 0x202, universal_buttons_draw_config_binding);
         replace_call_function(ff7_externals.menu_sub_6CDE72 + 0x4A1, universal_buttons_draw_config_binding);
@@ -628,6 +632,20 @@ void ff7_init_hooks(struct game_obj *_game_object)
     {
         replace_call_function((uint32_t)ff7_externals.menu_draw_everything_6CC9D3 + 0xE5, universal_buttons_flush_menu);
         replace_call_function((uint32_t)ff7_externals.menu_draw_everything_6CC9D3 + 0x11F, universal_buttons_flush_menu);
+    }
+    if (ff7_psx_mode && !psx_japanese)
+    {
+        bool compatible = true;
+        for (uint32_t call : ff7_externals.psx_japanese_font_draw_calls)
+            compatible &= *(byte *)call == 0xE8 && (get_relative_call(call, 0) == reinterpret_cast<uint32_t>(ff7_externals.engine_draw_graphics_object) || get_relative_call(call, 0) == reinterpret_cast<uint32_t>(universal_buttons_flush_menu));
+        if (compatible)
+        {
+            for (uint32_t call : ff7_externals.psx_japanese_font_draw_calls)
+                replace_call_function(call, universal_buttons_flush_menu);
+            replace_call_function(ff7_externals.psx_japanese_font_reset_call, reset_psx_japanese_graphics);
+        }
+        else
+            ffnx_error("FF7 PSX window: native graphics flush calls do not match executable version %u\n", version);
     }
 
     // ######################

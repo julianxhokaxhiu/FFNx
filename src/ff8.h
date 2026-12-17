@@ -87,6 +87,18 @@ struct wm_polygon_source
     unsigned char v2;
 };
 
+// GP0 0xE2, masks and offsets in units of 8 texels
+struct ssigpu_texture_window_packet
+{
+    uint32_t tag;
+    uint32_t mask_x : 5;
+    uint32_t mask_y : 5;
+    uint32_t offset_x : 5;
+    uint32_t offset_y : 5;
+    uint32_t unused : 4;
+    uint32_t code : 8;
+};
+
 struct ssigpu_packet52
 {
     uint32_t unknown1;
@@ -706,6 +718,15 @@ struct ff8_gamepad_vibration_state
     uint16_t field_C0;
     uint8_t port_id;
     uint8_t gamepad_options; // is_enabled (1-bit) | u40 | u20 | u10 | u8 | analog sensitivity (1 to 4, 3-bits)
+};
+
+// A character in the list of the party, in battle
+struct ff8_battle_hud_character
+{
+    const uint8_t *name;
+    uint8_t unknown4[70];
+    uint16_t name_width;
+    // unknown after
 };
 
 struct ff8_driver_input_state
@@ -1496,6 +1517,7 @@ struct ff8_externals
     BOOL (*reg_set_midiguid)(const BYTE *);
     int (*reg_get_graphics)();
     uint32_t (*sm_pc_read)(char *, void *);
+    int (*sm_pc_read_range_sub_52D670)(const char *, int, int, void *);
     uint32_t get_disk_number;
     char *disk_data_path;
     const char *app_path;
@@ -1602,6 +1624,7 @@ struct ff8_externals
     char (*menu_use_items_sub_4F81F0)(int);
     uint32_t menu_cards_render;
     uint32_t sub_534AD0;
+    uint8_t **card_locations_off_B96500;
     uint8_t **card_texts_off_B96504;
     uint32_t sub_4EFC00;
     uint32_t sub_4EFCD0;
@@ -1616,8 +1639,15 @@ struct ff8_externals
     void (*menu_play_sound_sub_4B92A0)(int);
     uint32_t menu_junkshop_sub_4EA890;
     uint32_t menu_shop_sub_4EBE40;
+    uint32_t menu_shop_render_sub_4ED1B0;
+    uint32_t menu_shop_draw_owned_sub_4ED5B0;
+    uint32_t menu_shop_draw_items_sub_4ED6B0;
     uint32_t main_menu_render_sub_4E5550;
     uint32_t main_menu_controller;
+    uint8_t **menu_save_data_off_B86D30;
+    void (*load_save_sub_49A7B0)(const void *, void *, uint32_t);
+    int (*create_save_image_sub_4E2EF0)(int, uint8_t *);
+    int (*new_game_sub_56DA10)();
     uint32_t sub_4C2FF0;
     uint32_t menu_23_render_sub_4D58A0;
     uint32_t menu_23_controller_sub_4D4D30;
@@ -1823,6 +1853,7 @@ struct ff8_externals
     uint32_t opcode_getmusicoffset;
     uint32_t opcode_drawpoint;
     int (*opcode_cardgame)(int);
+    int (*opcode_killbar)(ff8_field_state_common *);
     uint32_t opcode_battle;
     uint32_t opcode_tuto;
     uint32_t opcode_mapjump;
@@ -1862,6 +1893,7 @@ struct ff8_externals
     uint32_t *ssigpu_callbacks_2;
     uint32_t *ssigpu_callbacks_3;
     uint32_t *ssigpu_packet_in_pixels_dword_1CA89FC;
+    void (*ssigpu_set_texture_window_sub_45BC60)(ssigpu_texture_window_packet *);
     uint32_t sub_462AD0;
     uint32_t sub_462DF0;
     uint32_t sub_461220;
@@ -1870,6 +1902,8 @@ struct ff8_externals
     uint32_t read_vram_palette_sub_467370;
     uint32_t write_palette_to_driver_sub_467310;
     int (*sub_464F70)(struc_50 *, texture_page *, int, int, int, int, int, int, int, uint8_t *);
+    uint32_t find_texture_format_sub_419410;
+    uint32_t match_texture_format_sub_4199BB;
     void (*read_vram_1)(uint8_t *, int, uint8_t *, int, signed int, int, int);
     void (*read_vram_2_paletted)(uint8_t *, int, uint8_t *, int, signed int, int, int, uint16_t *);
     void (*read_vram_3_paletted)(uint8_t *, uint8_t *, signed int, int, int, uint16_t *);

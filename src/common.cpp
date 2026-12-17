@@ -41,6 +41,7 @@
 #include "hext.h"
 #include "ff8_data.h"
 
+#include "cfg.h"
 #include "crashdump.h"
 #include "macro.h"
 #include "ff7.h"
@@ -53,9 +54,8 @@
 #include "music.h"
 #include "sfx.h"
 #include "saveload.h"
-#include "gamepad.h"
-#include "joystick.h"
 #include "sdl_gamepad.h"
+#include "vibration.h"
 #include "input.h"
 #include "field.h"
 #include "world.h"
@@ -66,11 +66,12 @@
 #include "lighting.h"
 #include "achievement.h"
 #include "game_cfg.h"
-#include "exe_data.h"
+#include "ff8/exe_data.h"
 #include "utils.h"
 #include "steam.h"
 
 #include "ff7/defs.h"
+#include "ff7/psx_mode.h"
 #include "ff7/widescreen.h"
 #include "ff7/time.h"
 #include "ff7/world/world.h"
@@ -90,6 +91,7 @@
 #include "wine.h"
 
 bool proxyWndProc = false;
+static bool drawing_ffnx_logo = false;
 
 namespace GameWindowState
 {
@@ -213,7 +215,6 @@ char basedir[BASEDIR_LENGTH];
 
 uint32_t version;
 
-bool xinput_connected = false;
 bool sdl_gamepad_connected = false;
 
 bool simulate_OK_button = false;
@@ -1004,9 +1005,8 @@ int common_create_window(HINSTANCE hInstance, struct game_obj *game_object)
                         *ff8_externals.current_viewport_width_dword_1A77654 = wide_viewport_width;
                         *ff8_externals.current_viewport_height_dword_1A77650 = wide_viewport_height;
                     }
+                    exe_data_init();
                 }
-
-                exe_data_init();
 
                 // Init Day Night Cycle
                 if (!ff8 && enable_time_cycle)
@@ -1085,6 +1085,10 @@ void common_cleanup(struct game_obj *game_object)
 {
     if (trace_all)
         ffnx_trace("dll_gfx: cleanup\n");
+
+    if (ff8)
+        nxVibrationEngine.stopAll();
+    sdlgamepad.Shutdown();
 
     if (steam_edition)
     {
@@ -1195,6 +1199,7 @@ void common_flip(struct game_obj *game_object)
             gl_draw_text(col, row++, color, 255, "Texture reloads: %u", stats.texture_reloads);
             gl_draw_text(col, row++, color, 255, "Palette writes: %u", stats.palette_writes);
             gl_draw_text(col, row++, color, 255, "Palette changes: %u", stats.palette_changes);
+            gl_draw_text(col, row++, color, 255, "Animated texture cache hits: %u / %u", stats.animated_texture_hits, stats.animated_texture_checks);
             gl_draw_text(col, row++, color, 255, "Zsort layers: %u", stats.deferred);
             gl_draw_text(col, row++, color, 255, "Vertices: %u", stats.vertex_count);
             gl_draw_text(col, row++, color, 255, "Timer: %I64u", stats.timer);
@@ -1224,7 +1229,7 @@ void common_flip(struct game_obj *game_object)
         if (show_stats)
         {
             char tmp[768];
-            sprintf_s(tmp, 768, " | RAM: %llu MB / %llu MB | nTex: %u | nExt.Tex: %u", (last_ram_state.ullTotalVirtual - last_ram_state.ullAvailVirtual) / (1024 * 1024), last_ram_state.ullTotalVirtual / (1024 * 1024), stats.texture_count, stats.external_textures);
+            sprintf_s(tmp, 768, " | RAM: %llu MB / %llu MB | nTex: %u | nExt.Tex: %u | Anim cache: %u / %u", (last_ram_state.ullTotalVirtual - last_ram_state.ullAvailVirtual) / (1024 * 1024), last_ram_state.ullTotalVirtual / (1024 * 1024), stats.texture_count, stats.external_textures, stats.animated_texture_hits, stats.animated_texture_checks);
             strcat_s(newWindowTitle, 1024, tmp);
         }
 
@@ -1272,9 +1277,15 @@ void common_flip(struct game_obj *game_object)
     stats.texture_reloads = 0;
     stats.palette_writes = 0;
     stats.palette_changes = 0;
+    stats.animated_texture_checks = 0;
+    stats.animated_texture_hits = 0;
     stats.vertex_count = 0;
     stats.deferred = 0;
 
+    FramebufferPresentation presentation;
+    if (!ff8 && !drawing_ffnx_logo)
+        presentation = ff7::psx::get_framebuffer_presentation();
+    newRenderer.setFramebufferPresentation(presentation);
     newRenderer.show();
 
     current_state.texture_filter = true;
@@ -1292,42 +1303,21 @@ void common_flip(struct game_obj *game_object)
         }
     }
 
-    // if enabled within FFNx.toml: SDL Gamepad will be prioritized over XInput/DirectInput
-    if (use_sdl_gamepad)
+    if (!sdl_gamepad_connected && sdlgamepad.CheckConnection())
     {
-        if (!sdl_gamepad_connected && sdlgamepad.CheckConnection())
-        {
-            if (trace_all || trace_gamepad)
-                ffnx_trace("SDL gamepad: connected (%s)\n", sdlgamepad.GetName());
-            sdl_gamepad_connected = true;
-        }
-        else if (sdl_gamepad_connected && !sdlgamepad.CheckConnection())
-        {
-            if (trace_all || trace_gamepad)
-                ffnx_trace("SDL gamepad: disconnected.\n");
-            sdl_gamepad_connected = false;
-        }
+        if (trace_all || trace_gamepad)
+            ffnx_trace("SDL gamepad: connected (%s)\n", sdlgamepad.GetName());
+        sdl_gamepad_connected = true;
+        if (ff8)
+            ff8_use_gamepad_icons = true;
     }
-    else
+    else if (sdl_gamepad_connected && !sdlgamepad.CheckConnection())
     {
-        // Enable XInput if a compatible gamepad is detected while playing the game, otherwise continue with native DInput
-        if (!xinput_connected && gamepad.CheckConnection())
-        {
-            if (trace_all || trace_gamepad)
-                ffnx_trace("XInput controller: connected.\n");
-
-            xinput_connected = true;
-
-            // Release any previous DirectInput attached controller, if any
-            joystick.Clean();
-        }
-        else if (xinput_connected && !gamepad.CheckConnection())
-        {
-            if (trace_all || trace_gamepad)
-                ffnx_trace("XInput controller: disconnected.\n");
-
-            xinput_connected = false;
-        }
+        if (trace_all || trace_gamepad)
+            ffnx_trace("SDL gamepad: disconnected.\n");
+        sdl_gamepad_connected = false;
+        if (ff8)
+            ff8_use_gamepad_icons = false;
     }
 
     frame_counter++;
@@ -1538,25 +1528,18 @@ void common_unload_texture(struct texture_set *texture_set)
 
     struct gl_texture_set *gl_set = VREF(texture_set, ogl.gl_set);
 
-    // Destroy original static textures
+    // A cached animated or base texture can also be referenced by multiple palette slots.
+    std::set<uint32_t> textures_to_delete;
     for (uint32_t idx = 0; idx < VREF(texture_set, ogl.gl_set->textures); idx++)
-    {
-        newRenderer.deleteTexture(VREF(texture_set, texturehandle[idx]));
-    }
+        textures_to_delete.insert(VREF(texture_set, texturehandle[idx]));
 
-    // Destroy animated textures
-    if (gl_set->is_animated)
-    {
-        for (std::map<std::string, uint32_t>::iterator it = gl_set->animated_textures.begin(); it != gl_set->animated_textures.end(); ++it)
-        {
-            newRenderer.deleteTexture(it->second);
-        }
-        gl_set->animated_textures.clear();
-    }
+    textures_to_delete.insert(gl_set->animated_texture_handles.begin(), gl_set->animated_texture_handles.end());
 
-    // Destroy additional textures
     for (short slot = RendererTextureSlot::TEX_NML; slot < RendererTextureSlot::COUNT; slot++)
-        newRenderer.deleteTexture(gl_set->additional_textures[slot]);
+        textures_to_delete.insert(gl_set->additional_textures[slot]);
+
+    for (uint32_t texture : textures_to_delete)
+        newRenderer.deleteTexture(texture);
 
     external_free(VREF(texture_set, texturehandle));
     delete VREF(texture_set, ogl.gl_set);
@@ -1626,7 +1609,64 @@ void blit_framebuffer_texture(struct texture_set *texture_set, struct tex_header
 }
 
 // load modpath texture for tex file, returns true if successful
-uint32_t load_external_texture(void *image_data, uint32_t dataSize, struct texture_set *texture_set, struct tex_header *tex_header, uint32_t originalWidth, uint32_t originalHeight, uint32_t saveload_palette_index)
+// Texture data a mod's DLL gives the game from its own memory (nxRegisterTexture), with the name mods/Textures knows it by
+struct registered_texture
+{
+    const uint8_t *begin;
+    const uint8_t *end;
+    std::string name;
+};
+static std::vector<registered_texture> registered_textures;
+
+bool register_texture(const void *data, uint32_t size, const char *name)
+{
+    if (data == nullptr || size == 0 || name == nullptr || *name == '\0' || strlen(name) >= MAX_PATH / 2)
+    {
+        if (trace_all || trace_loaders)
+            ffnx_trace("%s: no data or no valid name (%s)\n", __func__, name != nullptr ? name : "null");
+
+        return false;
+    }
+
+    const uint8_t *begin = (const uint8_t *)data;
+
+    if (trace_all || trace_loaders)
+        ffnx_trace("%s: %s at 0x%X, %u bytes\n", __func__, name, begin, size);
+
+    for (registered_texture &registered : registered_textures)
+    {
+        if (registered.begin == begin)
+        {
+            registered = registered_texture{begin, begin + size, name};
+            return true;
+        }
+    }
+
+    registered_textures.push_back(registered_texture{begin, begin + size, name});
+
+    return true;
+}
+
+const char *registered_texture_name(const void *data, const uint8_t **begin, uint32_t *size)
+{
+    for (const registered_texture &registered : registered_textures)
+    {
+        if ((const uint8_t *)data >= registered.begin && (const uint8_t *)data < registered.end)
+        {
+            if (begin != nullptr)
+                *begin = registered.begin;
+
+            if (size != nullptr)
+                *size = uint32_t(registered.end - registered.begin);
+
+            return registered.name.c_str();
+        }
+    }
+
+    return nullptr;
+}
+
+uint32_t load_external_texture(void *image_data, uint32_t dataSize, struct texture_set *texture_set, struct tex_header *tex_header, const char *texture_name, uint32_t originalWidth, uint32_t originalHeight, uint32_t saveload_palette_index)
 {
     VOBJ(texture_set, texture_set, texture_set);
     VOBJ(tex_header, tex_header, tex_header);
@@ -1656,13 +1696,13 @@ uint32_t load_external_texture(void *image_data, uint32_t dataSize, struct textu
         }
     }
 
-    if ((uint32_t)VREF(tex_header, file.pc_name) > 32 && !save_textures)
+    if ((uint32_t)texture_name > 32 && !save_textures)
     {
         if (trace_all || trace_loaders)
-            ffnx_trace("texture file name: %s\n", VREF(tex_header, file.pc_name));
+            ffnx_trace("texture file name: %s\n", texture_name);
 
         // Don't use palette index on fallback (for keeping compatibility with Tonberry mods)
-        if (ff8 && _strnicmp(VREF(tex_header, file.pc_name), "field/mapdata/", strlen("field/mapdata/") - 1) == 0)
+        if (ff8 && _strnicmp(texture_name, "field/mapdata/", strlen("field/mapdata/") - 1) == 0)
             saveload_palette_index |= 0x80000000;
 
         if (hasRemasteredName && ModdedTexture::hasRemasteredArchiveTextureOverride(remasteredFilename + 6))
@@ -1672,14 +1712,14 @@ uint32_t load_external_texture(void *image_data, uint32_t dataSize, struct textu
 
         if (texture == 0)
         {
-            texture = load_texture(image_data, dataSize, VREF(tex_header, file.pc_name), saveload_palette_index, VREFP(texture_set, ogl.width), VREFP(texture_set, ogl.height), gl_set);
+            texture = load_texture(image_data, dataSize, texture_name, saveload_palette_index, VREFP(texture_set, ogl.width), VREFP(texture_set, ogl.height), gl_set);
         }
 
         if (!ff8)
         {
             if (enable_lighting)
             {
-                std::string path = VREF(tex_header, file.pc_name);
+                std::string path = texture_name;
                 std::string filename = path.substr(path.find_last_of("/") + 1);
 
                 if (lighting.isDisabledLightingTexture(filename))
@@ -1688,19 +1728,19 @@ uint32_t load_external_texture(void *image_data, uint32_t dataSize, struct textu
                 }
             }
 
-            if (!_strnicmp(VREF(tex_header, file.pc_name), "world", strlen("world") - 1))
+            if (!_strnicmp(texture_name, "world", strlen("world") - 1))
                 gl_set->force_filter = true;
 
-            if (!_strnicmp(VREF(tex_header, file.pc_name), "menu/usfont", strlen("menu/usfont") - 1))
+            if (!_strnicmp(texture_name, "menu/usfont", strlen("menu/usfont") - 1))
             {
                 gl_set->force_filter = true;
                 gl_set->force_zsort = true;
             }
 
-            if (!_strnicmp(VREF(tex_header, file.pc_name), "menu/btl_win", strlen("menu/btl_win") - 1))
+            if (!_strnicmp(texture_name, "menu/btl_win", strlen("menu/btl_win") - 1))
                 gl_set->force_zsort = true;
 
-            if (!_strnicmp(VREF(tex_header, file.pc_name), "flevel/hand_1", strlen("flevel/hand_1") - 1))
+            if (!_strnicmp(texture_name, "flevel/hand_1", strlen("flevel/hand_1") - 1))
                 gl_set->force_filter = true;
         }
     }
@@ -2056,6 +2096,20 @@ struct texture_set *common_load_texture(struct texture_set *_texture_set, struct
                     color_key = VREF(tex_header, palette_colorkey[VREF(tex_header, palette_index)]);
             }
 
+            // The texture file name, or the name a mod registered for its data (nxRegisterTexture)
+            const char *texture_name = (uint32_t)VREF(tex_header, file.pc_name) > 32 ? VREF(tex_header, file.pc_name) : registered_texture_name(VREF(tex_header, image_data));
+            const bool can_cache_animated_state = !ff8 && VREF(texture_set, ogl.gl_set->is_animated) && !save_textures && !save_gpu_textures && tex_format->use_palette && tex_format->bytesperpixel == 1 && tex_format->palette_data && (uint32_t)texture_name > 32 && w && h && uint64_t(w) * h <= UINT32_MAX / 4 && uint64_t(VREF(tex_header, palette_index)) * VREF(tex_header, palette_entries) <= UINT32_MAX && VREF(texture_set, ogl.gl_set->animated_texture_state).prepare(_tex_header, texture_name, VREF(tex_header, image_data), size_t(w) * h, w, h);
+
+            if (can_cache_animated_state)
+            {
+                stats.animated_texture_checks++;
+                if (VREF(texture_set, ogl.gl_set->animated_texture_state).matches(VREF(tex_header, palette_index), tex_format->palette_data, tex_format->palette_size, palette_offset, color_key, reference_alpha, VREF(texture_set, texturehandle[VREF(tex_header, palette_index)]), VREF(texture_set, ogl.external), VREF(texture_set, ogl.width), VREF(texture_set, ogl.height)))
+                {
+                    stats.animated_texture_hits++;
+                    return _texture_set;
+                }
+            }
+
             // allocate PBO
             uint32_t image_data_size = w * h * 4;
 
@@ -2077,22 +2131,25 @@ struct texture_set *common_load_texture(struct texture_set *_texture_set, struct
                 convert_image_data(VREF(tex_header, image_data), image_data, w, h, tex_format, invert_alpha, color_key, palette_offset, reference_alpha);
 
             // save texture to modpath if save_textures is enabled
-            if (save_textures && (uint32_t)VREF(tex_header, file.pc_name) > 32)
+            if (save_textures && (uint32_t)texture_name > 32)
             {
-                save_texture(image_data, image_data_size, w, h, saveload_palette_index, VREF(tex_header, file.pc_name), VREF(texture_set, ogl.gl_set->is_animated));
+                save_texture(image_data, image_data_size, w, h, saveload_palette_index, texture_name, VREF(texture_set, ogl.gl_set->is_animated));
             }
 
             // check if this texture can be loaded from the modpath, we may not have to do any conversion
-            if (!load_external_texture(image_data, image_data_size, _texture_set, _tex_header, w, h, saveload_palette_index))
+            if (!load_external_texture(image_data, image_data_size, _texture_set, _tex_header, texture_name, w, h, saveload_palette_index))
             {
-                if (save_gpu_textures && (uint32_t)VREF(tex_header, file.pc_name) > 32)
+                if (save_gpu_textures && (uint32_t)texture_name > 32)
                 {
-                    save_gpu_texture(image_data, image_data_size, w, h, saveload_palette_index, VREF(tex_header, file.pc_name), VREF(texture_set, ogl.gl_set->is_animated));
+                    save_gpu_texture(image_data, image_data_size, w, h, saveload_palette_index, texture_name, VREF(texture_set, ogl.gl_set->is_animated));
                 }
 
                 // commit PBO and populate texture set
                 gl_upload_texture(_texture_set, VREF(tex_header, palette_index), image_data, RendererTextureType::BGRA, saveload_palette_index);
             }
+
+            if (can_cache_animated_state && image_data)
+                VREF(texture_set, ogl.gl_set->animated_texture_state).remember(VREF(tex_header, palette_index), tex_format->palette_data, tex_format->palette_size, palette_offset, color_key, reference_alpha, VREF(texture_set, texturehandle[VREF(tex_header, palette_index)]), VREF(texture_set, ogl.external), VREF(texture_set, ogl.width), VREF(texture_set, ogl.height));
         }
     }
     else
@@ -2166,23 +2223,25 @@ uint32_t common_write_palette(uint32_t source_offset, uint32_t size, void *sourc
             return false;
         }
 
-        // make sure the palette actually changed to avoid redundant texture reloads
-        if (memcmp(((uint32_t *)VREF(tex_header, tex_format.palette_data)) + dest_offset, ((uint32_t *)source + source_offset), size * 4))
+        auto *destination = VREF(tex_header, tex_format.palette_data) + dest_offset;
+        auto *new_colors = static_cast<uint32_t *>(source) + source_offset;
+        if (destination != new_colors)
+            memmove(destination, new_colors, size * sizeof(uint32_t));
+
+        // The game may have already modified the palette in place.
+        if (!VREF(texture_set, ogl.external))
         {
-            memcpy(((uint32_t *)VREF(tex_header, tex_format.palette_data)) + dest_offset, ((uint32_t *)source + source_offset), size * 4);
-
-            if (!VREF(texture_set, ogl.external))
-            {
+            if (VREF(texture_set, texturehandle[palette_index]) && !VREF(texture_set, ogl.gl_set->animated_texture_handles.contains(VREF(texture_set, texturehandle[palette_index]))))
                 newRenderer.deleteTexture(VREF(texture_set, texturehandle[palette_index]));
-
-                VRASS(texture_set, texturehandle[palette_index], 0);
-            }
-
+            VRASS(texture_set, texturehandle[palette_index], 0);
             stats.texture_reloads++;
         }
 
         // this texture changes in time, flag this as animated
-        VRASS(texture_set, ogl.gl_set->is_animated, enable_animated_textures && mode->driver_mode == MODE_FIELD && (std::find(disable_animated_textures_on_field.begin(), disable_animated_textures_on_field.end(), get_current_field_name()) == disable_animated_textures_on_field.end()));
+        const bool is_animated = enable_animated_textures && mode->driver_mode == MODE_FIELD && (std::find(disable_animated_textures_on_field.begin(), disable_animated_textures_on_field.end(), get_current_field_name()) == disable_animated_textures_on_field.end());
+        if ((VREF(texture_set, ogl.gl_set->is_animated) != 0) != is_animated)
+            VREF(texture_set, ogl.gl_set->animated_texture_state).clear();
+        VRASS(texture_set, ogl.gl_set->is_animated, is_animated);
     }
     else
     {
@@ -3090,39 +3149,6 @@ void concat_lang_str(PCHAR buffer)
     }
 }
 
-bool ff8_language_paths(char *fs_lang, char *wmset_lang)
-{
-    switch (game_language)
-    {
-    case GAME_LANGUAGE_EN:
-        strcpy(fs_lang, "eng");
-        strcpy(wmset_lang, "us");
-        return true;
-    case GAME_LANGUAGE_FR:
-        strcpy(fs_lang, "fre");
-        strcpy(wmset_lang, "fr");
-        return true;
-    case GAME_LANGUAGE_DE:
-        strcpy(fs_lang, "ger");
-        strcpy(wmset_lang, "gr");
-        return true;
-    case GAME_LANGUAGE_SP:
-        strcpy(fs_lang, "spa");
-        strcpy(wmset_lang, "sp");
-        return true;
-    case GAME_LANGUAGE_IT:
-        strcpy(fs_lang, "ita");
-        strcpy(wmset_lang, "it");
-        return true;
-    case GAME_LANGUAGE_JP:
-        strcpy(fs_lang, "jp");
-        strcpy(wmset_lang, "jp");
-        return true;
-    }
-
-    return false;
-}
-
 void get_data_lang_path(PCHAR buffer, bool absolute)
 {
     if (absolute)
@@ -3576,8 +3602,7 @@ extern "C"
                     if (macOsLauncher)
                         replace_function(getProcessEntryPoint(), (void *)ff8_externals.start);
 
-                    // Detect if FF8 Stock Launcher
-                    if (contains(getCopyrightInfoFromExe("FF8_Launcher.exe"), "SQUARE ENIX CO., LTD"))
+                    if (isParentProcess(L"FF8_Launcher.exe"))
                     {
                         steam_stock_launcher = true;
                         ffnx_trace("Detected Steam stock launcher.\n");
@@ -3953,7 +3978,9 @@ bool drawFFNxLogoFrame(struct game_obj *game_object)
 
     newRenderer.drawFFNxLogo(fade);
 
+    drawing_ffnx_logo = true;
     common_flip(game_object);
+    drawing_ffnx_logo = false;
 
     ffnx_logo_current_frame++;
 

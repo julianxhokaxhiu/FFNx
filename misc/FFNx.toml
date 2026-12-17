@@ -125,8 +125,6 @@ prefer_lighting_cpu_calculations = true
 # - 1: Per-Vertex ( uses PSX-style fixed-point lighting in the GPU )
 # - 2: Per-Pixel ( uses the same linear lighting model in the GPU for a smoother result )
 # This flag only works with FF7 and will be set automatically to Original mode for FF8.
-# Advanced lighting adds its own lighting and shadows after the game-lit material and automatically selects Per-Pixel mode (2).
-# Original model textures retain PSX modulation; direct-file TEX replacements and external field textures use normal PC modulation.
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 game_lighting = 1
 
@@ -162,14 +160,14 @@ external_mesh_path = "mesh"
 
 #[HDR]
 # This flag will set the brightness level that SDR "white" is rendered at within an HDR monitor.
-# By default is set to 0, which means to attempt autodetection of the correct value for your monitor via software.
+# By default is set to 0, which means to autodetect the SDR white level of the game window's monitor at startup.
+# HDR output is also selected at startup; restart after moving the game to another display.
 # Autodetection may fail on some monitor models.
-# Autodetection WILL fail on Windows older than Win10 Fall Creators Update (version 1709).
-# Autodetection WILL fail on WINE (at least as of WINE version 7.22).
+# Older Windows and WINE versions may not support the display queries needed for autodetection.
 # If autodetection is attempted and fails, a default value of 200 nits will be used.
 # NOTE: FFNx.log will tell you if autodetection succeeded, and what value was autodetected.
 # NOTE: The autodetected (or default) value MIGHT be wrong sometimes; use this flag if brightness does not look correct.
-# Sane values are likely in the range 100-200 nits.
+# The detected level follows Windows' SDR content brightness setting and can exceed 200 nits.
 hdr_max_nits = 0
 
 #[COLOR GAMUT]
@@ -394,13 +392,6 @@ external_movie_audio_ext = "ogg"
 # Controller Options
 ###########################
 
-#[SDL GAMEPAD API]
-#~~~~~~~~~~~~~~~~~~~~~~~~~~~
-# EXPERIMENTAL
-# This flag will enable SDL Gamepad API for enhanced Controller Support.
-#~~~~~~~~~~~~~~~~~~~~~~~~~~~
-use_sdl_gamepad = false
-
 #[ANALOGUE CONTROLS]
 # FF7: This flag will enable analogue joystick input for controlling the player in fields and the camera in battles.
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -471,6 +462,7 @@ enable_steam_achievements = false
 # Language of the game on multilingual installations
 # FF7 2026 RERELEASE (ff7_en.exe): en, fr, de, es
 # FF8 REMASTERED: de, en, es, fr, it, jp (jp is partially supported)
+# FF8 OG (FF8_EN.exe): jp, and the language of the translations of the mods (direct/<language>/text)
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # Available choices are:
 # - 0: Auto ( default, use the language of the exe )
@@ -518,7 +510,7 @@ save_textures_legacy = false
 save_gpu_textures = false
 
 # Dump identified data from EXE to "<direct_mode_path>/exe/"
-# List of files dumped here: https://github.com/julianxhokaxhiu/FFNx/tree/master/docs/mods/exe_data.md
+# List of files dumped here: https://github.com/julianxhokaxhiu/FFNx/tree/master/docs/ff8/mods/exe_data.md
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 save_exe_data = false
 
@@ -595,7 +587,7 @@ show_fps = false
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 show_renderer_backend = true
 
-# Display some real-time debug information
+# Display real-time debug information, including animated texture cache hits per frame
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 show_stats = false
 
@@ -740,7 +732,7 @@ ff7_external_opening_music = false
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ff7_field_center = true
 
-# FIELD field autosize text box
+# FIELD autosize text box
 #~~~~~~~~~~~~~~~~~~~~~~~~
 # Automatically size dialogue text boxes in FIELD and WORLDMAP modes.
 # 0: No autosize; use the authored window dimensions.
@@ -749,6 +741,13 @@ ff7_field_center = true
 # Autosized windows remain limited to the screen dimensions.
 #~~~~~~~~~~~~~~~~~~~~~~~~
 ff7_field_autosize_text_box = 0
+
+# BATTLE autosize text box
+#~~~~~~~~~~~~~~~~~~~~~~~~
+# Automatically fit the width of battle help and dialogue windows to their text.
+# Autosized windows remain limited to the screen dimensions.
+#~~~~~~~~~~~~~~~~~~~~~~~~
+ff7_battle_autosize_text_box = false
 
 # Native Japanese edition
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -773,11 +772,27 @@ save_path = "save"
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ff7_advanced_blinking = false
 
-#[FF7 PSX MODE]
+# INPUT capture
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# Allows keyboard and gamepad inputs while the window is not focused
+# By default this is false
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ff7_always_capture_input = false
+
+# FF7 PSX mode
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # Render FF7 at 320x240 with nearest-neighbor upscaling to the configured window/fullscreen size.
 # See docs/ff7/psx_mode.md for setup, limitations and modding requirements.
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ff7_psx_mode = false
+
+# FF7 PSX overscan mode
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# Crop TV overscan in PSX mode and fill the 4:3 display with the CRT-visible area.
+# Enabled by default in PSX mode. Set false to disable this additional crop.
+# See docs/ff7/psx_mode.md for more information.
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ff7_psx_crop_overscan = true
 
 ###############################################################################
 # OPTIONS ONLY FOR FF8
@@ -791,6 +806,7 @@ ff8_worldmap_internal_highres_textures = true
 
 # Use icon textures for gamepad buttons instead of "B1", "B2", etc...
 # By default the PS1 icons are used from the game data.
+# Automatically enabled when a controller is detected and disabled on disconnect.
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ff8_use_gamepad_icons = false
 

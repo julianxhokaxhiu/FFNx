@@ -2,10 +2,8 @@
 
 #include "../cfg.h"
 #include "defs.h"
-#include "../gamepad.h"
 #include "../globals.h"
 #include "../gl.h"
-#include "../joystick.h"
 #include "../log.h"
 #include "../renderer.h"
 #include "../saveload.h"
@@ -13,12 +11,15 @@
 #include "../utils.h"
 #include "psx_japanese_font.h"
 #include "psx_japanese_text.h"
+#include "psx_menu.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string.h>
 
 static constexpr int prompt_size = 40;
 static constexpr int config_prompt_size = 32;
+static constexpr int native_prompt_spacing = 2;
 static constexpr int vanilla_prompt_advance = 32;
 static constexpr int vanilla_prompt_x_offset = (prompt_size - vanilla_prompt_advance) / 2 + 1;
 
@@ -51,7 +52,7 @@ void engine_load_menu_graphics_objects_6C1468(int a1)
 
     viewport_type_404D80 = ff7_externals.engine_get_viewport_type_404D80();
     game_object_676578 = ff7_externals.engine_get_game_object_676578();
-    load_psx_japanese_window();
+    load_psx_window();
     universal_buttons_unload();
     if (viewport_type_404D80 == 2)
     {
@@ -90,6 +91,7 @@ void engine_load_menu_graphics_objects_6C1468(int a1)
     v1 = a2.field_70;
     v2 = MAKEWORD(LOBYTE(a2.field_70) | 0x20, HIWORD(v1));
     a2.field_70 = v1;
+    load_psx_window_ui(&a2, game_object_676578);
     if (viewport_type_404D80 == 2)
     {
         if (ff7_japanese_edition)
@@ -177,7 +179,7 @@ void engine_load_menu_graphics_objects_6C1468(int a1)
             menu_font_texture_path = ff7_externals.aUsfont_h_tim;
         else
             menu_font_texture_path = ff7_externals.aUsfont_l_tim;
-        *ff7_externals.menu_font_blend_4_graphics_object_DC1048 = ff7_externals._load_texture(1, 12, &a2, menu_font_texture_path, game_object_676578->dx_sfx_something);
+        *ff7_externals.menu_font_blend_4_graphics_object_DC1048 = native_western_font ? load_psx_window_graphics(&a2, game_object_676578, true) : ff7_externals._load_texture(1, 12, &a2, menu_font_texture_path, game_object_676578->dx_sfx_something);
         load_psx_japanese_graphics(&a2, menu_font_texture_path, game_object_676578);
         if (a1)
             menu_win_texture_path = ff7_externals.aBtl_win_h_tim;
@@ -274,20 +276,11 @@ static prompt_atlas select_prompt_atlas()
     if (ff7_psx_mode)
         return prompt_atlas::native_psx;
 
-    if (use_sdl_gamepad)
-    {
-        if (!sdlgamepad.CheckConnection())
-            return prompt_atlas::keyboard;
-        if (sdlgamepad.IsSwitch())
-            return prompt_atlas::switch_controller;
-        return sdlgamepad.IsXbox() ? prompt_atlas::xbox : prompt_atlas::playstation;
-    }
-
-    if (xinput_connected || gamepad.CheckConnection())
-        return prompt_atlas::xbox;
-    if (joystick.CheckConnection())
-        return prompt_atlas::playstation;
-    return prompt_atlas::keyboard;
+    if (!sdlgamepad.CheckConnection())
+        return prompt_atlas::keyboard;
+    if (sdlgamepad.IsSwitch())
+        return prompt_atlas::switch_controller;
+    return sdlgamepad.IsXbox() ? prompt_atlas::xbox : prompt_atlas::playstation;
 }
 
 void universal_buttons_unload()
@@ -432,6 +425,7 @@ void universal_buttons_load(struc_3 *graphics_context, char *template_path, ff7_
 
 void universal_buttons_draw(ff7_game_obj *game_object)
 {
+    draw_psx_window_ui(game_object);
     for (prompt_resource &resource : prompt_resources)
         if (resource.graphics_object && texture_available(resource))
             ff7_externals.engine_draw_graphics_object(resource.graphics_object, game_object);
@@ -439,6 +433,7 @@ void universal_buttons_draw(ff7_game_obj *game_object)
 
 void universal_buttons_reset()
 {
+    reset_psx_window_ui();
     for (prompt_resource &resource : prompt_resources)
         if (resource.graphics_object)
             ff7_externals.reset_field_54_graphics_object_66E62C(resource.graphics_object);
@@ -781,6 +776,12 @@ static bool sprite_for_button(prompt_atlas atlas, int button, prompt_sprite *spr
     return true;
 }
 
+static float native_prompt_scale_x()
+{
+    // The 364-dot menu scanout is presented in the game's 320-dot output.
+    return ff7_psx_mode && newRenderer.getGameViewportWidth() == 384 ? 364.0f / 320 : 1.0f;
+}
+
 static bool submit_prompt_quad(const prompt_sprite &sprite, float x, float y, float z, int width, int height)
 {
     if (!common_externals.draw_graphics_object(1, (struct graphics_object *)sprite.graphics_object))
@@ -796,7 +797,7 @@ static bool submit_prompt_quad(const prompt_sprite &sprite, float x, float y, fl
     vertices[1].position.y = y + height;
     vertices[1].v += (float)sprite.height / sprite.texture_height;
     vertices[2] = vertices[0];
-    vertices[2].position.x = x + width;
+    vertices[2].position.x = x + width * native_prompt_scale_x();
     vertices[2].u += (float)sprite.width / sprite.texture_width;
     vertices[3] = vertices[2];
     vertices[3].position.y = y + height;
@@ -850,7 +851,45 @@ static int button_for_action(prompt_atlas atlas, int button)
     return button;
 }
 
-int universal_buttons_draw_field_prompt(int button, int x, int y, float z)
+struct native_prompt_metrics
+{
+    int offset;
+    int advance;
+};
+
+static native_prompt_metrics native_prompt_layout(int button, bool line_start)
+{
+    int left = 0, right = 16;
+    // Native atlas silhouettes; arrows use the foreground, not their drop shadows.
+    switch (button)
+    {
+    case 8:
+        left = 1;
+        right = 15;
+        break;
+    case 11:
+        left = 1;
+        right = 14;
+        break;
+    case 12:
+    case 14:
+        left = 4;
+        right = 11;
+        break;
+    case 13:
+    case 15:
+        left = 6;
+        right = 10;
+        break;
+    }
+    const float scale = native_prompt_scale_x();
+    left = int(std::lround(left * scale));
+    right = int(std::lround(right * scale));
+    const int offset = line_start ? 0 : -left;
+    return {offset, right + offset + native_prompt_spacing};
+}
+
+int universal_buttons_draw_field_prompt(int button, int x, int y, float z, bool line_start)
 {
     prompt_sprite sprite;
     button = button_for_action(current_prompt_atlas, button);
@@ -859,7 +898,8 @@ int universal_buttons_draw_field_prompt(int button, int x, int y, float z)
 
     const bool native = ff7_psx_mode;
     const int size = native ? 16 : prompt_size;
-    if (!submit_prompt_quad(sprite, (float)x, (float)y - (native ? 2.0f : size / 4.0f), z, size, size))
+    const auto layout = native_prompt_layout(button, line_start);
+    if (!submit_prompt_quad(sprite, float(x + (native ? layout.offset : 0)), (float)y - (native ? 2.0f : size / 4.0f), z, size, size))
     {
         static bool logged_submit_failure = false;
         if (!logged_submit_failure)
@@ -869,7 +909,7 @@ int universal_buttons_draw_field_prompt(int button, int x, int y, float z)
         }
         return x;
     }
-    return x + size;
+    return x + (native ? layout.advance : size);
 }
 
 int universal_buttons_submit_chocobo_quad(chocobo_ui_quad *quad)
@@ -909,7 +949,7 @@ void universal_buttons_flush_chocobo(ff7_game_obj *game_object)
     ff7_externals.chocobo_end_scene_660EEB(game_object);
 }
 
-int universal_buttons_draw_psx_prompt(int button, int x, int y, float z)
+int universal_buttons_draw_psx_prompt(int button, int x, int y, float z, int size)
 {
     if (!ff7_psx_mode)
         return x;
@@ -920,18 +960,20 @@ int universal_buttons_draw_psx_prompt(int button, int x, int y, float z)
         ffnx_warning("Could not find PSX button prompt %d\n", button);
         return x;
     }
-    if (!submit_prompt_quad(sprite, float(x), float(y), z, 16, 16))
+    if (!submit_prompt_quad(sprite, float(x), float(y), z, size, size))
     {
         ffnx_warning("Could not submit PSX button prompt %d\n", button);
         return x;
     }
-    return x + 16;
+    return x + size;
 }
 
-int universal_buttons_draw_menu_prompt(int button, int x, int y, float z)
+int universal_buttons_draw_menu_prompt(int button, int x, int y, float z, bool line_start)
 {
     prompt_sprite sprite;
-    if (current_prompt_atlas == prompt_atlas::keyboard)
+    if (ff7_psx_mode)
+        button = button_for_action(current_prompt_atlas, button);
+    else if (current_prompt_atlas == prompt_atlas::keyboard)
     {
         if (!ff7_externals.input_mapping || button < 0 || button >= 25)
             return x;
@@ -940,10 +982,11 @@ int universal_buttons_draw_menu_prompt(int button, int x, int y, float z)
     if (!sprite_for_button(current_prompt_atlas, button, &sprite))
         return x;
 
-    const int size = use_psx_japanese_font() ? 16 : config_prompt_size;
-    if (!submit_prompt_quad(sprite, (float)x, (float)y - size / 4.0f, z, size, size))
+    const int size = ff7_psx_mode ? 16 : config_prompt_size;
+    const auto layout = native_prompt_layout(button, line_start);
+    if (!submit_prompt_quad(sprite, float(x + (ff7_psx_mode ? layout.offset : 0)), (float)y - (ff7_psx_mode ? 2.0f : size / 4.0f), z, size, size))
         return x;
-    return x + size;
+    return x + (ff7_psx_mode ? layout.advance : size);
 }
 
 static int button_for_jp_control(int control)
@@ -956,56 +999,58 @@ static int button_for_jp_control(int control)
     return buttons[control];
 }
 
-int universal_buttons_draw_field_jp_control(int control, int x, int y, float z)
+int universal_buttons_draw_field_jp_control(int control, int x, int y, float z, bool line_start)
 {
-    return universal_buttons_draw_field_prompt(button_for_jp_control(control), x, y, z);
+    return universal_buttons_draw_field_prompt(button_for_jp_control(control), x, y, z, line_start);
 }
 
-int universal_buttons_draw_menu_jp_control(int control, int x, int y, float z)
+int universal_buttons_draw_menu_jp_control(int control, int x, int y, float z, bool line_start)
 {
-    return universal_buttons_draw_menu_prompt(button_for_jp_control(control), x, y, z);
+    return universal_buttons_draw_menu_prompt(button_for_jp_control(control), x, y, z, line_start);
+}
+
+int universal_buttons_jp_control_width(int control, bool line_start)
+{
+    return universal_buttons_field_prompt_width(false, false, button_for_jp_control(control), line_start);
 }
 
 int universal_buttons_draw_config_binding(int x, int y, byte *buffer, byte color, float z)
 {
     static constexpr byte binding_indices[] = {6, 7, 5, 8, 3, 4, 1, 2, 9, 12, 13, 15, 16, 14};
-    const bool native = use_psx_japanese_font();
+    const bool native = ff7_psx_mode;
     if (native && !ff7_externals.g_get_do_render_menu_6CDBF2())
         return x;
     const int row_height = native ? 12 : 24;
-    const int first_row_y = native ? 58 : 124;
+    const int first_row_y = native ? 50 : 124;
     const int row = (y - first_row_y) / row_height;
     const int controller_column_x = native ? 150 : 300;
     const int column = x >= controller_column_x ? 1 : 0;
     auto draw_text = [=]() {
         if (native)
-            return psx_japanese_draw_small_text(x, y, buffer, color, z);
+            return ff7_psx_draw_small_menu_text(x, y, buffer, color, z);
         return ff7_japanese_edition ? common_submit_draw_text_from_buffer_jp(x, y, buffer, color, z) : ff7_externals.draw_string_from_buffer_sub_6F5B03(x, y, buffer, color, z);
     };
     if (!ff7_externals.config_input_mapping || row < 0 || row >= sizeof(binding_indices))
         return draw_text();
+    if (native && column == 0)
+        return draw_text();
 
     const int binding = ff7_externals.config_input_mapping[25 * column + binding_indices[row]];
     const prompt_atlas connected_atlas = select_prompt_atlas();
-    const prompt_atlas atlas = ff7_psx_mode ? prompt_atlas::native_psx : column == 0 ? prompt_atlas::keyboard : resource_available(connected_atlas) && connected_atlas != prompt_atlas::keyboard ? connected_atlas : prompt_atlas::playstation;
+    const prompt_atlas atlas = column == 0 ? prompt_atlas::keyboard : native ? prompt_atlas::native_psx : resource_available(connected_atlas) && connected_atlas != prompt_atlas::keyboard ? connected_atlas : prompt_atlas::playstation;
     int button = binding;
-    if (ff7_psx_mode)
-    {
-        static constexpr byte psx_buttons[] = {5, 6, 4, 7, 2, 3, 0, 1, 8, 11, 12, 14, 15, 13};
-        button = button_for_action(atlas, psx_buttons[row]);
-    }
-    else if (column == 1)
+    if (column == 1)
         button = controller_button_for_binding(binding);
     prompt_sprite sprite;
     if (!sprite_for_button(atlas, button, &sprite))
         return draw_text();
 
-    const int size = native ? 16 : config_prompt_size;
+    const int size = native ? row_height : config_prompt_size;
     const float prompt_x = (float)x + (native ? *ff7_externals.menu_viewport_x_DC105C : 0);
     const float prompt_y = (float)y + (native ? *ff7_externals.menu_viewport_y_DC1060 : 0);
-    if (!submit_prompt_quad(sprite, prompt_x, prompt_y - (native ? 2.0f : size / 4.0f), z, size, size))
+    if (!submit_prompt_quad(sprite, prompt_x, prompt_y - (native ? 0.0f : size / 4.0f), z, size, size))
         return draw_text();
-    return x + size;
+    return x + int(std::lround(size * native_prompt_scale_x()));
 }
 
 bool universal_buttons_parse_field_prompt(const byte *buffer, int *button, int *byte_count)
@@ -1121,10 +1166,10 @@ bool universal_buttons_parse_field_prompt(const byte *buffer, int *button, int *
     }
 }
 
-int universal_buttons_field_prompt_width(bool follows_prompt, bool precedes_prompt)
+int universal_buttons_field_prompt_width(bool follows_prompt, bool precedes_prompt, int button, bool line_start)
 {
     if (ff7_psx_mode)
-        return 16;
+        return native_prompt_layout(button_for_action(current_prompt_atlas, button), line_start).advance;
     if (precedes_prompt)
         return prompt_size * 3 / 4;
     return follows_prompt ? prompt_size : prompt_size / 2;
@@ -1142,8 +1187,14 @@ int universal_buttons_submit_vanilla_prompt(void *caller_frame, int use_alpha, s
     int16_t y = *(int16_t *)((byte *)caller_frame + 0x0C);
     float z = *(float *)((byte *)caller_frame + 0x18);
     const int prompt_x = ff7_psx_mode ? x : x - vanilla_prompt_x_offset;
-    if (universal_buttons_draw_field_prompt(button, prompt_x, y, z) == prompt_x)
+    const bool line_start = ff7_psx_mode && x == *ff7_externals.field_current_window_pos_x_DC3CB4 + *ff7_externals.menu_viewport_x_DC105C + 8;
+    const int next_x = universal_buttons_draw_field_prompt(button, prompt_x, y, z, line_start);
+    if (next_x == prompt_x)
         return common_externals.draw_graphics_object(use_alpha, graphics_object);
+
+    // The native renderer still adds its original 16-pixel prompt advance.
+    if (ff7_psx_mode)
+        x += next_x - prompt_x - 16;
 
     if (byte_count == 2)
     {

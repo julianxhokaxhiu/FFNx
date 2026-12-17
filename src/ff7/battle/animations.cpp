@@ -583,8 +583,9 @@ void run_boss_death_animation_5BC5EC()
 
 int get_n_frames_display_action_string()
 {
-    int shiftValue = 2 - battle_frame_multiplier / 2;
-    return ((int)*ff7_externals.field_byte_DC0E11 >> shiftValue) + 4 * battle_frame_multiplier;
+    // Native formula: (battle_speed >> 2) + 4 native frames. Scale the whole native
+    // result by the battle frame multiplier to keep the same on-screen duration.
+    return (((int)*ff7_externals.field_byte_DC0E11 >> 2) + 4) * battle_frame_multiplier;
 }
 
 void run_disintegrate_1_death_sub_5BC04D(byte effect10_array_idx)

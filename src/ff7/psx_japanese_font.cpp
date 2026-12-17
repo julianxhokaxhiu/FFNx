@@ -1,6 +1,7 @@
 #include "psx_japanese_font.h"
 
 #include <algorithm>
+#include <array>
 #include <cmrc/cmrc.hpp>
 #include <cstdio>
 #include <span>
@@ -8,6 +9,7 @@
 #include <zlib.h>
 
 #include "../cfg.h"
+#include "../common.h"
 #include "../ff7.h"
 #include "../globals.h"
 #include "../log.h"
@@ -56,7 +58,7 @@ static std::vector<uint32_t> decode_psx_buttons(const PsxJapaneseWindow &window)
     {
         int u, v, palette;
     } sprites[] = {
-        {112, 64, 160}, {96, 64, 160}, {144, 64, 160}, {128, 64, 160}, {128, 80, 0}, {96, 80, 0}, {144, 80, 0}, {112, 80, 0}, {112, 96, 0}, {96, 96, 0},
+        {112, 64, 160}, {96, 64, 160}, {144, 64, 160}, {128, 64, 160}, {128, 80, 112}, {96, 80, 112}, {144, 80, 112}, {112, 80, 112}, {112, 96, 112}, {96, 96, 112},
     };
     const auto &ui = window.images[0];
     const auto pixel = [&](int x, int y, int palette) {
@@ -77,7 +79,10 @@ static std::vector<uint32_t> decode_psx_buttons(const PsxJapaneseWindow &window)
                 const int source_x = direction == 0 ? 7 - y : direction == 1 ? y : direction == 2 ? 7 - x : x;
                 const int source_y = direction == 0 ? x : direction == 1 ? 7 - x : direction == 2 ? 7 - y : y;
                 const int button = 10 + direction;
-                buttons[(16 * (button / 4) + 4 + y) * 64 + 16 * (button % 4) + 4 + x] = pixel(128 + source_x, 8 + source_y, 0);
+                // Center the foreground, not the drop shadow that rotates with the tile.
+                const int target_x = 4 + x - (direction == 1 ? 1 : 0);
+                const int target_y = 4 + y - (direction == 2 ? 1 : 0);
+                buttons[(16 * (button / 4) + target_y) * 64 + 16 * (button % 4) + target_x] = pixel(128 + source_x, 8 + source_y, 0);
             }
     return buttons;
 }
@@ -207,7 +212,8 @@ static std::optional<PsxJapaneseWindow> decode_window(std::span<const uint8_t> d
             std::copy(uncompressed.begin(), uncompressed.end(), result.spacing.begin());
         }
     }
-    if (data.size() - offset != 2 || read_u16(data, offset) != 0)
+    // Repacked PC archives can end directly after the final section.
+    if (offset != data.size() && (data.size() - offset != 2 || read_u16(data, offset) != 0))
     {
         error = "invalid window archive terminator";
         return std::nullopt;
@@ -243,57 +249,64 @@ static std::optional<PsxJapaneseWindow> load_psx_japanese_window(const char *ext
 }
 } // namespace ff7
 
-static std::optional<ff7::PsxJapaneseWindow> psx_japanese_window;
+static std::optional<ff7::PsxJapaneseWindow> psx_window;
 
-void restore_psx_western_font(ff7_tex_header *header)
+ff7_graphics_object *load_psx_window_graphics(struc_3 *context, ff7_game_obj *game_object, bool text, int cursor_layer)
 {
-    if (!ff7_psx_mode || ff7_japanese_edition || ff7_multibyte_font || _stricmp(header->file.pc_name, "menu/usfont_l"))
-        return;
-
-    const auto &format = header->tex_format;
-    if (!header->image_data || !format.use_palette || format.width != 256 || format.height != 256 || format.bytesperpixel != 1 || format.palette_size != 256 || header->palettes != 16 || header->palette_entries != 16)
+    const auto *window = get_psx_window();
+    if (!window)
     {
-        ffnx_error("Could not restore Western PSX font: incompatible low-font texture\n");
-        return;
+        ffnx_error("Could not create PSX window graphics: window archive is not loaded\n");
+        return nullptr;
     }
 
-    static const auto window = []() -> std::optional<ff7::PsxJapaneseWindow> {
-        std::string path = std::string(basedir) + R"(\data\kernel\WINDOW.BIN)";
-        file_context context = {};
-        context.mode = FF7_FMODE_READ;
-        auto *file = open_file(&context, path.data());
-        if (!file)
-            return std::nullopt;
-
-        const uint32_t size = get_filesize(file);
-        constexpr uint32_t max_size = 3 * (6 + UINT16_MAX) + 2;
-        if (!size || size > max_size)
-        {
-            ffnx_error("Could not restore Western PSX font: invalid window archive size\n");
-            close_file(file);
-            return std::nullopt;
-        }
-        std::vector<uint8_t> bytes(size);
-        const bool read = read_file(size, bytes.data(), file) != 0;
-        close_file(file);
-        if (!read)
-            return std::nullopt;
-
-        std::string error;
-        auto decoded = ff7::decode_window(bytes, error, 2);
-        if (!decoded)
-            ffnx_error("Could not restore Western PSX font: %s\n", error.c_str());
-        return decoded;
-    }();
-    if (!window)
-        return;
-
-    // The PC low font redrew some glyphs; retain its palette and the archive's native pixels.
-    const auto &image = window->images[1];
-    std::fill_n(header->image_data, 256 * 256, 0);
-    for (size_t y = 0; y < 252; ++y)
+    const auto &image = window->images[text ? 1 : 0];
+    auto *header = reinterpret_cast<ff7_tex_header *>(common_externals.create_tex_header());
+    header->version = 1;
+    header->field_C = 1;
+    header->field_10 = text ? 30 : 31;
+    header->v1_1 = {4, 8, 4, 8};
+    header->v1_2 = {8, 32};
+    header->color_key = 1;
+    header->palettes = 16;
+    header->palette_entries = 16;
+    header->bpp = 4;
+    header->reference_alpha = 255;
+    auto &format = header->tex_format;
+    format.width = format.height = 256;
+    format.bytesperrow = 256;
+    format.use_palette = 1;
+    format.bitsperindex = format.bitsperpixel = 8;
+    format.bytesperpixel = 1;
+    format.palette_size = 256;
+    format.palettes = 16;
+    format.palette_data = static_cast<uint32_t *>(external_calloc(256, sizeof(uint32_t)));
+    header->image_data = static_cast<uint8_t *>(external_calloc(256, 256));
+    for (size_t index = 0; index < 256; ++index)
+    {
+        const uint16_t rgb = ff7::read_u16(image, 20 + 2 * index);
+        uint32_t color = ff7::decode_color(rgb);
+        // Separate PSX cursor foreground and shadow by palette, not by moving pixels.
+        if (cursor_layer && bool(rgb & 0x8000) != (cursor_layer == 2))
+            color = 0;
+        format.palette_data[index] = color;
+    }
+    const size_t height = (image.size() - 544) / 128;
+    for (size_t y = 0; y < height; ++y)
         for (size_t x = 0; x < 256; ++x)
             header->image_data[y * 256 + x] = (image[544 + y * 128 + x / 2] >> (4 * (x & 1))) & 15;
+    auto native_context = *context;
+    native_context.tex_header = header;
+    auto *object = ff7_externals._load_texture(1, 12, &native_context, nullptr, game_object->dx_sfx_something);
+    if (!object)
+    {
+        ffnx_error("Could not create PSX window graphics object\n");
+        destroy_tex_header(header);
+        return nullptr;
+    }
+    // Supplied headers are normally caller-owned; transfer this one to the engine.
+    object->field_18 = 1;
+    return object;
 }
 
 bool use_psx_japanese_font()
@@ -301,14 +314,14 @@ bool use_psx_japanese_font()
     return ff7_japanese_edition && ff7_psx_mode;
 }
 
-const ff7::PsxJapaneseWindow *get_psx_japanese_window()
+const ff7::PsxJapaneseWindow *get_psx_window()
 {
-    return psx_japanese_window ? &*psx_japanese_window : nullptr;
+    return psx_window ? &*psx_window : nullptr;
 }
 
 std::vector<uint32_t> load_psx_button_atlas()
 {
-    if (const auto *window = get_psx_japanese_window())
+    if (const auto *window = get_psx_window())
         return ff7::decode_psx_buttons(*window);
 
     const auto embedded = cmrc::FFNx::get_filesystem().open("misc/psx/window_ja.bin");
@@ -323,17 +336,45 @@ std::vector<uint32_t> load_psx_button_atlas()
     return ff7::decode_psx_buttons(*window);
 }
 
-void load_psx_japanese_window()
+void load_psx_window()
 {
-    psx_japanese_window.reset();
-    if (!use_psx_japanese_font())
+    psx_window.reset();
+    if (!ff7_psx_mode)
         return;
+
+    if (!ff7_japanese_edition)
+    {
+        std::string path = std::string(basedir) + R"(\data\kernel\WINDOW.BIN)";
+        file_context context = {};
+        context.mode = FF7_FMODE_READ;
+        auto *file = open_file(&context, path.data());
+        if (!file)
+            return;
+        const uint32_t size = get_filesize(file);
+        constexpr uint32_t max_size = 3 * (6 + UINT16_MAX) + 2;
+        if (!size || size > max_size)
+        {
+            ffnx_error("Could not load Western PSX window archive: invalid size\n");
+            close_file(file);
+            return;
+        }
+        std::vector<uint8_t> bytes(size);
+        const bool read = read_file(size, bytes.data(), file) != 0;
+        close_file(file);
+        if (!read)
+            return;
+        std::string error;
+        psx_window = ff7::decode_window(bytes, error, 2);
+        if (!psx_window)
+            ffnx_error("Could not load Western PSX window archive: %s\n", error.c_str());
+        return;
+    }
 
     const std::string path = std::string(basedir) + R"(\data\lang-ja\kernel\window_psx.bin)";
     const auto embedded = cmrc::FFNx::get_filesystem().open("misc/psx/window_ja.bin");
     const std::span<const uint8_t> bytes(reinterpret_cast<const uint8_t *>(embedded.begin()), embedded.size());
     std::string error;
-    psx_japanese_window = ff7::load_psx_japanese_window(path.c_str(), bytes, error);
-    if (!psx_japanese_window)
+    psx_window = ff7::load_psx_japanese_window(path.c_str(), bytes, error);
+    if (!psx_window)
         ffnx_error("Could not load Japanese PSX font (%s): %s\n", path.c_str(), error.c_str());
 }

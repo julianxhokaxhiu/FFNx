@@ -168,7 +168,7 @@ result OpenPsf::load(const char *aFilename, bool suppressOpeningSilence)
 
     stop();
 
-    stream = new Psf(suppressOpeningSilence ? PsfFlags::SuppressOpeningSilence : PsfFlags::PsfDefaults, 0);
+    stream = new Psf(suppressOpeningSilence ? Psf::PsfFlags::SuppressOpeningSilence : Psf::PsfFlags::PsfDefaults, 0);
     if (!stream->open(aFilename, true))
     {
         ffnx_error("Cannot open file %s: %s\n%s\n", aFilename, stream->get_last_error(), stream->get_last_status());

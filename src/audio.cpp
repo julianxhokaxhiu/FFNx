@@ -220,6 +220,30 @@ bool NxAudioEngine::init()
             }
         }
 
+        if (!_openpsf_loaded)
+        {
+            if (!Psf::initialize_psx_core_embedded())
+            {
+                ffnx_error("NxAudioEngine::%s couldn't load embedded hebios\n", __func__);
+            }
+            else
+            {
+                _openpsf_loaded = true;
+            }
+        }
+
+        if (!_openpsf_loaded)
+        {
+            if (!Psf::initialize_psx_core_embedded())
+            {
+                ffnx_error("NxAudioEngine::%s couldn't load embedded hebios\n", __func__);
+            }
+            else
+            {
+                _openpsf_loaded = true;
+            }
+        }
+
         for (int channel = 0; channel < _sfxTotalChannels; channel++)
             _sfxChannels[channel] = NxAudioEngineSFX();
 
@@ -417,7 +441,10 @@ bool NxAudioEngine::playSFX(const char *name, int id, int channel, float panning
     const bool cached = stream == options->stream;
     if (cached && stream->mStream->loop_flag && _engine.isValidVoiceHandle(options->handle))
         return true;
-    if (!cached)
+    // Every voice of a stream shares its decoder: stop the previous one before playing the same effect again.
+    if (cached)
+        _engine.stop(options->handle);
+    else
     {
         // Resolve a candidate before replacing the channel so missing layers cannot evict its cached source.
         if (reusable)
@@ -816,7 +843,7 @@ bool NxAudioEngine::playMusic(const char *name, uint32_t id, int channel, MusicO
         if (trace_all || trace_music)
             ffnx_trace("NxAudioEngine::%s: %s is already playing on channel %d\n", __func__, overloadedName, channel);
 
-        return false;
+        return options.matchName;
     }
     // Same music is paused on this channel or in backup channel
     bool restore = !_musicStack.empty() && _musicStack.top().id == id && (!options.matchName || _musicStack.top().sourceName == name);

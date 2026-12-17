@@ -22,19 +22,44 @@
 
 #include <windows.h>
 #include <stdint.h>
+#include <vector>
 
-#include "crashdump.h"
+#include "log.h"
 
-#ifdef PATCH_COLLECT_DUPLICATES
-#include <unordered_set>
-std::unordered_set<uint32_t> offsets;
-std::unordered_set<uint32_t> addresses;
-uint32_t min_addr = 0;
-uint32_t max_addr = 0;
+#ifdef PATCH_VALIDATE_ADDRESSES
+static bool is_mapped_address(uint32_t address)
+{
+    if (address < 0x10000)
+    {
+        return true;
+    }
+
+    MEMORY_BASIC_INFORMATION memory_info{};
+    if (!VirtualQuery(reinterpret_cast<const void *>(static_cast<uintptr_t>(address)), &memory_info, sizeof(memory_info)) || memory_info.State != MEM_COMMIT || (memory_info.Protect & (PAGE_GUARD | PAGE_NOACCESS)))
+    {
+        return false;
+    }
+
+    return true;
+}
+
+static void check_address(const char *name, uint32_t base, uint32_t offset, uint32_t address)
+{
+    if (address >= 0x10000 && !is_mapped_address(address))
+    {
+        ffnx_warning("%s: Unmapped address at 0x%X + 0x%X (0x%X): 0x%X\n", name, base, offset, base + offset, address);
+    }
+}
 #endif
 
-uint32_t replace_counter = 0;
-uint32_t replaced_functions[512 * 3];
+struct ReplacedFunction
+{
+    uint32_t instruction;
+    uint32_t operand;
+    uint32_t offset;
+};
+
+static std::vector<ReplacedFunction> replaced_functions;
 
 uint8_t check_is_call(const char *name, uint32_t base, uint32_t offset, uint16_t instruction)
 {
@@ -47,76 +72,31 @@ uint8_t check_is_call(const char *name, uint32_t base, uint32_t offset, uint16_t
     return instruction == 0x15FF ? 2 : 1;
 }
 
-#ifdef PATCH_COLLECT_DUPLICATES
-void check_boundaries(const char *name, uint32_t base, uint32_t offset, uint32_t address)
-{
-    if (min_addr == 0)
-    {
-        // Get EXE boundaries
-        FFNxStackWalker sw(true);
-        if (sw.LoadModules())
-        {
-            min_addr = sw.getBaseAddress();
-            max_addr = min_addr + sw.getSize();
-        }
-    }
-
-    if (min_addr != 0 && (base + offset < min_addr || base + offset > max_addr))
-    {
-        ffnx_warning("%s: Out of bounds offset at 0x%X + 0x%X (0x%X) (min: 0x%X, max: 0x%X)\n", name, base, offset, base + offset, min_addr, max_addr);
-    }
-
-    if (min_addr != 0 && (address < min_addr || address > max_addr))
-    {
-        ffnx_warning("%s: Out of bounds address at 0x%X + 0x%X (0x%X): 0x%X (min: 0x%X, max: 0x%X)\n", name, base, offset, base + offset, address, min_addr, max_addr);
-    }
-}
-
-void collect_addresses(const char *name, uint32_t base, uint32_t offset, uint32_t address)
-{
-    check_boundaries(name, base, offset, address);
-
-    if (offsets.contains(base + offset))
-    {
-        ffnx_warning("%s: Offset used before 0x%X + 0x%X (0x%X)\n", name, base, offset, base + offset);
-    }
-
-    if (addresses.contains(address))
-    {
-        ffnx_warning("%s: Address used before 0x%X + 0x%X (0x%X): 0x%X\n", name, base, offset, base + offset, address);
-    }
-
-    offsets.insert(base + offset);
-    addresses.insert(address);
-}
-#endif
-
 uint32_t replace_function(uint32_t offset, void *func)
 {
     DWORD dummy;
 
     VirtualProtect((void *)offset, 5, PAGE_EXECUTE_READWRITE, &dummy);
 
-    replaced_functions[replace_counter++] = *(unsigned char *)offset;
-    replaced_functions[replace_counter++] = *(uint32_t *)(offset + 1);
-    replaced_functions[replace_counter++] = offset;
+    replaced_functions.push_back({*(unsigned char *)offset, *(uint32_t *)(offset + 1), offset});
 
     *(unsigned char *)offset = 0xE9;
     *(uint32_t *)(offset + 1) = ((uint32_t)func - offset) - 5;
 
-    return replace_counter - 3;
+    return static_cast<uint32_t>((replaced_functions.size() - 1) * 3);
 }
 
 void unreplace_function(uint32_t func)
 {
-    uint32_t offset = replaced_functions[func + 2], value = replaced_functions[func + 1], instr = replaced_functions[func];
+    ReplacedFunction &replacement = replaced_functions[func / 3];
+    uint32_t offset = replacement.offset, value = replacement.operand, instr = replacement.instruction;
     DWORD dummy;
 
     VirtualProtect((void *)offset, 5, PAGE_EXECUTE_READWRITE, &dummy);
 
     // Remember previous state to rereplace later
-    replaced_functions[func + 1] = *(uint32_t *)(offset + 1);
-    replaced_functions[func] = *(unsigned char *)offset;
+    replacement.operand = *(uint32_t *)(offset + 1);
+    replacement.instruction = *(unsigned char *)offset;
 
     *(uint32_t *)(offset + 1) = value;
     *(unsigned char *)offset = instr;
@@ -130,14 +110,16 @@ void rereplace_function(uint32_t func)
 
 void unreplace_functions()
 {
-    while (replace_counter > 0)
+    while (!replaced_functions.empty())
     {
-        uint32_t offset = replaced_functions[--replace_counter];
+        const ReplacedFunction &replacement = replaced_functions.back();
+        uint32_t offset = replacement.offset;
         DWORD dummy;
 
         VirtualProtect((void *)offset, 5, PAGE_EXECUTE_READWRITE, &dummy);
-        *(uint32_t *)(offset + 1) = replaced_functions[--replace_counter];
-        *(unsigned char *)offset = replaced_functions[--replace_counter];
+        *(uint32_t *)(offset + 1) = replacement.operand;
+        *(unsigned char *)offset = replacement.instruction;
+        replaced_functions.pop_back();
     }
 }
 
@@ -158,14 +140,12 @@ uint32_t replace_call_function(uint32_t offset, void *func)
 
     VirtualProtect((void *)offset, 5, PAGE_EXECUTE_READWRITE, &dummy);
 
-    replaced_functions[replace_counter++] = *(unsigned char *)offset;
-    replaced_functions[replace_counter++] = *(uint32_t *)(offset + 1);
-    replaced_functions[replace_counter++] = offset;
+    replaced_functions.push_back({*(unsigned char *)offset, *(uint32_t *)(offset + 1), offset});
 
     *(unsigned char *)offset = 0xE8;
     *(uint32_t *)(offset + 1) = ((uint32_t)func - offset) - 5;
 
-    return replace_counter - 3;
+    return static_cast<uint32_t>((replaced_functions.size() - 1) * 3);
 }
 
 uint32_t get_relative_call(uint32_t base, uint32_t offset)
@@ -176,8 +156,8 @@ uint32_t get_relative_call(uint32_t base, uint32_t offset)
 
     uint32_t ret = base + *((uint32_t *)(base + offset + size)) + offset + 4 + size;
 
-#ifdef PATCH_COLLECT_DUPLICATES
-    collect_addresses(__func__, base, offset, ret);
+#ifdef PATCH_VALIDATE_ADDRESSES
+    check_address(__func__, base, offset, ret);
 #endif
 
     return ret;
@@ -185,11 +165,13 @@ uint32_t get_relative_call(uint32_t base, uint32_t offset)
 
 uint32_t get_absolute_value(uint32_t base, uint32_t offset)
 {
-#ifdef PATCH_COLLECT_DUPLICATES
-    collect_addresses(__func__, base, offset, *((uint32_t *)(base + offset)));
+    const uint32_t address = *((uint32_t *)(base + offset));
+
+#ifdef PATCH_VALIDATE_ADDRESSES
+    check_address(__func__, base, offset, address);
 #endif
 
-    return *((uint32_t *)(base + offset));
+    return address;
 }
 
 void patch_code_byte(uint32_t offset, unsigned char r)

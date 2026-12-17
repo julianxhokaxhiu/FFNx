@@ -39,6 +39,7 @@
 #include "widescreen.h"
 #include "remastered_battle_texture.h"
 #include "./file.h"
+#include "text_layer.h"
 
 #include <shlwapi.h>
 #include <algorithm>
@@ -396,6 +397,22 @@ void ff8_upload_vram(int16_t *pos_and_size, uint8_t *texture_buffer)
     const int16_t w = pos_and_size[2];
     const int16_t h = pos_and_size[3];
     bool isPal = (next_pal_data != nullptr && (uint8_t *)next_pal_data == texture_buffer) || (palette_infos.isValid() && palette_infos.x() == x && palette_infos.y() == y && palette_infos.w() == w && palette_infos.h() == h);
+
+    // Data a mod's DLL gives the game from its own memory (nxRegisterTexture): use the name it registered
+    const uint8_t *registered_begin = nullptr;
+    uint32_t registered_size = 0;
+    const char *registered_name = *next_texture_name == '\0' ? registered_texture_name(texture_buffer, &registered_begin, &registered_size) : nullptr;
+
+    if (registered_name != nullptr)
+    {
+        strncpy(next_texture_name, registered_name, sizeof(next_texture_name) - 1);
+
+        // A registered TIM gives the depth of its image
+        if (registered_size > 8 && *(const uint32_t *)registered_begin == 0x10 && (registered_begin[4] & 3) <= Tim::Bpp16)
+        {
+            next_bpp = Tim::fromTimData(registered_begin).bpp();
+        }
+    }
 
     if (trace_all || trace_vram)
         ffnx_trace("%s x=%d y=%d w=%d h=%d bpp=%d isPal=%d texture_buffer=0x%X rgba_modifier=(%d, %d, %d, %d)\n", __func__, x, y, w, h, next_bpp, isPal, texture_buffer, next_rgba_modifier ? next_rgba_modifier[0] : 0, next_rgba_modifier ? next_rgba_modifier[1] : 0, next_rgba_modifier ? next_rgba_modifier[2] : 0, next_rgba_modifier ? next_rgba_modifier[3] : 0);
@@ -999,6 +1016,18 @@ void ff8_upload_vram_triple_triad_1(int16_t *pos_and_size, uint8_t *texture_buff
     ff8_upload_vram(pos_and_size, texture_buffer);
 }
 
+// End of a TIM in the exe: header, palette block (if any) and image block. A buffer past the font TIM is not the font
+// (a mod's DLL uploads from its own memory, often above it).
+static const uint8_t *cardgame_tim_end(const uint8_t *tim)
+{
+    const uint8_t *block = tim + 8;
+    if (tim[4] & 8)
+    {
+        block += *(const uint32_t *)block;
+    }
+    return block + *(const uint32_t *)block;
+}
+
 void ff8_upload_vram_triple_triad_2_texture_name(uint8_t *texture_buffer)
 {
     if (texture_buffer >= ff8_externals.cardgame_tim_texture_cards && texture_buffer < ff8_externals.cardgame_tim_texture_game)
@@ -1023,7 +1052,7 @@ void ff8_upload_vram_triple_triad_2_texture_name(uint8_t *texture_buffer)
         }
         next_bpp = Tim::Bpp4;
     }
-    else if (texture_buffer >= ff8_externals.cardgame_tim_texture_font)
+    else if (texture_buffer >= ff8_externals.cardgame_tim_texture_font && texture_buffer < cardgame_tim_end(ff8_externals.cardgame_tim_texture_font))
     {
         strncpy(next_texture_name, "cardgame/font", sizeof(next_texture_name));
         Tim tim = Tim::fromTimData(texture_buffer - 20);
@@ -2085,6 +2114,11 @@ int16_t ff8_battle_open_and_read_file(int fileId, void *data, int a3, int callba
         }
     }
 
+    if (data != nullptr && fileId >= FF8_BATTLE_FIRST_C0M_FILE_ID)
+    {
+        ff8TextLayer.translateBattleFile(ff8_externals.battle_filenames[fileId], static_cast<uint8_t *>(data));
+    }
+
     return ret;
 }
 
@@ -2739,4 +2773,6 @@ void vram_init()
     // Free pc_name in tex_header
     replace_call(ff8_externals.psxvram_texture_page_free + 0x98, free_tex_header);
     replace_call(ff8_externals.psxvram_texture_page_free + 0xAF, free_tex_header);
+    // The game reads pc_name as maxbitsperpixel: compare it unsigned, for names above 2 GB (jg -> ja)
+    patch_code_byte(ff8_externals.match_texture_format_sub_4199BB + 0xCA, 0x87);
 }

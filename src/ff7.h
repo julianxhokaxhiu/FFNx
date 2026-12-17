@@ -2940,7 +2940,10 @@ struct ff7_externals
     uint32_t battle_loop;
     battle_actor_data *battle_actor_data;
     DWORD *battle_mode;
-    std::array<uint32_t *, 8> battle_substate_pointers;
+    std::array<uint32_t *, 13> battle_substate_pointers;
+    int *battle_previous_action_actor;
+    std::span<byte> battle_ready_actor_queue;
+    std::array<WORD *, 3> battle_atb_gauge_pointers;
     WORD *battle_location_id;
     WORD *battle_formation_id;
     uint32_t battle_sub_429AC0;
@@ -3629,6 +3632,7 @@ struct ff7_externals
 
     // battle menu
     uint32_t display_battle_menu_6D797C;
+    uint32_t battle_submit_hud_fade_6CF5C5;
     uint32_t flush_battle_text_640x480_6DC1EB;
     void (*display_tifa_slots_handler_6E3135)();
     uint32_t battle_draw_text_ui_graphics_objects_call;
@@ -3718,6 +3722,7 @@ struct ff7_externals
     int (*world_get_current_key_input_status)();
     int (*world_get_player_walkmap_type)();
     int (*world_get_player_walkmap_region)();
+    world_event_data **world_player_entity;
     void (*world_sub_753D00)(vector3<short> *, short);
     void (*world_update_model_movement_762E87)(int, int);
     bool (*world_is_player_model_bitmask)(int);
@@ -3906,7 +3911,6 @@ struct ff7_externals
 
     // condor
     uint32_t condor_enter;
-    uint32_t condor_exit;
     uint32_t sub_5F7756;
     uint32_t sub_5F4273;
     uint32_t sub_5F342C;

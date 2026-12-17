@@ -104,7 +104,7 @@ set(RELEASE_NAME "FFNx")
 if(_DLL_VERSION STREQUAL "devel" OR _DLL_VERSION MATCHES "-")
   set(_DLL_RCVERSION "0,0,0,0")
   set(_DLL_RCSTRVERSION "0.0.0.0")
-  set(PATCH_COLLECT_DUPLICATES 1)
+  set(PATCH_VALIDATE_ADDRESSES 1)
 else()
   string(REPLACE "." "," _DLL_RCVERSION ${_DLL_VERSION})
   set(_DLL_RCSTRVERSION ${_DLL_VERSION})
@@ -145,6 +145,9 @@ cmrc_add_resource_library(
   NAMESPACE
   ${RELEASE_NAME}
   ${CMAKE_CURRENT_SOURCE_DIR}/.logo/logo_nobg.png
+  ${CMAKE_CURRENT_SOURCE_DIR}/misc/psx/chocobo_betting.bin
+  ${CMAKE_CURRENT_SOURCE_DIR}/misc/psx/chocobo_results_digits.bin
+  ${CMAKE_CURRENT_SOURCE_DIR}/misc/psx/highway_hud.bin
   ${CMAKE_CURRENT_SOURCE_DIR}/misc/psx/window_ja.bin)
 
 add_library(${RELEASE_NAME} SHARED ${source_files} ${CMAKE_CURRENT_BINARY_DIR}/version.rc)
@@ -157,7 +160,6 @@ target_include_directories(
   PRIVATE ${BX_INCLUDE_DIRS}
   PRIVATE ${BIMG_INCLUDE_DIRS}
   PRIVATE ${BGFX_INCLUDE_DIRS}
-  PRIVATE ${OPENPSF_INCLUDE_DIRS}
   PRIVATE ${SOLOUD_INCLUDE_DIRS}
   PRIVATE ${STACKWALKER_INCLUDE_DIRS}
   PRIVATE ${VGMSTREAM_INCLUDE_DIRS})
@@ -172,9 +174,6 @@ target_link_libraries(
   psapi
   dwmapi
   winmm
-  dinput8
-  dxguid
-  XINPUT9_1_0
   SDL3::SDL3-static
   strmiids
   ZLIB::ZLIB
@@ -196,7 +195,7 @@ target_link_libraries(
   ${BIMG_LIBRARIES}
   ${BGFX_LIBRARIES}
   ${FFMPEG_LIBRARIES}
-  ${OPENPSF_LIBRARIES}
+  openpsf::openpsf
   ${SOLOUD_LIBRARIES}
   ${VGMSTREAM_LIBRARIES})
 target_compile_options(
@@ -211,8 +210,8 @@ target_compile_options(
   PRIVATE /Zc:preprocessor
   PRIVATE /Qpar
   PRIVATE /MP)
-if(PATCH_COLLECT_DUPLICATES)
-  target_compile_definitions(${RELEASE_NAME} PRIVATE PATCH_COLLECT_DUPLICATES)
+if(PATCH_VALIDATE_ADDRESSES)
+  target_compile_definitions(${RELEASE_NAME} PRIVATE PATCH_VALIDATE_ADDRESSES)
 endif()
 target_compile_features(${RELEASE_NAME} PRIVATE cxx_std_20)
 target_link_options(

@@ -157,5 +157,6 @@ void field_text_box_window_opening_6317A9_autosize(short);
 void world_text_box_window_opening_autosize(short WINDOW_ID);
 int sub_6F54A2_jp(byte *a1);
 int battle_command_text_width_jp(byte *buffer);
+int battle_title_text_width_jp(const byte *buffer);
 void name_input_jp_install();
 int jp_name_draw_menu(int16_t x, int16_t y, byte *buffer, byte n_shapes, float z_value);

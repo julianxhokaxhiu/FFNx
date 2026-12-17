@@ -1,51 +1,54 @@
 # For a list of common variables see https://github.com/microsoft/vcpkg/blob/master/docs/maintainers/vcpkg_common_definitions.md
 
 # Checkout dependencies
-
+ 
 vcpkg_from_github(
     OUT_SOURCE_PATH HE_SOURCE_DIR
-    REPO "julianxhokaxhiu/highly_experimental"
+    REPO myst6re/highly_experimental
     HEAD_REF master
-    REF 8a045a8619116ce2b4c11387f527cc48636ef7a9
-    SHA512 12f948cbac27ffb0807201604b2dd38467758d0f98af30b6ad3d433bc0e2e111eea1d970bf1c8944c1edb261f9e4f5e1b0344a902383d16182393eb521e6894b
+    REF 7ef4e2391a4272f9fe6c32771f7a3facad69b627
+    SHA512 380ca903cd2d546a883eed20290bc3168d3260fd9f339bf452ef596addac86bd1ac04672cb558c55d7d46d4f3220ef694eca078f221263db6733be406cf5ce98
 )
 
 vcpkg_from_github(
     OUT_SOURCE_PATH PSFLIB_SOURCE_DIR
-    REPO "julianxhokaxhiu/psflib"
+    REPO myst6re/psflib
     HEAD_REF master
-    REF 93d14f05f5943ca5437378a731be60f8525366be
-    SHA512 a63ae8bfa3ea0b45fe957eebb5a0d0c4cb829e05c6255525a88a019c13f4bf1900234d0894be2bf75f5ecfd8f1783b188576a534f1e192e4cfc01aed9e041b86
+    REF d17c7ac29e3e72a6023d7818507f3446ee64dc5b
+    SHA512 d76994b99f455ae796323f82f10b4c2b97ebb422b0d6758053cad4585cc15ed7b3fcbde39e406278ca16c7f0028b78d8eda76aaf3b2ddec26355edb6dc9cc84c
 )
 
 # Checkout this project
 
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_DIR
-    REPO "julianxhokaxhiu/openpsf"
+    REPO "myst6re/openpsf"
     HEAD_REF master
-    REF 9b832c44ab57084f5e96aa6b78eb3a68e77e0cd9
-    SHA512 77fe1bd888cd434f2fe61af972b6d406341b30571e4d6db5b3ad413de156c4e8b29068a9826c093b707bbd0e7cf12e658d515ee4cb02c98fb2e2a7e905ae8bc8
+    REF 0f6f60029c623a39cffe1e184adc778096c95aac
+    SHA512 ec8b6bb4215cb5e792366da8646491a2f7a3d1175050e496dfeb49f4eff3d71dafdb34d1ab0015390b1f603b26ee0975e815c288deedd6fa512920825bfe2427
 )
 
 # Move dependencies inside the project directory
-file(RENAME ${HE_SOURCE_DIR} "${SOURCE_DIR}/highly_experimental")
-file(RENAME ${PSFLIB_SOURCE_DIR} "${SOURCE_DIR}/psflib")
+file(COPY "${HE_SOURCE_DIR}/" DESTINATION "${SOURCE_DIR}/highly_experimental")
+file(COPY "${PSFLIB_SOURCE_DIR}/" DESTINATION "${SOURCE_DIR}/psflib")
 
-# Run MSBuild
+# Run CMake
 
-vcpkg_install_msbuild(
+vcpkg_cmake_configure(
     SOURCE_PATH "${SOURCE_DIR}"
-    PROJECT_SUBPATH "openpsf.sln"
-    LICENSE_SUBPATH "LICENSE"
-    INCLUDES_SUBPATH "include"
-    USE_VCPKG_INTEGRATION
+    OPTIONS
+        -DPSFLIB_EXTERNAL_ZLIB=ON
 )
+vcpkg_cmake_install()
+vcpkg_copy_pdbs()
+vcpkg_cmake_config_fixup(CONFIG_PATH "lib/cmake/openpsf")
 
-# Copy dependencies headers
-file(INSTALL "${SOURCE_DIR}/highly_experimental/include/highly_experimental" DESTINATION "${CURRENT_PACKAGES_DIR}/include")
-file(INSTALL "${SOURCE_DIR}/psflib/include/psflib" DESTINATION "${CURRENT_PACKAGES_DIR}/include")
+file(INSTALL "${CMAKE_CURRENT_LIST_DIR}/usage" DESTINATION "${CURRENT_PACKAGES_DIR}/share/${PORT}")
+file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/debug/include" "${CURRENT_PACKAGES_DIR}/debug/share")
 
-# Copy cmake configuration files
-configure_file(${CMAKE_CURRENT_LIST_DIR}/FindOPENPSF.cmake.in ${CURRENT_PACKAGES_DIR}/share/${PORT}/FindOPENPSF.cmake @ONLY)
-file(COPY ${CMAKE_CURRENT_LIST_DIR}/vcpkg-cmake-wrapper.cmake DESTINATION ${CURRENT_PACKAGES_DIR}/share/${PORT})
+vcpkg_install_copyright(FILE_LIST
+    "${SOURCE_DIR}/LICENSE"
+    "${SOURCE_DIR}/psflib/LICENSE"
+    "${SOURCE_DIR}/highly_experimental/LICENSE.TXT"
+    "${SOURCE_DIR}/openbios-he/LICENSE-OpenBIOS"
+)

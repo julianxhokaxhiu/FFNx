@@ -138,6 +138,11 @@ inline constexpr Mapping mappings[] = {
     blockedPrefix("battle/MAG139"),
     namedOverride("battle/MAG184_E.DAT", "mag184", 0),
     blockedPrefix("battle/MAG184"),
+    // Pandemona: MAG290_H.00 holds two pages (mag290_0 over mag290_1), MAG290_H.01 one (mag290_2).
+    // The Tornado Zone effect textures (magic/mag290.tim) have no Remastered image.
+    namedOverride("battle/MAG290_H.00", "mag290", 0),
+    namedOverride("battle/MAG290_H.01", "mag290", 2),
+    blockedPrefix("magic/mag290"),
     preservePalette("battle/MAG184_I.DAT-0"),
     familyVariant(5, 0, "mag005"),
     familyVariant(85, 0, "mag085"),
@@ -172,8 +177,6 @@ inline constexpr Mapping mappings[] = {
     familyVariant(217, 2, "mag217"),
     familyVariant(277, 0, "mag277"),
     familyVariant(277, 1, "mag277"),
-    familyVariant(290, 0, "mag290"),
-    familyVariant(290, 1, "mag290"),
     familyVariant(1066, -1, "mag324"),
     familyVariant(324, -1, "mag324"),
     familyVariant(1070, -1, "mag325"),
@@ -209,6 +212,7 @@ inline constexpr Mapping mappings[] = {
     imageLayout("mag139", 1, 1, 1, -1, CompanionPosition::None, false, false, true, false, layerList<PaletteLayer{0, 0, 1, false, false}>),
     imageLayout("mag184", 0, 3, 2, -1, CompanionPosition::None, false, false, true, false, layerList<PaletteLayer{0, 1, 0, false, false}, PaletteLayer{0, 3, 1, false, true}>, 3, true),
     imageLayout("mag277", 1, 1, 2, -1, CompanionPosition::None, false, true, true, false),
+    imageLayout("mag290", 0, 1, 2, 1, CompanionPosition::Lower, false, false, false, false),
     imageLayout("mag325", 0, 3, 2, -1, CompanionPosition::None, false, false, true, true),
     imageLayout("mag325", 1, 3, 2, -1, CompanionPosition::None, false, true, true, true),
     imageLayout("mag325", 2, 3, 2, -1, CompanionPosition::None, false, false, true, true),

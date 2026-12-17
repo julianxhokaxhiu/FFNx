@@ -120,7 +120,6 @@ void main()
             color.rgb *= gameScriptedLightColor.rgb;
         }
 
-        if (color.a > 0.5) color.a = 0.5;
     }
 
     if (blendMode == 4.0) color.a = 1.0;

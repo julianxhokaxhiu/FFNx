@@ -727,9 +727,11 @@ void ff7_add_text_to_display_queue(WORD buffer_idx, byte wait_frames, byte n_fra
     {
         text_data->buffer_idx = buffer_idx;
         text_data->field_2 = param_4;
-        text_data->wait_frames = wait_frames * battle_frame_multiplier - 1;
-        int n_frames_int = (n_frames == 0) ? ((int (*)())ff7_externals.get_n_frames_display_action_string)() : n_frames * battle_frame_multiplier;
-        text_data->n_frames = std::min(n_frames_int, UCHAR_MAX); // safely cast int to unsigned char
+        // Keep the native frame counts: ff7_update_display_text_queue decrements them
+        // at the native battle rate, so pre-scaling them would overflow these 1-byte
+        // fields (e.g. slow battle speed at 60 FPS) and cut the dialogue short.
+        text_data->wait_frames = static_cast<byte>(wait_frames - 1);
+        text_data->n_frames = static_cast<byte>(n_frames == 0 ? ((int)*ff7_externals.field_byte_DC0E11 >> 2) + 4 : n_frames);
 
         if (trace_all || trace_battle_text)
             ffnx_trace("Add text string to be displayed: (text_id: %d, field_2: %d, wait_frames: %d, n_frames: %d)\n", text_data->buffer_idx, text_data->field_2, text_data->wait_frames, text_data->n_frames);
@@ -864,13 +866,14 @@ void ff7_update_display_text_queue()
                     text_data_first.n_frames = 0;
                 }
             }
-            else
+            else if (frame_counter % battle_frame_multiplier == 0)
             {
                 text_data_first.n_frames--;
             }
             return;
         }
-        if (!*ff7_externals.g_is_battle_paused && *ff7_externals.g_is_battle_running_9AD1AC)
+        // The queue holds native frame counts: only tick them at the native battle rate.
+        if (frame_counter % battle_frame_multiplier == 0 && !*ff7_externals.g_is_battle_paused && *ff7_externals.g_is_battle_running_9AD1AC)
             text_data_first.wait_frames--;
     }
 

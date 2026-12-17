@@ -38,3 +38,4 @@ new_dll_graphics_driver
 ; FFNx APIs
 nxRegisterMouseListener
 nxRegisterKeyListener
+nxRegisterTexture
