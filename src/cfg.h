@@ -129,6 +129,8 @@ extern bool ff8_ssigpu_debug;
 extern bool show_applog;
 extern bool show_missing_textures;
 extern bool show_error_popup;
+extern double popup_position_x;
+extern double popup_position_y;
 extern long renderer_backend;
 extern bool renderer_debug;
 extern bool create_crash_dump;

@@ -21,6 +21,7 @@
 /****************************************************************************/
 
 #include <toml++/toml.h>
+#include <algorithm>
 #include <cmath>
 
 #include "cfg.h"
@@ -111,6 +112,8 @@ bool ff8_ssigpu_debug;
 bool show_applog;
 bool show_missing_textures;
 bool show_error_popup;
+double popup_position_x;
+double popup_position_y;
 long renderer_backend;
 bool renderer_debug;
 bool create_crash_dump;
@@ -297,6 +300,8 @@ void read_cfg()
     show_applog = config["show_applog"].value_or(true);
     show_missing_textures = config["show_missing_textures"].value_or(false);
     show_error_popup = config["show_error_popup"].value_or(false);
+    popup_position_x = std::clamp(config["popup_position_x"].value_or(0.0), 0.0, 100.0);
+    popup_position_y = std::clamp(config["popup_position_y"].value_or(100.0), 0.0, 100.0);
     renderer_backend = config["renderer_backend"].value_or(RENDERER_BACKEND_AUTO);
     renderer_debug = config["renderer_debug"].value_or(false);
     create_crash_dump = config["create_crash_dump"].value_or(false);
