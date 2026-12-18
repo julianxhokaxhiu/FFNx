@@ -23,6 +23,7 @@
 #include "../renderer.h"
 
 #include "../gl.h"
+#include "../external_mesh.h"
 #include "../macro.h"
 #include "../log.h"
 #include "../common.h"
@@ -320,7 +321,7 @@ uint32_t gl_defer_zoom()
     return true;
 }
 
-uint32_t gl_defer_external_mesh(ExternalMesh *externalMesh, struct light_data *lightdata)
+uint32_t gl_defer_external_mesh(ExternalMeshInstance *externalMesh, struct light_data *lightdata)
 {
     if (ff8 || !enable_lighting)
     {
@@ -699,6 +700,7 @@ void gl_draw_deferred(draw_field_shadow_callback shadow_callback)
     {
         if (trace_all)
             ffnx_trace("gl_draw_deferred: num_deferred == 0\n");
+        flushReleasedFieldExternalMeshes();
         return;
     }
 
@@ -796,6 +798,9 @@ void gl_draw_deferred(draw_field_shadow_callback shadow_callback)
     nodefer = false;
 
     gl_load_state(&saved_state);
+
+    // Characters freed this frame are no longer referenced by the queue
+    flushReleasedFieldExternalMeshes();
 }
 
 struct boundingbox calculateSceneAabb()
