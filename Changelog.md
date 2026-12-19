@@ -5,6 +5,7 @@
 ## Common
 
 - Audio: Reduce latency issues and introduce frequency autodetection ( https://github.com/julianxhokaxhiu/FFNx/issues/1075 )
+- Audio: Prevent shuffled voice and SFX variations from repeating immediately; automatically discover numbered voice variations
 - Core: Add `popup_position_x` and `popup_position_y` to choose where the messages shown when using a shortcut appear on the screen ( https://github.com/julianxhokaxhiu/FFNx/pull/1153 )
 - Core: Scale shortcut messages and debug text with the display size to keep them readable at higher resolutions ( https://github.com/julianxhokaxhiu/FFNx/issues/1066 )
 - External music: Upgrade OpenPSF to 2.2.0, BIOS is optional and PSF output is more faithful to the PSX ( https://github.com/julianxhokaxhiu/FFNx/pull/1135 )
@@ -47,6 +48,7 @@
 
 ## FF8
 
+- Voice: Add character-specific battle action, kill, and victory voice lines; see the [voice acting guide](docs/mods/voice_acting.md) ( https://github.com/julianxhokaxhiu/FFNx/issues/996 )
 - Core: Allow to have text edit independent of gameplay changes ( https://github.com/julianxhokaxhiu/FFNx/pull/1133 )
 - Core: Allow magazines and tutorial books to show new pictures: a page on mngrp.bin slot 185-255 shows `menu/magNNN.TEX` from the direct folder, the game stops at its 30 pictures ( https://github.com/julianxhokaxhiu/FFNx/pull/1111 )
 - Core: Fix a crash at the title screen when a kernel.bin adds items (Cronos) and `aspect_ratio` is 16:9 or 16:10, AddMoreItems patched the widescreen shop code instead of the game's ( https://github.com/julianxhokaxhiu/FFNx/pull/1143 )
