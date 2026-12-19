@@ -403,7 +403,19 @@ bool NxAudioEngine::playSFX(const char *name, int id, int channel, float panning
         toml::array *shuffleIds = node["shuffle"].as_array();
         if (shuffleIds && !shuffleIds->empty() && shuffleIds->is_homogeneous(toml::node_type::integer))
         {
-            auto _newId = shuffleIds->get(getRandomInt(0, shuffleIds->size() - 1));
+            int count = shuffleIds->size();
+            int pick = getRandomInt(0, count - 1);
+            auto last = _sfxShuffleLastIndexes.find(name);
+
+            if (count > 1 && last != _sfxShuffleLastIndexes.end())
+            {
+                pick = getRandomInt(0, count - 2);
+                if (pick >= last->second)
+                    pick++;
+            }
+
+            _sfxShuffleLastIndexes[name] = pick;
+            auto _newId = shuffleIds->get(pick);
 
             _curId = _newId->value_or(id);
             _id = std::to_string(_curId);
@@ -1378,7 +1390,19 @@ bool NxAudioEngine::playVoice(const char *name, int slot, float volume, int game
         toml::array *shuffleNames = node["shuffle"].as_array();
         if (shuffleNames && !shuffleNames->empty() && shuffleNames->is_homogeneous(toml::node_type::string))
         {
-            auto _newName = shuffleNames->get(getRandomInt(0, shuffleNames->size() - 1));
+            int count = shuffleNames->size();
+            int pick = getRandomInt(0, count - 1);
+            auto last = _voiceShuffleLastIndexes.find(name);
+
+            if (count > 1 && last != _voiceShuffleLastIndexes.end())
+            {
+                pick = getRandomInt(0, count - 2);
+                if (pick >= last->second)
+                    pick++;
+            }
+
+            _voiceShuffleLastIndexes[name] = pick;
+            auto _newName = shuffleNames->get(pick);
 
             exists = getFilenameFullPath(filename, _newName->value_or(name), NxAudioEngineLayer::NXAUDIOENGINE_VOICE);
         }
@@ -1395,6 +1419,40 @@ bool NxAudioEngine::playVoice(const char *name, int slot, float volume, int game
             _voiceSequentialIndexes[name]++;
 
             exists = getFilenameFullPath(filename, _newName->value_or(name), NxAudioEngineLayer::NXAUDIOENGINE_VOICE);
+        }
+    }
+
+    // Automatically discover numbered variations of a voice name.
+    if (!exists)
+    {
+        std::vector<std::string> variationNames;
+        char variationName[MAX_PATH];
+
+        if (getFilenameFullPath(filename, name, NxAudioEngineLayer::NXAUDIOENGINE_VOICE))
+            variationNames.push_back(name);
+
+        for (int variation = 1; variation <= 99 && variationNames.size() < 100; variation++)
+        {
+            snprintf(variationName, sizeof(variationName), "%s_%d", name, variation);
+            if (getFilenameFullPath(filename, variationName, NxAudioEngineLayer::NXAUDIOENGINE_VOICE))
+                variationNames.push_back(variationName);
+        }
+
+        if (!variationNames.empty())
+        {
+            int count = variationNames.size();
+            int pick = getRandomInt(0, count - 1);
+            auto last = _voiceShuffleLastIndexes.find(name);
+
+            if (count > 1 && last != _voiceShuffleLastIndexes.end())
+            {
+                pick = getRandomInt(0, count - 2);
+                if (pick >= last->second)
+                    pick++;
+            }
+
+            _voiceShuffleLastIndexes[name] = pick;
+            exists = getFilenameFullPath(filename, variationNames[pick].c_str(), NxAudioEngineLayer::NXAUDIOENGINE_VOICE);
         }
     }
 

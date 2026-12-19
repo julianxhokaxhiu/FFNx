@@ -165,6 +165,7 @@ class NxAudioEngine
     float _sfxMasterVolume = -1.0f;
     std::map<int, NxAudioEngineSFX> _sfxChannels;
     std::map<std::string, int> _sfxSequentialIndexes;
+    std::map<std::string, int> _sfxShuffleLastIndexes;
     std::map<int, SoLoud::VGMStream *> _sfxEffectsHandler;
     std::vector<short> _sfxLazyUnloadChannels;
 
@@ -194,6 +195,7 @@ class NxAudioEngine
     float _voiceMasterVolume = -1.0f;
     std::map<int, NxAudioEngineVoice> _currentVoice;
     std::map<std::string, int> _voiceSequentialIndexes;
+    std::map<std::string, int> _voiceShuffleLastIndexes;
 
     // AMBIENT
     float _ambientMasterVolume = -1.0f;

@@ -23,3 +23,4 @@
 
 void voice_init();
 void ff7_handle_wmode_reset();
+bool play_battle_char_moment_voice(unsigned char char_id, const char *moment);

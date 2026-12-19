@@ -186,6 +186,15 @@ bool play_battle_dialogue_voice(short enemy_id, std::string tokenized_dialogue)
     return nxAudioEngine.playVoice(name, 0, voice_volume, *common_externals.field_game_moment);
 }
 
+bool play_battle_char_moment_voice(byte char_id, const char *moment)
+{
+    char name[MAX_PATH];
+
+    snprintf(name, sizeof(name), "_battle/char_%02X/%s", char_id, moment);
+
+    return nxAudioEngine.playVoice(name, 0, voice_volume, *common_externals.field_game_moment);
+}
+
 bool play_battle_named_cmd_voice(const std::string &actor_name, const std::string &command_name, const char *suffix, bool allow_generic)
 {
     char name[MAX_PATH];
@@ -210,18 +219,42 @@ bool play_battle_cmd_voice(byte char_id, cmd_id command_id, std::string tokenize
 {
     char name[MAX_PATH];
     bool playing;
+    std::string numeric_actor_name;
 
     if (actor_name.empty())
     {
         snprintf(name, sizeof(name), "char_%02X", char_id);
         actor_name = name;
     }
+    else
+    {
+        snprintf(name, sizeof(name), "char_%02X", char_id);
+        numeric_actor_name = name;
+    }
 
     char page = 'a' + page_count;
     if (page > 'z')
         page = 'z';
     char suffix[] = {page, '\0'};
-    playing = ff8 && play_battle_named_cmd_voice(actor_name, command_name, suffix, page_count == 0);
+
+    if (ff8 && !numeric_actor_name.empty())
+    {
+        snprintf(name, sizeof(name), "_battle/%s/cmd_%02X_", numeric_actor_name.c_str(), command_id);
+        snprintf(name + strlen(name), sizeof(name) - strlen(name), "%c", page);
+        playing = nxAudioEngine.playVoice(name, 0, voice_volume, *common_externals.field_game_moment);
+
+        if (!playing && page_count == 0)
+        {
+            snprintf(name, sizeof(name), "_battle/%s/cmd_%02X", numeric_actor_name.c_str(), command_id);
+            playing = nxAudioEngine.playVoice(name, 0, voice_volume, *common_externals.field_game_moment);
+        }
+    }
+    else
+        playing = false;
+
+    if (!playing)
+        playing = ff8 && play_battle_named_cmd_voice(actor_name, command_name, suffix, page_count == 0);
+
     if (!playing)
     {
         snprintf(name, sizeof(name), "_battle/%s/cmd_%02X_", actor_name.c_str(), command_id);
@@ -259,16 +292,39 @@ bool play_battle_char_action_voice(byte char_id, byte command_id, short action_i
 {
     char name[MAX_PATH];
     bool playing;
+    std::string numeric_actor_name;
 
     if (actor_name.empty())
     {
         snprintf(name, sizeof(name), "char_%02X", char_id);
         actor_name = name;
     }
+    else
+    {
+        snprintf(name, sizeof(name), "char_%02X", char_id);
+        numeric_actor_name = name;
+    }
 
     char suffix[5];
     snprintf(suffix, sizeof(suffix), "%04X", static_cast<uint16_t>(action_id));
-    playing = ff8 && play_battle_named_cmd_voice(actor_name, command_name, suffix, true);
+
+    if (ff8 && !numeric_actor_name.empty())
+    {
+        snprintf(name, sizeof(name), "_battle/%s/cmd_%02X_%04X", numeric_actor_name.c_str(), command_id, action_id);
+        playing = nxAudioEngine.playVoice(name, 0, voice_volume, *common_externals.field_game_moment);
+
+        if (!playing)
+        {
+            snprintf(name, sizeof(name), "_battle/%s/cmd_%02X", numeric_actor_name.c_str(), command_id);
+            playing = nxAudioEngine.playVoice(name, 0, voice_volume, *common_externals.field_game_moment);
+        }
+    }
+    else
+        playing = false;
+
+    if (!playing)
+        playing = ff8 && play_battle_named_cmd_voice(actor_name, command_name, suffix, true);
+
     if (!playing)
     {
         snprintf(name, sizeof(name), "_battle/%s/cmd_%02X_%04X", actor_name.c_str(), command_id, action_id);

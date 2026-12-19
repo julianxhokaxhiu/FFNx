@@ -38,6 +38,7 @@
 #include "ff8/save_data.h"
 #include "ff8/kernel_item.h"
 #include "ff8/battle.h"
+#include "voice.h"
 #include "ff8/field.h"
 #include "ff8/sound.h"
 #include "ff8/kernel.h"
@@ -1564,6 +1565,12 @@ void ff8_battle_after_enemy_kill_sub_494AF0(int party_char_id, int monster_id, i
 {
     // NOTE: achievement function needs to be called before since 494AF0 increase GF kills
     g_FF8SteamAchievements->increaseKillsAndTryUnlockAchievement(*ff8_externals.savemap);
+    if (party_char_id >= 0 && party_char_id < 3)
+    {
+        byte char_id = ff8_externals.character_data_1CFE74C[party_char_id];
+        if (char_id != 0xFF)
+            play_battle_char_moment_voice(char_id, "kill");
+    }
     ff8_externals.battle_sub_494AF0(party_char_id, monster_id, current_actor_second_byte, a2);
 }
 
@@ -1646,6 +1653,12 @@ void ff8_obtain_proof_of_omega(int tut_info_id)
 void ff8_battle_after_set_result_to_won_sub_494D40()
 {
     ff8_externals.battle_sub_494D40();
+    for (int party_char_id = 0; party_char_id < 3; party_char_id++)
+    {
+        byte char_id = ff8_externals.character_data_1CFE74C[party_char_id];
+        if (char_id != 0xFF)
+            play_battle_char_moment_voice(char_id, "victory");
+    }
     if (*ff8_externals.global_battle_encounter_id_1CFF6E0 == 750 && *ff8_externals.battle_result_state_1CFF6E7 == 4)
     { // Won Pupu encounter
         g_FF8SteamAchievements->unlockPupuQuestAchievement(ff8_externals.savemap->worldmap.pupu_quest);
