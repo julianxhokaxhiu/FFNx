@@ -22,6 +22,8 @@
 # -----------------------------------------------------------------------------
 # shuffle: Shuffle a voice track with any of the given one in the array. Each
 # item MUST be a string. This flag MUST NOT be used in pair with 'sequential'.
+# When there is more than one entry, FFNx skips the entry played immediately
+# before, so the same variation is not selected twice in a row.
 # -----------------------------------------------------------------------------
 # sequential: Sequentially playback a voice track with the ones provided in the
 # array. Each item MUST be a string. This flag MUST NOT be used in pair with

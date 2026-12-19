@@ -1,6 +1,7 @@
 # FF8
 
  - [Kernel mapping](kernel.md)
+ - [Voice Acting](../mods/voice_acting.md)
  - [Extended kernel abilities and battle commands](kernel_abilities.md)
  - [Extended items and inventory pages](items.md)
  - [VRAM](vram.md)

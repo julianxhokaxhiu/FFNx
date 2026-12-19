@@ -16,6 +16,7 @@ Welcome to the FFNx documentation!
 - [Advanced Field Blinking and Facial Expressions](ff7/advanced_blinking.md)
 - [Multibyte Font Mode](ff7/multibyte_font.md)
 - [Universal Field Button Prompts](ff7/universal_buttons.md)
+- [Voice Acting](mods/voice_acting.md)
 
 ## FF8
 
