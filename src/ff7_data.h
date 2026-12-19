@@ -117,6 +117,7 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
 
     gameover_main_loop = get_absolute_value(main_loop, 0x1FE);
     ff7_set_main_loop(MODE_GAMEOVER, gameover_main_loop);
+    ff7_externals.gameover_main_loop = gameover_main_loop;
     swirl_main_loop = get_absolute_value(main_loop, 0x25B);
     ff7_set_main_loop(MODE_SWIRL, swirl_main_loop);
     cdcheck_main_loop = get_absolute_value(main_loop, 0x397);

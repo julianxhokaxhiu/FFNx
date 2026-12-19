@@ -338,6 +338,7 @@ void ff7_init_hooks(struct game_obj *_game_object)
 
     if (ff7_fps_limiter >= FPS_LIMITER_DEFAULT)
     {
+        ff7_set_main_loop(MODE_GAMEOVER, (uint32_t)ff7_gameover_main_loop);
         // replace rdtsc timing
         replace_function((uint32_t)common_externals.get_time, qpc_get_time);
 

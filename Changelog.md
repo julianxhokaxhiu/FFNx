@@ -32,6 +32,7 @@
 - Core: Fix missing status tint and incorrect alpha blending for facial textures in Battle ( https://github.com/julianxhokaxhiu/FFNx/issues/1106 )
 - Core: Fix incorrect battle status after soft reset ( https://github.com/julianxhokaxhiu/FFNx/issues/1117 )
 - Core: Fix battle dialogue displaying too quickly when the battle speed is set to slow at 30 or 60 FPS ( https://github.com/julianxhokaxhiu/FFNx/issues/944 )
+- Core: Limit Menu, Main Menu, New Game, and Game Over to 60 FPS, ignoring speedhack in these modes to prevent cursor and screen artifacts ( https://github.com/julianxhokaxhiu/FFNx/issues/866 )
 - Core: Add spring bones to gltf models (hair, capes, sashes) ( https://github.com/julianxhokaxhiu/FFNx/pull/1080 )
 - Core: Load each gltf model once and share it between characters and fields; fix a memory leak on field changes ( https://github.com/julianxhokaxhiu/FFNx/pull/1081 )
 - Cheats: Add support to skip credits using the Skip FMV cheat shortcut

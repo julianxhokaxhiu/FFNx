@@ -496,6 +496,12 @@ void ff7_on_gameover_exit()
     ff7_externals.gameover_sub_6C12B1();
 }
 
+void ff7_gameover_main_loop(struct game_obj *game_object)
+{
+    ff7_limit_fps();
+    ((void (*)(struct game_obj *))ff7_externals.gameover_main_loop)(game_object);
+}
+
 BYTE ff7_toggle_battle_field()
 {
     BYTE ret = ff7_externals.sub_60B260();
@@ -594,10 +600,6 @@ void ff7_limit_fps()
             return;
         }
         break;
-    case MODE_GAMEOVER:
-        // Gameover screen has nothing to limit
-        qpc_get_time(&last_gametime);
-        return;
     case MODE_SUBMARINE:
         last_gametime = *ff7_externals.submarine_last_gametime;
         break;
@@ -616,6 +618,9 @@ void ff7_limit_fps()
         case MODE_CONDOR:
         case MODE_MENU:
         case MODE_MAIN_MENU:
+            framerate = 60.0f;
+            break;
+        case MODE_GAMEOVER:
             framerate = 60.0f;
             break;
         case MODE_CREDITS:
@@ -639,6 +644,9 @@ void ff7_limit_fps()
         case MODE_MAIN_MENU:
             framerate = 60.0f;
             break;
+        case MODE_GAMEOVER:
+            framerate = 60.0f;
+            break;
         case MODE_CREDITS:
             framerate = 39.0f;
             break;
@@ -658,7 +666,17 @@ void ff7_limit_fps()
     if (ff7_fps_limiter >= FPS_LIMITER_60FPS && ff7::starfield::is_active())
         framerate = 60.0f;
 
-    framerate *= gamehacks.getCurrentSpeedhack();
+    switch (mode->driver_mode)
+    {
+    case MODE_MENU:
+    case MODE_MAIN_MENU:
+    case MODE_GAMEOVER:
+        break;
+    default:
+        framerate *= gamehacks.getCurrentSpeedhack();
+        break;
+    }
+
     double frame_time = game_object->countspersecond / framerate;
 
     do
