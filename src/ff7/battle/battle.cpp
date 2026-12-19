@@ -41,6 +41,48 @@ namespace ff7::battle
 {
 namespace
 {
+byte *battle_menu_phases;
+std::array<byte, 513> previous_battle_help;
+uint32_t previous_battle_help_frame;
+bool previous_battle_help_valid;
+
+bool copy_battle_help(const byte *text)
+{
+    auto *out = previous_battle_help.data();
+    for (int i = 0; i < 256; ++i)
+    {
+        const byte character = *text++;
+        *out++ = character;
+        if (character == 0xFF)
+            return true;
+        if (character == 0xF8 || (character >= 0xFA && character <= 0xFE))
+            *out++ = *text++;
+    }
+    return false;
+}
+
+bool battle_help_menu_opening()
+{
+    if (!battle_menu_phases)
+        return false;
+    const auto menu = *ff7_externals.battle_menu_state;
+    switch (menu)
+    {
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 20:
+    case 24:
+        return battle_menu_phases[menu] == 1;
+    default:
+        return false;
+    }
+}
+
 byte *battle_title_text(short box, char command, unsigned short action)
 {
     if (box != 22)
@@ -176,6 +218,29 @@ void draw_autosized_battle_title(int a1, short box, char command, unsigned short
     };
     const bool small = *ff7_externals.menu_is_small_viewport_320_240_DC130C == 1;
     int width = battle_title_text_width(text);
+    if (box == 23)
+    {
+        if (previous_battle_help_valid && frame_counter - previous_battle_help_frame > 1)
+            previous_battle_help_valid = false;
+        if (width == 0)
+        {
+            if (!previous_battle_help_valid || !battle_help_menu_opening())
+            {
+                previous_battle_help_valid = false;
+                return;
+            }
+            text = previous_battle_help.data();
+            width = battle_title_text_width(text);
+            previous_battle_help_frame = frame_counter;
+        }
+        else if (width > 0)
+        {
+            previous_battle_help_valid = copy_battle_help(text);
+            previous_battle_help_frame = frame_counter;
+        }
+        else
+            previous_battle_help_valid = false;
+    }
     if (width <= 0)
     {
         draw();
@@ -325,6 +390,11 @@ void battle_text_autosize_init()
     constexpr uint32_t offsets[] = {0x9A, 0xC3, 0x6E6};
     const auto display = ff7_externals.battle_display_text_6D7245;
     const auto draw = reinterpret_cast<uint32_t>(ff7_externals.draw_text_top_display_6D1CC0);
+    const auto update = ff7_externals.battle_sub_6DB0EE;
+    if (*reinterpret_cast<const byte *>(display + 0x127) != 0xA0 || *reinterpret_cast<const byte *>(update + 0x8) != 0xA0 || get_absolute_value(display, 0x128) != get_absolute_value(update, 0x9))
+        ffnx_error("FF7 battle text autosize: cannot retain help during menu transitions on executable version %u\n", version);
+    else
+        battle_menu_phases = reinterpret_cast<byte *>(get_absolute_value(display, 0x128) - 1);
     for (const auto offset : offsets)
     {
         const auto call = display + offset;
