@@ -137,10 +137,10 @@ int opcode_pc_map_change()
 int field_calc_window_pos(int16_t WINDOW_ID, int16_t X, int16_t Y, int16_t W, int16_t H)
 {
     field_autosize_window_geometry_changed(WINDOW_ID, W, H);
-    constexpr int native_top_margin = 8;
-    // Apply the offset after the native top clamp, before its bottom clamp.
-    const int16_t window_y = std::clamp<int>(Y, native_top_margin, INT16_MAX - ff7_field_center_offset) + ff7_field_center_offset;
-    return ff7_externals.sub_630C48(WINDOW_ID, X, window_y, W, H);
+    const int result = ff7_externals.sub_630C48(WINDOW_ID, X, Y, W, H);
+    auto &window = ff7_externals.text_box_window_data_array_CFF5B8[WINDOW_ID];
+    window.window_pos_y = static_cast<int16_t>(std::min<int>(window.window_pos_y + ff7_field_center_offset, INT16_MAX));
+    return result;
 }
 
 static uint16_t (*field_fade_screen_original)();

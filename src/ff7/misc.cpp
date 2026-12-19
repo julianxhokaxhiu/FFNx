@@ -54,7 +54,7 @@ struct autosize_window_state
 static std::unordered_map<short, autosize_window_state> field_autosize_state;
 static std::unordered_map<short, autosize_window_state> world_autosize_state;
 
-static void autosize_text_box_window(short WINDOW_ID, byte *buffer_text, std::unordered_map<short, autosize_window_state> &autosize_state, bool fit_text_width = false)
+static void autosize_text_box_window(short WINDOW_ID, byte *buffer_text, std::unordered_map<short, autosize_window_state> &autosize_state, bool fit_text_width = false, int vertical_offset = 0)
 {
     auto &window = ff7_externals.text_box_window_data_array_CFF5B8[WINDOW_ID];
     // WSPCL timer and numeric displays use fixed-size sprites, not dialog glyphs.
@@ -87,7 +87,7 @@ static void autosize_text_box_window(short WINDOW_ID, byte *buffer_text, std::un
     state.applied_width = window.window_width;
     state.applied_height = window.window_height;
     window.window_pos_x = std::clamp<int16_t>(window.window_pos_x, 0, 320 - window.window_width);
-    window.window_pos_y = std::clamp<int16_t>(window.window_pos_y, 0, 224 - window.window_height);
+    window.window_pos_y = static_cast<int16_t>(std::clamp<int>(window.window_pos_y, 0, 224 + vertical_offset - window.window_height));
 }
 
 void field_autosize_window_geometry_changed(short WINDOW_ID, short W, short H)
@@ -139,7 +139,7 @@ void field_text_box_window_opening_6317A9_autosize(short WINDOW_ID)
         reinterpret_cast<byte *>(ff7_externals.field_entity_id_list)[WINDOW_ID] = *ff7_externals.current_entity_id;
 
     auto &window = ff7_externals.text_box_window_data_array_CFF5B8[WINDOW_ID];
-    autosize_text_box_window(WINDOW_ID, reinterpret_cast<byte *>(ff7_externals.current_dialog_string_pointer[WINDOW_ID]), field_autosize_state);
+    autosize_text_box_window(WINDOW_ID, reinterpret_cast<byte *>(ff7_externals.current_dialog_string_pointer[WINDOW_ID]), field_autosize_state, false, ff7_field_center_offset);
 
     if (reinterpret_cast<byte *>(ff7_externals.field_entity_id_list)[WINDOW_ID] == *ff7_externals.current_entity_id)
     {
