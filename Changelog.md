@@ -1,6 +1,10 @@
 # Next
 
-- Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.25.2...master
+- Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.0...master
+
+# 1.26.0
+
+- Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.25.2...1.26.0
 
 ## Common
 
