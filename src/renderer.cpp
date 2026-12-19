@@ -715,6 +715,13 @@ void Renderer::recalcInternals()
         ffnx_info("Original resolution %ix%i, Scaling factor %ix, Internal resolution %ix%i, Output resolution %ix%i\n", game_width, game_height, scalingFactor, framebufferWidth, framebufferHeight, window_size_x, window_size_y);
 }
 
+void Renderer::updateDebugTextScale()
+{
+    debugTextScale = static_cast<uint8_t>(std::clamp((viewHeight + 240) / 480, 1, 4));
+    bgfx::setDebug(debugFlags, BGFX_INVALID_HANDLE, debugTextScale);
+    bgfx::dbgTextClear();
+}
+
 void Renderer::calcBackendProjMatrix()
 {
     // Used by the game
@@ -1123,7 +1130,7 @@ void Renderer::init()
 
     vertexLayout.begin().add(bgfx::Attrib::Position, 4, bgfx::AttribType::Float).add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Uint8, true).add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float).add(bgfx::Attrib::Normal, 3, bgfx::AttribType::Float).add(bgfx::Attrib::Weight, 4, bgfx::AttribType::Float).add(bgfx::Attrib::Indices, 4, bgfx::AttribType::Uint8, false, true).end();
 
-    bgfx::setDebug(BGFX_DEBUG_TEXT);
+    updateDebugTextScale();
 
     bgfx::frame();
 
@@ -1211,6 +1218,7 @@ void Renderer::reset()
     bgfxInit.swapChain.width = window_size_x;
     bgfxInit.swapChain.height = window_size_y;
     bgfx::reset(bgfxInit.reset, &bgfxInit.swapChain);
+    updateDebugTextScale();
 }
 
 #define FFNX_LOGO_PATH ".logo/logo_nobg.png"
@@ -2495,7 +2503,10 @@ void Renderer::doScissorTest(bool flag)
 void Renderer::setWireframeMode(bool flag)
 {
     if (flag)
-        bgfx::setDebug(BGFX_DEBUG_WIREFRAME);
+    {
+        debugFlags = BGFX_DEBUG_WIREFRAME;
+        bgfx::setDebug(debugFlags, BGFX_INVALID_HANDLE, debugTextScale);
+    }
 }
 
 void Renderer::setViewMatrix(struct matrix *matrix)

@@ -490,6 +490,8 @@ class Renderer
     uint16_t framebufferVertexWidth = 0;
 
     uint16_t scalingFactor = 0;
+    uint8_t debugTextScale = 1;
+    uint32_t debugFlags = BGFX_DEBUG_TEXT;
 
     uint16_t getFramebufferTextureWidth() const;
     uint16_t getFramebufferDrawWidth() const;
@@ -511,6 +513,7 @@ class Renderer
     void printMatrix(const char *name, float *mat);
 
     void recalcInternals();
+    void updateDebugTextScale();
     void calcBackendProjMatrix();
     void prepareFramebuffer();
 

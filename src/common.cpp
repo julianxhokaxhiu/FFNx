@@ -1262,12 +1262,19 @@ void common_flip(struct game_obj *game_object)
     // if there is an active popup message, display it
     if (popup_ttl > 0)
     {
-        // Keep a margin of 4 columns and 1 row, and stay below the version, renderer, FPS and stats lines
-        int freeColumns = std::max(newRenderer.getStats()->textWidth - 8 - (int)strlen(popup_msg), 0);
-        uint32_t popupCol = 4 + lround(freeColumns * popup_position_x / 100.0);
-        uint32_t popupRow = 1 + lround((newRenderer.getStats()->textHeight - 3) * popup_position_y / 100.0);
+        // Keep margins where possible and stay below the version, renderer, FPS and stats lines.
+        const bgfx::Stats *textStats = newRenderer.getStats();
+        int columns = std::max(int(textStats->textWidth), 1);
+        int rows = std::max(int(textStats->textHeight), 1);
+        int textLength = int(strlen(popup_msg));
+        int marginX = std::min(4, std::max((columns - textLength) / 2, 0));
+        int marginY = rows > 2 ? 1 : 0;
+        int freeColumns = std::max(columns - 2 * marginX - textLength, 0);
+        uint32_t popupCol = marginX + lround(freeColumns * popup_position_x / 100.0);
+        int popupRow = marginY + lround((rows - 1 - 2 * marginY) * popup_position_y / 100.0);
+        popupRow = std::min(std::max(popupRow, int(row)), rows - 1);
 
-        if (gl_draw_text(popupCol, std::max(popupRow, row), popup_color, (popup_ttl * 255) / POPUP_TTL_MAX, popup_msg))
+        if (gl_draw_text(popupCol, popupRow, popup_color, (popup_ttl * 255) / POPUP_TTL_MAX, popup_msg))
         {
             uint32_t diff = (POPUP_TTL_MAX - popup_ttl) / 10;
 
