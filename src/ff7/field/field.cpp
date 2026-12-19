@@ -209,7 +209,7 @@ void ff7_field_set_fade_quad_size(int x, int y, int width, int height)
     }
     if (enable_uncrop)
     {
-        y -= ff7_field_center ? 16 : 0;
+        y -= ff7_field_center ? 2 * ff7_field_center_offset : 0;
         height += 32;
     }
     ff7_externals.field_sub_63AC3F(x, y, width, height);

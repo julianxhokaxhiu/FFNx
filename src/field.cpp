@@ -24,6 +24,7 @@
 #include <imgui.h>
 #include <stdint.h>
 
+#include "cfg.h"
 #include "globals.h"
 #include "common.h"
 #include "patch.h"
@@ -136,7 +137,10 @@ int opcode_pc_map_change()
 int field_calc_window_pos(int16_t WINDOW_ID, int16_t X, int16_t Y, int16_t W, int16_t H)
 {
     field_autosize_window_geometry_changed(WINDOW_ID, W, H);
-    return ff7_externals.sub_630C48(WINDOW_ID, X, ff7_field_center ? Y + 8 : Y, W, H);
+    constexpr int native_top_margin = 8;
+    // Apply the offset after the native top clamp, before its bottom clamp.
+    const int16_t window_y = std::clamp<int>(Y, native_top_margin, INT16_MAX - ff7_field_center_offset) + ff7_field_center_offset;
+    return ff7_externals.sub_630C48(WINDOW_ID, X, window_y, W, H);
 }
 
 static uint16_t (*field_fade_screen_original)();

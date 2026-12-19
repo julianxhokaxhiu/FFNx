@@ -30,6 +30,7 @@
 #include "common.h"
 
 #define FF7_MAX_NUM_MODEL_ENTITIES 32
+inline constexpr int ff7_field_center_offset = 8;
 
 /*
  * Primitive types supported by the engine, mostly a 1:1 mapping to PSX GPU

@@ -205,7 +205,7 @@ void field_layer1_pick_tiles(short bg_position_x, short bg_position_y)
     }
 
     initial_pos.x = field_bg_multiplier * (320 - bg_position.x);
-    initial_pos.y = field_bg_multiplier * ((ff7_field_center ? 232 : 224) - bg_position.y);
+    initial_pos.y = field_bg_multiplier * ((224 + (ff7_field_center ? ff7_field_center_offset : 0)) - bg_position.y);
 
     if (*ff7_externals.field_special_y_offset > 0 && bg_position.y <= 6)
         initial_pos.y -= field_bg_multiplier * (*ff7_externals.field_special_y_offset);
@@ -239,7 +239,7 @@ void field_layer2_pick_tiles(short bg_position_x, short bg_position_y)
     }
 
     initial_pos.x = (320 - bg_position.x) * field_bg_multiplier;
-    initial_pos.y = ((ff7_field_center ? 232 : 224) - bg_position.y) * field_bg_multiplier;
+    initial_pos.y = ((224 + (ff7_field_center ? ff7_field_center_offset : 0)) - bg_position.y) * field_bg_multiplier;
     if (*ff7_externals.field_special_y_offset > 0 && bg_position.y <= 8)
         initial_pos.y -= (*ff7_externals.field_special_y_offset) * field_bg_multiplier;
 
@@ -306,7 +306,7 @@ void field_layer3_pick_tiles(short bg_position_x, short bg_position_y)
     }
 
     initial_pos.x = (320 - bg_position.x) * field_bg_multiplier;
-    initial_pos.y = ((ff7_field_center ? 232 : 224) - bg_position.y) * field_bg_multiplier;
+    initial_pos.y = ((224 + (ff7_field_center ? ff7_field_center_offset : 0)) - bg_position.y) * field_bg_multiplier;
     if (ff7_externals.modules_global_object->field_B0 < 0xFFF)
         z_value = ff7_externals.field_layer_sub_623C0F(ff7_externals.field_camera_rotation_matrix_CFF3D8, ff7_externals.modules_global_object->field_B0, 0, 0);
     else
@@ -420,7 +420,7 @@ void field_layer4_pick_tiles(short bg_position_x, short bg_position_y)
         }
 
         initial_pos.x = (320 - bg_position.x) * field_bg_multiplier;
-        initial_pos.y = ((ff7_field_center ? 232 : 224) - bg_position.y) * field_bg_multiplier;
+        initial_pos.y = ((224 + (ff7_field_center ? ff7_field_center_offset : 0)) - bg_position.y) * field_bg_multiplier;
         float z_value = ff7_externals.field_layer_sub_623C0F(ff7_externals.field_camera_rotation_matrix_CFF3D8, ff7_externals.modules_global_object->field_AE, 0, 0);
 
         const bool do_increase_height = enable_uncrop;
@@ -968,19 +968,19 @@ void set_world_and_background_positions(vector2<float> delta_position, bool use_
     field_3d_world_pos.y += (use_camdat_pan) ? (*ff7_externals.field_camera_data)->pan_y : 0;
     field_3d_world_pos.y *= field_bg_multiplier;
     bg_main_layer_pos.x = delta_position.x + 320 - ff7_externals.field_bg_offset->x - ff7_externals.modules_global_object->shake_bg_x.shake_curr_value;
-    bg_main_layer_pos.y = delta_position.y + 232 - ff7_externals.field_bg_offset->y - ff7_externals.modules_global_object->shake_bg_y.shake_curr_value;
+    bg_main_layer_pos.y = delta_position.y + 224 + ff7_field_center_offset - ff7_externals.field_bg_offset->y - ff7_externals.modules_global_object->shake_bg_y.shake_curr_value;
     bg_layer3_pos.x = (field_triggers_header_ptr->bg3_pos_x / 16.f) + ((field_triggers_header_ptr->bg3_speed_x * delta_position.x) / 256.f);
     bg_layer3_pos.x = remainder(bg_layer3_pos.x, field_triggers_header_ptr->bg3_width);
     bg_layer3_pos.x = bg_layer3_pos.x + 320 - ff7_externals.field_bg_offset->x - ff7_externals.modules_global_object->shake_bg_x.shake_curr_value;
     bg_layer3_pos.y = (field_triggers_header_ptr->bg3_pos_y / 16.f) + ((field_triggers_header_ptr->bg3_speed_y * delta_position.y) / 256.f);
     bg_layer3_pos.y = remainder(bg_layer3_pos.y, field_triggers_header_ptr->bg3_height);
-    bg_layer3_pos.y = bg_layer3_pos.y + 232 - ff7_externals.field_bg_offset->y - ff7_externals.modules_global_object->shake_bg_y.shake_curr_value;
+    bg_layer3_pos.y = bg_layer3_pos.y + 224 + ff7_field_center_offset - ff7_externals.field_bg_offset->y - ff7_externals.modules_global_object->shake_bg_y.shake_curr_value;
     bg_layer4_pos.x = (field_triggers_header_ptr->bg4_pos_x / 16.f) + ((field_triggers_header_ptr->bg4_speed_x * delta_position.x) / 256.f);
     bg_layer4_pos.x = remainder(bg_layer4_pos.x, field_triggers_header_ptr->bg4_width);
     bg_layer4_pos.x = bg_layer4_pos.x + 320 - ff7_externals.field_bg_offset->x - ff7_externals.modules_global_object->shake_bg_x.shake_curr_value;
     bg_layer4_pos.y = (field_triggers_header_ptr->bg4_pos_y / 16.f) + ((field_triggers_header_ptr->bg4_speed_y * delta_position.y) / 256.f);
     bg_layer4_pos.y = remainder(bg_layer4_pos.y, field_triggers_header_ptr->bg4_height);
-    bg_layer4_pos.y = bg_layer4_pos.y + 232 - ff7_externals.field_bg_offset->y - ff7_externals.modules_global_object->shake_bg_y.shake_curr_value;
+    bg_layer4_pos.y = bg_layer4_pos.y + 224 + ff7_field_center_offset - ff7_externals.field_bg_offset->y - ff7_externals.modules_global_object->shake_bg_y.shake_curr_value;
 
     // Round the position to steps of 1/MIN_STEP_INVERSE due to visual glitches between tiles
     field_3d_world_pos.x = round(field_3d_world_pos.x * MIN_STEP_INVERSE) / MIN_STEP_INVERSE;

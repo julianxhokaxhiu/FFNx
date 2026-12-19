@@ -418,12 +418,12 @@ void ff7_init_hooks(struct game_obj *_game_object)
     {
         if (ff7_psx_mode)
         {
-            patch_code_byte(ff7_externals.field_init_viewport_values + 0x194, 8);
+            patch_code_byte(ff7_externals.field_init_viewport_values + 0x194, ff7_field_center_offset);
             patch_code_int(ff7_externals.field_init_viewport_values + 0x157, 120);
         }
         else
         {
-            patch_code_byte(ff7_externals.field_init_viewport_values + 0x35, 16);
+            patch_code_byte(ff7_externals.field_init_viewport_values + 0x35, 2 * ff7_field_center_offset);
             patch_code_int(ff7_externals.field_init_viewport_values + 0x6E, 240);
         }
     }
