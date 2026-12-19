@@ -176,6 +176,23 @@ bool NxAudioEngine::getFilenameFullPath(char *_out, const char *_key, NxAudioEng
     return false;
 }
 
+bool NxAudioEngine::getMovieAudioFullPath(char *_out, const std::vector<std::string> &paths)
+{
+    _out[0] = '\0';
+
+    for (const std::string &path : paths)
+    {
+        for (const std::string &extension : external_movie_audio_ext)
+        {
+            snprintf(_out, MAX_PATH, "%s.%s", path.c_str(), extension.c_str());
+            if (fileExists(_out))
+                return true;
+        }
+    }
+
+    return false;
+}
+
 bool NxAudioEngine::fileExists(const char *filename)
 {
     bool ret = ::fileExists(filename);
@@ -1692,15 +1709,24 @@ void NxAudioEngine::setAmbientMasterVolume(float volume, double time)
 // Movie Audio
 bool NxAudioEngine::canPlayMovieAudio(const char *nameWithPath)
 {
-    char filename[MAX_PATH];
+    return canPlayMovieAudio(std::vector<std::string>{nameWithPath});
+}
 
-    return getFilenameFullPath(filename, nameWithPath, NxAudioEngineLayer::NXAUDIOENGINE_MOVIE_AUDIO);
+bool NxAudioEngine::canPlayMovieAudio(const std::vector<std::string> &paths)
+{
+    char filename[MAX_PATH];
+    return getMovieAudioFullPath(filename, paths);
 }
 
 bool NxAudioEngine::playMovieAudio(const char *nameWithPath, int slot, float volume)
 {
+    return playMovieAudio(std::vector<std::string>{nameWithPath}, slot, volume);
+}
+
+bool NxAudioEngine::playMovieAudio(const std::vector<std::string> &paths, int slot, float volume)
+{
     char filename[MAX_PATH];
-    bool exists = getFilenameFullPath(filename, nameWithPath, NxAudioEngineLayer::NXAUDIOENGINE_MOVIE_AUDIO);
+    bool exists = getMovieAudioFullPath(filename, paths);
 
     if (trace_all || trace_movies)
         ffnx_trace("NxAudioEngine::%s: %s exists=%d\n", __func__, filename, exists);

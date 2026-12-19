@@ -65,6 +65,12 @@ FFmpeg identifies the actual container independently of the filename extension. 
 
 See the [Video Encoding Guide](mods/video_encoding_guide.md) for encoding and metadata guidance. Its 10-bit recommendation favors quality and reduced banding; **10-bit movies currently use software decoding**, whereas native hardware decoding requires 8-bit video. Do not merely relabel a BT.601 or full-range source as limited-range BT.709 to obtain acceleration; convert the actual image data when changing its matrix or range.
 
+## FF7 and FF8 Movie Audio Tracks
+
+External movie audio uses the movie basename: the separate soundtrack is `movie.ogg`, and the optional voice track is `movie_va.ogg` (the extension is configurable with `external_movie_audio_ext`). For each track, FFNx searches the selected movie's directory first, then `data/movies`, then the current game's `data/lang-*/movies` directory. This lets external audio work with both localized vanilla movies and replacement movies without changing the movie path.
+
+When FFNx finds the separate soundtrack, it disables the movie's embedded audio; the `_va` track is played separately as voice audio.
+
 ## NTSC-J Color Mode
 
 `enable_ntscj_gamut_mode = true` is compatible with hardware decoding and does **not** disable it. Hardware decoding first produces an 8-bit RGB texture using limited-range BT.709 conversion. FFNx then applies its movie gamma and gamut processing, including the NTSC-J inverse conversions and final post-processing used to keep movies consistent with game graphics drawn over them.

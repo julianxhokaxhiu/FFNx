@@ -23,6 +23,7 @@
 #include "audio.h"
 #include "movies.h"
 #include "patch.h"
+#include "common.h"
 #include "ff7/widescreen.h"
 #include "video/movies.h"
 #include "redirect.h"
@@ -31,16 +32,64 @@
 #include "ff8/movies.h"
 #include "ff8/remaster.h"
 
+#include <algorithm>
+
 enum MovieAudioLayers
 {
     MUSIC = 0,
     VOICE
 };
 
-char movie_music_path[512];
-char movie_voice_path[512];
-
+static std::vector<std::string> ff7_movie_music_paths;
+static std::vector<std::string> ff7_movie_voice_paths;
+static std::vector<std::string> ff8_movie_music_paths;
+static std::vector<std::string> ff8_movie_voice_paths;
 uint8_t ff8_movie_cam_buffer[2 * 1024 * 1024]; // 2MB
+
+static void append_unique_movie_audio_path(std::vector<std::string> &paths, const std::string &path)
+{
+    std::string normalized_path = path;
+    std::replace(normalized_path.begin(), normalized_path.end(), '/', '\\');
+
+    for (const std::string &existing_path : paths)
+    {
+        std::string normalized_existing_path = existing_path;
+        std::replace(normalized_existing_path.begin(), normalized_existing_path.end(), '/', '\\');
+        if (_stricmp(normalized_path.c_str(), normalized_existing_path.c_str()) == 0)
+            return;
+    }
+
+    paths.emplace_back(path);
+}
+
+static std::vector<std::string> get_movie_audio_paths(const char *movie_path, const char *suffix, const char *game_root)
+{
+    char drivename[4];
+    char dirname[256];
+    char filename[128];
+    _splitpath(movie_path, drivename, dirname, filename, NULL);
+
+    std::string movie_name = filename;
+    movie_name += suffix;
+
+    std::vector<std::string> paths;
+    append_unique_movie_audio_path(paths, std::string(drivename) + dirname + movie_name);
+
+    char common_movies_path[MAX_PATH]{};
+    const int common_movies_path_length = _snprintf(common_movies_path, sizeof(common_movies_path), "%s\\data\\movies\\%s", game_root, movie_name.c_str());
+    if (common_movies_path_length >= 0 && static_cast<size_t>(common_movies_path_length) < sizeof(common_movies_path))
+        append_unique_movie_audio_path(paths, common_movies_path);
+
+    char data_lang_path[MAX_PATH]{};
+    get_data_lang_path(data_lang_path);
+
+    char localized_movies_path[MAX_PATH]{};
+    const int localized_movies_path_length = _snprintf(localized_movies_path, sizeof(localized_movies_path), "%s\\movies\\%s", data_lang_path, movie_name.c_str());
+    if (localized_movies_path_length >= 0 && static_cast<size_t>(localized_movies_path_length) < sizeof(localized_movies_path))
+        append_unique_movie_audio_path(paths, localized_movies_path);
+
+    return paths;
+}
 
 uint32_t ff7_prepare_movie(char *name, uint32_t loop, struct dddevice **dddevice, uint32_t dd2interface)
 {
@@ -68,11 +117,10 @@ uint32_t ff7_prepare_movie(char *name, uint32_t loop, struct dddevice **dddevice
     redirect_path_with_override(fmvName, newFmvName, sizeof(newFmvName));
 
     _splitpath(newFmvName, drivename, dirname, filename, NULL);
-    // Remove extension
-    _snprintf(movie_music_path, sizeof(movie_music_path), "%s%s%s", drivename, dirname, filename);
-    _snprintf(movie_voice_path, sizeof(movie_voice_path), "%s%s%s_va", drivename, dirname, filename);
+    ff7_movie_music_paths = get_movie_audio_paths(newFmvName, "", basedir);
+    ff7_movie_voice_paths = get_movie_audio_paths(newFmvName, "_va", basedir);
 
-    bool has_ext_audio_file = nxAudioEngine.canPlayMovieAudio(movie_music_path);
+    bool has_ext_audio_file = nxAudioEngine.canPlayMovieAudio(ff7_movie_music_paths);
     ffmpeg_prepare_movie(newFmvName, !has_ext_audio_file);
     if (!has_ext_audio_file)
         nxAudioEngine.setStreamMasterVolume(ffmpeg_video_volume / 100.0f);
@@ -148,8 +196,8 @@ uint32_t ff7_start_movie()
     if (!is_movie_bgfield)
         nxAudioEngine.pauseAmbient();
     nxAudioEngine.setMovieMasterVolume(ffmpeg_video_volume / 100.0f);
-    nxAudioEngine.playMovieAudio(movie_music_path, MovieAudioLayers::MUSIC);
-    nxAudioEngine.playMovieAudio(movie_voice_path, MovieAudioLayers::VOICE, 3.0f);
+    nxAudioEngine.playMovieAudio(ff7_movie_music_paths, MovieAudioLayers::MUSIC);
+    nxAudioEngine.playMovieAudio(ff7_movie_voice_paths, MovieAudioLayers::VOICE, 3.0f);
 
     return ff7_update_movie_sample(0);
 }
@@ -220,7 +268,6 @@ uint32_t ff8_movie_frames;
 void ff8_prepare_movie(uint8_t disc, uint32_t movie)
 {
     char fmvName[MAX_PATH], camName[MAX_PATH], newFmvName[MAX_PATH], newCamName[MAX_PATH];
-    char drivename[4], dirname[256], filename[128];
 
     _snprintf(fmvName, sizeof(fmvName), "data/movies/disc%02i_%02ih.%s", disc, movie, ffmpeg_video_ext.c_str());
 
@@ -230,10 +277,9 @@ void ff8_prepare_movie(uint8_t disc, uint32_t movie)
         _snprintf(newFmvName, sizeof(newFmvName), "%s/%s", ff8_externals.app_path, fmvName);
     }
 
-    _splitpath(newFmvName, drivename, dirname, filename, NULL);
-    _snprintf(movie_music_path, sizeof(movie_music_path), "%s%s%s", drivename, dirname, filename);
-    _snprintf(movie_voice_path, sizeof(movie_voice_path), "%s_va", movie_music_path);
-    bool has_ext_audio_file = nxAudioEngine.canPlayMovieAudio(movie_music_path);
+    ff8_movie_music_paths = get_movie_audio_paths(newFmvName, "", ff8_externals.app_path);
+    ff8_movie_voice_paths = get_movie_audio_paths(newFmvName, "_va", ff8_externals.app_path);
+    bool has_ext_audio_file = nxAudioEngine.canPlayMovieAudio(ff8_movie_music_paths);
     if (!has_ext_audio_file)
         nxAudioEngine.setStreamMasterVolume(ffmpeg_video_volume / 100.0f);
 
@@ -448,8 +494,8 @@ int ff8_start_movie()
     ff8_externals.movie_object->movie_is_playing = true;
 
     nxAudioEngine.setMovieMasterVolume(ffmpeg_video_volume / 100.0f);
-    nxAudioEngine.playMovieAudio(movie_music_path, MovieAudioLayers::MUSIC);
-    nxAudioEngine.playMovieAudio(movie_voice_path, MovieAudioLayers::VOICE, 3.0f);
+    nxAudioEngine.playMovieAudio(ff8_movie_music_paths, MovieAudioLayers::MUSIC);
+    nxAudioEngine.playMovieAudio(ff8_movie_voice_paths, MovieAudioLayers::VOICE, 3.0f);
 
     return ff8_update_movie_sample();
 }

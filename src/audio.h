@@ -210,6 +210,7 @@ class NxAudioEngine
     NxAudioEngineStreamAudio _currentStream;
 
     // MISC
+    bool getMovieAudioFullPath(char *_out, const std::vector<std::string> &paths);
     // Returns false if the file does not exist
     bool getFilenameFullPath(char *_out, const char *_key, NxAudioEngineLayer _type);
 
@@ -290,7 +291,9 @@ class NxAudioEngine
 
     // Movie Audio
     bool canPlayMovieAudio(const char *filename);
+    bool canPlayMovieAudio(const std::vector<std::string> &paths);
     bool playMovieAudio(const char *filename, int slot = 0, float volume = 1.0f);
+    bool playMovieAudio(const std::vector<std::string> &paths, int slot = 0, float volume = 1.0f);
     void stopMovieAudio(int slot = 0);
     bool isMovieAudioPlaying(int slot = 0);
     void setMovieAudioMaxSlots(int slot);

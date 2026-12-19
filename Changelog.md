@@ -9,6 +9,7 @@
 - Core: Scale shortcut messages and debug text with the display size to keep them readable at higher resolutions ( https://github.com/julianxhokaxhiu/FFNx/issues/1066 )
 - External music: Upgrade OpenPSF to 2.2.0, BIOS is optional and PSF output is more faithful to the PSX ( https://github.com/julianxhokaxhiu/FFNx/pull/1135 )
 - Input: Deprecate DInput/XInput in favour of SDL3. This will allow us to support out of the box controllers like Nintendo Switch, 8BitDo, etc.
+- Movie: Find external soundtrack and voice tracks beside the selected FMV, then in the common and localized movie folders ( https://github.com/julianxhokaxhiu/FFNx/issues/771 )
 - Modding: Allows mod to register their own new external texture ( https://github.com/julianxhokaxhiu/FFNx/pull/1149 )
 - Rendering: Vulkan now supports HDR10 rendering
 - Rendering: Improve HDR autodetection to read the correct values based on which game the screen is running
