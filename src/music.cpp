@@ -804,7 +804,8 @@ uint32_t ff7_worldmap_music_change(uint32_t type, uint32_t music_id, uint32_t fa
             break;
         }
     }
-    else
+    // Preserve the resume-channel track; region changes are reselected in ff7_worldmap_on_loop.
+    else if (!external_music_resume || music_id == 0 || nxAudioEngine.currentMusicId(1) != music_id)
         next_music_is_world = true;
 
     // Backup music operation type for custom battle music call

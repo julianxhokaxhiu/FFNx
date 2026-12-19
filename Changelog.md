@@ -2,6 +2,10 @@
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.0...master
 
+## FF7
+
+- Music: Avoid restarting the active world-map track when returning from the Highwind interior via the pilot ( https://github.com/julianxhokaxhiu/FFNx/issues/1157 )
+
 # 1.26.0
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.25.2...1.26.0
