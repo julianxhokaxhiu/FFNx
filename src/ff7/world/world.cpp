@@ -295,7 +295,8 @@ bool draw_model_with_psx_lighting(indexed_primitive *primitive, polygon_data *po
     current_state.psx_world = true;
     current_state.psx_world_radar = false;
     current_state.psx_world_meteor = false;
-    current_state.psx_world_dither = is_sky_dithering_enabled() ? PSXWorldDitherMode::Native : PSXWorldDitherMode::Off;
+    // 3D world models use authored PSX colors; only terrain and the sky use regional dithering.
+    current_state.psx_world_dither = PSXWorldDitherMode::Off;
     gl_draw_indexed_primitive(primitive->primitivetype, primitive->vertextype, vertices.data(), lighting.normals.data(), primitive->vertexcount, primitive->indices, primitive->indexcount, nullptr, polygon->boundingboxdata, gpu_lighting ? &gpu_light : nullptr, clip, true);
     current_state.kawai_effect = saved_effect;
     current_state.psx_world = saved_world;
