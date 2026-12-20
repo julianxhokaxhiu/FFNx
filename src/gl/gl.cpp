@@ -214,7 +214,7 @@ void gl_load_state(struct driver_state *src, bool bind_textures)
     gl_set_d3dprojection_matrix(&src->d3dprojection_matrix);
 }
 
-void gl_calculate_normals(std::vector<vector3<float>> *pNormals, struct indexed_primitive *ip, struct polygon_data *polydata, struct light_data *lightdata)
+void gl_calculate_normals(std::vector<vector3<float>> *pNormals, struct indexed_primitive *ip, struct polygon_data *polydata, struct light_data *lightdata, bool force_cpu)
 {
     bool has_model_data = false;
     static vector3<float> zero = {0.0f, 0.0f, 0.0f};
@@ -224,7 +224,7 @@ void gl_calculate_normals(std::vector<vector3<float>> *pNormals, struct indexed_
     std::fill(normals.begin(), normals.end(), zero);
 
     // User wants to attempt to load model data
-    if (!prefer_lighting_cpu_calculations)
+    if (!force_cpu && !prefer_lighting_cpu_calculations)
     {
         // If models do provide normal data, use it
         if (polydata->normaldata != NULL)

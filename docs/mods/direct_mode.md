@@ -10,6 +10,18 @@ Another example: if FF8 is looking for `c:/data/en/FIELD/mapdata/bc/bccent12/bcc
 this mode will make it open `direct/en/FIELD/mapdata/bc/bccent12/bccent12.msd` if it exists.
 If it does not exist, it will retry without the lang directory `direct/FIELD/mapdata/bc/bccent12/bccent12.msd`
 
+## FF7 world models
+
+When exporting `.P` models, ensure the header's bounding-box count matches the
+bounding-box records before the normal-index table, and that each normal index
+references an existing normal. Correct the model rather than relying on a
+fallback, since recalculated normals may change its lighting.
+
+With `prefer_lighting_cpu_calculations = true`, FFNx calculates world-model
+normals from geometry. When it is `false`, FFNx uses valid model normals; if
+normal indices are invalid, it logs a warning in `FFNx.log` and calculates
+normals instead.
+
 ## FF8 Remastered model overrides
 
 When running FF8 Remastered, loose `.mch` and `chara.one` model files can be placed

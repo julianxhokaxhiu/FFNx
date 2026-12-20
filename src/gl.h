@@ -179,7 +179,7 @@ void gl_draw_sorted_deferred(bool defer_to_lighting = false);
 void gl_check_deferred(struct texture_set *texture_set);
 void gl_cleanup_deferred();
 uint32_t gl_special_case(uint32_t primitivetype, uint32_t vertextype, struct nvertex *vertices, uint32_t vertexcount, WORD *indices, uint32_t count, struct graphics_object *graphics_object, uint32_t clip, uint32_t mipmap);
-void gl_calculate_normals(std::vector<vector3<float>> *normals, struct indexed_primitive *ip, struct polygon_data *polydata, struct light_data *lightdata);
+void gl_calculate_normals(std::vector<vector3<float>> *normals, struct indexed_primitive *ip, struct polygon_data *polydata, struct light_data *lightdata, bool force_cpu = false);
 void gl_draw_without_lighting(struct indexed_primitive *ip, struct polygon_data *polydata, struct light_data *lightdata, uint32_t clip);
 void gl_draw_with_lighting(struct indexed_primitive *ip, struct polygon_data *polydata, struct light_data *lightdata, uint32_t clip);
 void gl_draw_indexed_primitive(uint32_t, uint32_t, struct nvertex *, struct vector3<float> *normals, uint32_t, WORD *, uint32_t, struct graphics_object *, struct boundingbox *boundingbox, struct light_data *lightdata, uint32_t clip, uint32_t mipmap);

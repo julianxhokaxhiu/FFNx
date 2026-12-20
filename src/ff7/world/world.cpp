@@ -184,16 +184,36 @@ void prepare_model_lighting(hrc_data *model, anim_header *animation)
                 ModelLighting lighting;
                 lighting.light = light;
                 lighting.polygon_set = set;
-                lighting.normals.resize(primitive->vertexcount);
-                if (!polygon->normaldata)
-                    gl_calculate_normals(&lighting.normals, primitive, polygon, nullptr);
                 const auto offset = polygon->groupdata[group].offvert;
                 lighting.vertex_offset = offset;
+                bool calculate_normals = prefer_lighting_cpu_calculations || !polygon->normaldata;
+                if (!calculate_normals)
+                {
+                    lighting.normals.resize(primitive->vertexcount);
+                    for (uint32_t i = 0; i < primitive->vertexcount; ++i)
+                    {
+                        const uint64_t vertex = static_cast<uint64_t>(offset) + i;
+                        if (polygon->has_normindextable && (!polygon->normindextabledata || vertex >= polygon->numverts))
+                        {
+                            calculate_normals = true;
+                            break;
+                        }
+                        const uint64_t normal = polygon->has_normindextable ? polygon->normindextabledata[vertex] : vertex;
+                        if (normal >= polygon->numnormals)
+                        {
+                            calculate_normals = true;
+                            break;
+                        }
+                        lighting.normals[i] = polygon->normaldata[normal];
+                    }
+                    if (calculate_normals)
+                        ffnx_warning("PSX world lighting: invalid normal indices in %s, calculating normals\n", polygon->pc_name ? polygon->pc_name : "(unknown)");
+                }
+                if (calculate_normals)
+                    gl_calculate_normals(&lighting.normals, primitive, polygon, nullptr, true);
                 for (uint32_t i = 0; i < primitive->vertexcount; ++i)
                 {
                     const auto index = offset + i;
-                    if (polygon->normaldata)
-                        lighting.normals[i] = polygon->normaldata[polygon->has_normindextable ? polygon->normindextabledata[index] : index];
                     if (light)
                     {
                         const auto &normal = lighting.normals[i];
