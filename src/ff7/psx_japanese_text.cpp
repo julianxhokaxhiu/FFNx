@@ -32,6 +32,7 @@ static constexpr int small_text_vertical_inset = 2;
 static void install_psx_japanese_save_menu();
 static void install_psx_japanese_main_menu();
 static void install_psx_japanese_battle_text();
+static void install_psx_japanese_battle_square_text();
 static void install_psx_japanese_reward_text();
 static void install_psx_japanese_small_menus();
 
@@ -109,6 +110,7 @@ void load_psx_japanese_graphics(struc_3 *context, char *template_path, ff7_game_
     install_psx_japanese_save_menu();
     install_psx_japanese_main_menu();
     install_psx_japanese_battle_text();
+    install_psx_japanese_battle_square_text();
     install_psx_japanese_reward_text();
     install_psx_japanese_small_menus();
 }
@@ -736,6 +738,23 @@ static void install_psx_japanese_battle_text()
     for (uint32_t call : character_calls)
         replace_call_function(call, draw_small_menu_character);
     replace_call_function(commands + 0x79F, psx_japanese_small_text_width);
+    installed = true;
+}
+
+static void install_psx_japanese_battle_square_text()
+{
+    static bool installed = false;
+    if (installed)
+        return;
+    const uint32_t call = ff7_externals.menu_sub_6E384F + 0x500;
+    constexpr byte position[] = {0x68, 186, 0, 0, 0, 0x68, 176, 0, 0, 0};
+    if (*(byte *)call != 0xE8 || get_relative_call(call, 0) != ff7_externals.psx_japanese_menu_text || std::memcmp(reinterpret_cast<const void *>(call - sizeof(position)), position, sizeof(position)) != 0)
+    {
+        ffnx_warning("Could not adapt Japanese PSX Battle Square points label\n");
+        return;
+    }
+    patch_code_uint(call - 4, 208);
+    replace_call_function(call, psx_japanese_draw_small_text);
     installed = true;
 }
 
