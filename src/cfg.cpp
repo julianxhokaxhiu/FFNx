@@ -338,7 +338,7 @@ void read_cfg()
     right_analog_trigger_deadzone = controller_deadzone("right_analog_trigger_deadzone", config["right_analog_trigger_deadzone"].value_or(0.1));
     enable_auto_run = config["enable_auto_run"].value_or(false);
     external_vibrate_path = config["external_vibrate_path"].value_or("");
-    enable_steam_achievements = config["enable_steam_achievements"].value_or(false);
+    enable_steam_achievements = config["enable_steam_achievements"].value_or(true);
     steam_achievements_debug_mode = config["steam_achievements_debug_mode"].value_or(false);
     hdr_max_nits = config["hdr_max_nits"].value_or(0);
     external_audio_number_of_channels = config["external_audio_number_of_channels"].value_or(2);

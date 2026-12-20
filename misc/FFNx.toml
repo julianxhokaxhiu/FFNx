@@ -465,7 +465,7 @@ steam_game_userdata = ""
 # connected to the Internet to unlock achievement).
 # Note: incompatible with mods that change dramatically the gameplay (for example, New Threat mod), use it at your own risk
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
-enable_steam_achievements = false
+enable_steam_achievements = true
 
 #[LANGUAGE]
 # Language of the game on multilingual installations
