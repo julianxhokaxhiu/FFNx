@@ -433,17 +433,17 @@ int get_world_encounter_rate()
     return encounter_rate / common_frame_multiplier;
 }
 
-bgra_color_ui8 *calculate_terrain_lighting(matrix *, vector3<float> *normal, bgra_color *, bgra_color_ui8 *source_color, bgra_color_ui8 *out_color)
+bgra_color_ui8 *calculate_terrain_lighting(matrix *, vector3<float> *normal, bgra_color *base_color, bgra_color_ui8 *source_color, bgra_color_ui8 *out_color)
 {
-    // PSX NCT uses untransformed normals; distance fading is already in the texture palette.
+    // PSX NCT uses untransformed normals; the native base color carries underwater depth fading.
     const bool underwater = *ff7_externals.world_map_type_E045E8 == UNDERWATER;
     const gte::Matrix directions = underwater ? gte::Matrix{{{0, -4096, 0}, {0, 0, 0}, {0, 0, 0}}} : gte::Matrix{{{-4096, -4096, -4096}, {0, 0, 0}, {0, 0, 0}}};
     const gte::LongVector ambient = underwater ? gte::LongVector{32 * 16, 32 * 16, 48 * 16} : gte::LongVector{64 * 16, 64 * 16, 64 * 16};
     const auto light = gte::transform_ir({directions, {}}, field::kawai::fixed_normal({normal->x, normal->y, normal->z}), true);
     const auto color = gte::transform_ir({terrain_colors, ambient}, light, true);
-    out_color->r = static_cast<uint8_t>(std::clamp(color[0] >> 4, 0, 255));
-    out_color->g = static_cast<uint8_t>(std::clamp(color[1] >> 4, 0, 255));
-    out_color->b = static_cast<uint8_t>(std::clamp(color[2] >> 4, 0, 255));
+    out_color->r = static_cast<uint8_t>(std::clamp((color[0] >> 4) * base_color->r / 255.0f, 0.0f, 255.0f));
+    out_color->g = static_cast<uint8_t>(std::clamp((color[1] >> 4) * base_color->g / 255.0f, 0.0f, 255.0f));
+    out_color->b = static_cast<uint8_t>(std::clamp((color[2] >> 4) * base_color->b / 255.0f, 0.0f, 255.0f));
     out_color->a = source_color->a;
     return out_color;
 }

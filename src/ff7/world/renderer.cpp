@@ -75,7 +75,6 @@ void wm2_underwater_draw_all()
     auto game_object = (struct ff7_game_obj *)common_externals.get_game_object();
     if (game_object)
         update_view_matrix(game_object);
-    const int worldmap_type = *ff7_externals.world_map_type_E045E8;
     newRenderer.setFogEnabled(true);
     worldRenderer.drawWorldMapExternalMesh();
     ff7_externals.world_wm2_underwater_draw_all_74C3F0();
