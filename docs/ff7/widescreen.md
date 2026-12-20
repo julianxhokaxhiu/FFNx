@@ -41,7 +41,7 @@ applies the values present in the matching field section.
 | `h_offset` | integer | Horizontal position adjustment for field objects and clipping. |
 | `v_offset` | integer | Vertical position adjustment for field objects and clipping. |
 | `reset_vertical_pos` | boolean | Reset vertical positions before applying `v_offset`. |
-| `scripted_clip` | boolean | Enable scripted horizontal and vertical clipping. Default: `true`. |
+| `scripted_clip` | boolean | Enable scripted horizontal and vertical clipping. Default: `true`, except in Beginner's Hall (`mds7_w2`), whose demonstrations scroll outside the field. |
 | `scripted_vertical_clip` | boolean | Enable vertical clipping for uncropped fields. Defaults to the `enable_uncrop` setting. |
 | `mode` | integer | Selects the widescreen mode. |
 

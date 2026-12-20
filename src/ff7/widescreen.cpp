@@ -513,6 +513,8 @@ void Widescreen::initParamsFromConfig()
         return;
 
     std::string _name(pName);
+    // Beginner's Hall deliberately scrolls outside the field for its model demonstrations.
+    is_scripted_clip_enabled = _name != "mds7_w2";
     auto node = config[_name];
     auto getFieldValue = [&](const char *key) {
         for (auto override_config = override_configs.rbegin(); override_config != override_configs.rend(); ++override_config)
@@ -551,7 +553,7 @@ void Widescreen::initParamsFromConfig()
         if (auto vResetVerticalPosNode = getFieldValue("reset_vertical_pos"))
             is_reset_vertical_pos = vResetVerticalPosNode.value_or(false);
         if (auto vScriptedClipNode = getFieldValue("scripted_clip"))
-            is_scripted_clip_enabled = vScriptedClipNode.value_or(true);
+            is_scripted_clip_enabled = vScriptedClipNode.value_or(is_scripted_clip_enabled);
         if (auto vScriptedVerticalClipNode = getFieldValue("scripted_vertical_clip"))
             is_scripted_vertical_clip_enabled = vScriptedVerticalClipNode.value_or(enable_uncrop);
 

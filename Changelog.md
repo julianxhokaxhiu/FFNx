@@ -8,6 +8,7 @@
 
 ## FF7
 
+- Core: Preserve the Beginner's Hall save-point and treasure-box demonstration camera positions when uncrop or widescreen is enabled ( https://github.com/julianxhokaxhiu/FFNx/issues/1159 )
 - Core: Fix field WINDOW vertical positioning near the bottom of the screen to match PSX
 - Music: Avoid restarting the active world-map track when returning from the Highwind interior via the pilot ( https://github.com/julianxhokaxhiu/FFNx/issues/1157 )
 
