@@ -1161,8 +1161,6 @@ void common_flip(struct game_obj *game_object)
     // draw any z-sorted content now that we're done drawing everything else
     gl_draw_sorted_deferred();
 
-    newRenderer.drawOverlay();
-
     uint32_t row = 1;
 
     if (fullscreen || borderless)
@@ -1274,18 +1272,18 @@ void common_flip(struct game_obj *game_object)
         int popupRow = marginY + lround((rows - 1 - 2 * marginY) * popup_position_y / 100.0);
         popupRow = std::min(std::max(popupRow, int(row)), rows - 1);
 
-        if (gl_draw_text(popupCol, popupRow, popup_color, (popup_ttl * 255) / POPUP_TTL_MAX, popup_msg))
-        {
-            uint32_t diff = (POPUP_TTL_MAX - popup_ttl) / 10;
+        newRenderer.printPopupText(popupCol, popupRow, popup_color, popup_msg);
+        uint32_t diff = (POPUP_TTL_MAX - popup_ttl) / 10;
 
-            if (diff == 0)
-                popup_ttl--;
-            else if (diff > popup_ttl)
-                popup_ttl = 0;
-            else
-                popup_ttl -= diff;
-        }
+        if (diff == 0)
+            popup_ttl--;
+        else if (diff > popup_ttl)
+            popup_ttl = 0;
+        else
+            popup_ttl -= diff;
     }
+
+    newRenderer.drawOverlay();
 
     // reset per-frame stats
     stats.texture_reloads = 0;

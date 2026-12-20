@@ -25,6 +25,8 @@
 
 #include <bgfx/bgfx.h>
 #include <imgui.h>
+#include <string>
+#include <vector>
 #include "imgui_club/imgui_memory_editor.h"
 #include "input.h"
 
@@ -43,6 +45,15 @@ class Overlay : public MouseListener, public KeyListener
     bool lighting_debug_open = false;
     bool world_debug_open = false;
 
+    struct DebugText
+    {
+        uint16_t x;
+        uint16_t y;
+        uint8_t color;
+        std::string text;
+    };
+    std::vector<DebugText> debugText;
+
     MemoryEditor mem_edit;
 
     void UpdateMousePos();
@@ -53,6 +64,7 @@ class Overlay : public MouseListener, public KeyListener
 
   public:
     bool init(bgfx::ProgramHandle program, int width, int height);
+    void printText(uint16_t x, uint16_t y, uint8_t color, const char *text);
     void drawMainWindow();
     void draw();
     void destroy();

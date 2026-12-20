@@ -420,8 +420,7 @@ void Renderer::destroyAll()
             bgfx::destroy(handle);
     }
 
-    if (enable_devtools)
-        overlay.destroy();
+    overlay.destroy();
 };
 
 void Renderer::resetState()
@@ -1134,10 +1133,11 @@ void Renderer::init()
 
     bgfx::frame();
 
-    if (enable_devtools)
+    backendProgramHandles[RendererProgram::OVERLAY] = bgfx::createProgram(getShader(vertexOverlayPath.c_str()), getShader(fragmentOverlayPath.c_str()), true);
+    if (!bgfx::isValid(backendProgramHandles[RendererProgram::OVERLAY]) || !overlay.init(backendProgramHandles[RendererProgram::OVERLAY], window_size_x, window_size_y))
     {
-        backendProgramHandles[RendererProgram::OVERLAY] = bgfx::createProgram(getShader(vertexOverlayPath.c_str()), getShader(fragmentOverlayPath.c_str()), true);
-        overlay.init(backendProgramHandles[RendererProgram::OVERLAY], window_size_x, window_size_y);
+        ffnx_error("Failed to initialize the text overlay.\n");
+        exit(1);
     }
 
     bgfxUniformHandles[RendererUniform::VS_FLAGS] = createUniform("VSFlags", bgfx::UniformType::Vec4);
@@ -1523,8 +1523,7 @@ void Renderer::discardAllBindings()
 
 void Renderer::drawOverlay()
 {
-    if (enable_devtools)
-        overlay.draw();
+    overlay.draw();
 }
 
 void Renderer::drawFFNxLogo(float fade)
@@ -1651,7 +1650,13 @@ void Renderer::show()
 
 void Renderer::printText(uint16_t x, uint16_t y, uint32_t color, const char *text)
 {
-    bgfx::dbgTextPrintf(x, y, color, text);
+    if (debugFlags & BGFX_DEBUG_TEXT)
+        overlay.printText(x, y, static_cast<uint8_t>(color), text);
+}
+
+void Renderer::printPopupText(uint16_t x, uint16_t y, uint32_t color, const char *text)
+{
+    bgfx::dbgTextPrintf(x, y, color, "%s", text);
 }
 
 void Renderer::toggleCaptureFrame()

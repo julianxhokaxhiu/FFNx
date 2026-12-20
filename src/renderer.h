@@ -555,6 +555,7 @@ class Renderer
     void show();
 
     void printText(uint16_t x, uint16_t y, uint32_t attr, const char *text);
+    void printPopupText(uint16_t x, uint16_t y, uint32_t attr, const char *text);
     void toggleCaptureFrame();
 
     // ---

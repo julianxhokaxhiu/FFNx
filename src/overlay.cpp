@@ -26,6 +26,7 @@
 #include "overlay.h"
 #include <bx/file.h>
 #include "cfg.h"
+#include "log.h"
 #include "world.h"
 #include "lighting_debug.h"
 
@@ -115,9 +116,6 @@ void Overlay::Update()
     ImGuiIO &io = ImGui::GetIO();
     IM_ASSERT(io.Fonts->IsBuilt() && "Font atlas not built! It is generally built by the renderer back-end. Missing call to renderer _NewFrame() function? e.g. ImGui_ImplOpenGL3_NewFrame().");
 
-    // Block keys from reaching the game engine if the debug windows need input
-    SetBlockKeysFromGame(io.WantCaptureKeyboard);
-
     // Setup display size (every frame to accommodate for window resizing)
     RECT rect;
     ::GetClientRect(gameHwnd, &rect);
@@ -128,6 +126,12 @@ void Overlay::Update()
     ::QueryPerformanceCounter((LARGE_INTEGER *)&current_time);
     io.DeltaTime = (float)(current_time - g_Time) / g_TicksPerSecond;
     g_Time = current_time;
+
+    if (!enable_devtools)
+        return;
+
+    // Block keys from reaching the game engine if the debug windows need input
+    SetBlockKeysFromGame(io.WantCaptureKeyboard);
 
     // Read keyboard modifiers inputs
     io.KeyCtrl = (::GetKeyState(VK_CONTROL) & 0x8000) != 0;
@@ -170,19 +174,19 @@ void Overlay::Render(ImDrawData *drawData)
         uint32_t numVertices = (uint32_t)drawList->VtxBuffer.size();
         uint32_t numIndices = (uint32_t)drawList->IdxBuffer.size();
 
-        bgfx::TransientVertexBuffer vb;
-        if (bgfx::getAvailTransientVertexBuffer(drawList->VtxBuffer.Size, imguiVertexLayout))
+        if (bgfx::getAvailTransientVertexBuffer(numVertices, imguiVertexLayout) < numVertices || bgfx::getAvailTransientIndexBuffer(numIndices) < numIndices)
         {
-            bgfx::allocTransientVertexBuffer(&vb, drawList->VtxBuffer.Size, imguiVertexLayout);
-            memcpy(vb.data, drawList->VtxBuffer.Data, drawList->VtxBuffer.Size * sizeof(ImDrawVert));
+            ffnx_warning("Not enough transient buffer space to render the overlay.\n");
+            continue;
         }
 
+        bgfx::TransientVertexBuffer vb;
+        bgfx::allocTransientVertexBuffer(&vb, numVertices, imguiVertexLayout);
+        memcpy(vb.data, drawList->VtxBuffer.Data, numVertices * sizeof(ImDrawVert));
+
         bgfx::TransientIndexBuffer ib;
-        if (bgfx::getAvailTransientIndexBuffer(drawList->IdxBuffer.Size))
-        {
-            bgfx::allocTransientIndexBuffer(&ib, drawList->IdxBuffer.Size);
-            memcpy(ib.data, drawList->IdxBuffer.Data, drawList->IdxBuffer.Size * sizeof(ImDrawIdx));
-        }
+        bgfx::allocTransientIndexBuffer(&ib, numIndices);
+        memcpy(ib.data, drawList->IdxBuffer.Data, numIndices * sizeof(ImDrawIdx));
 
         uint32_t offset = 0;
         for (ImDrawCmd cmd : drawList->CmdBuffer)
@@ -287,6 +291,8 @@ bool Overlay::init(bgfx::ProgramHandle program, int width, int height)
     m_program = program;
 
     s_tex = bgfx::createUniform("s_tex", bgfx::UniformType::Sampler);
+    if (!bgfx::isValid(s_tex))
+        return false;
 
     // Load fonts
     // Build texture atlas
@@ -296,13 +302,23 @@ bool Overlay::init(bgfx::ProgramHandle program, int width, int height)
 
     const bgfx::Memory *mem = bgfx::makeRef(pixels, twidth * theight * 4);
     m_texture = bgfx::createTexture2D(twidth, theight, false, 1, bgfx::TextureFormat::BGRA8, 0, mem);
+    if (!bgfx::isValid(m_texture))
+        return false;
 
     imguiVertexLayout.begin().add(bgfx::Attrib::Position, 2, bgfx::AttribType::Float).add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float).add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Uint8, true).end();
 
-    nxRegisterMouseListener(this);
-    nxRegisterKeyListener(this);
+    if (enable_devtools)
+    {
+        nxRegisterMouseListener(this);
+        nxRegisterKeyListener(this);
+    }
 
     return true;
+}
+
+void Overlay::printText(uint16_t x, uint16_t y, uint8_t color, const char *text)
+{
+    debugText.push_back({x, y, color, text});
 }
 
 void Overlay::drawMainWindow()
@@ -333,11 +349,13 @@ void Overlay::drawMainWindow()
 
 void Overlay::draw()
 {
+    if (!enable_devtools && debugText.empty())
+        return;
+
     Update();
     ImGui::NewFrame();
 
-    // This is a placeholder UI
-    if (visible)
+    if (enable_devtools && visible)
     {
         drawMainWindow();
         if (mem_edit.Open)
@@ -354,6 +372,11 @@ void Overlay::draw()
         if (ff8 && world_debug_open)
             world_debug(&world_debug_open);
     }
+
+    static const ImU32 colors[] = {IM_COL32(0, 0, 0, 255), IM_COL32(0, 0, 170, 255), IM_COL32(0, 170, 0, 255), IM_COL32(0, 170, 170, 255), IM_COL32(170, 0, 0, 255), IM_COL32(170, 0, 170, 255), IM_COL32(170, 85, 0, 255), IM_COL32(170, 170, 170, 255), IM_COL32(85, 85, 85, 255), IM_COL32(85, 85, 255, 255), IM_COL32(85, 255, 85, 255), IM_COL32(85, 255, 255, 255), IM_COL32(255, 85, 85, 255), IM_COL32(255, 85, 255, 255), IM_COL32(255, 255, 85, 255), IM_COL32(255, 255, 255, 255)};
+    for (const DebugText &entry : debugText)
+        ImGui::GetForegroundDrawList()->AddText(ImVec2(entry.x * 8.0f, entry.y * 16.0f), colors[entry.color & 0x0f], entry.text.c_str());
+    debugText.clear();
 
     ImGui::Render();
     Render(ImGui::GetDrawData());

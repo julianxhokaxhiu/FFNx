@@ -2,6 +2,10 @@
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.0...master
 
+## Common
+
+- Core: Keep FPS and other debug text small while scaling shortcut popups
+
 ## FF7
 
 - Core: Fix field WINDOW vertical positioning near the bottom of the screen to match PSX

@@ -184,7 +184,7 @@ enable_ntscj_gamut_mode = false
 
 #[POPUP POSITION]
 # These flags will set where the messages shown when using a shortcut (speedhack, battle mode, etc.) appear on the screen, in percent.
-# Popup and debug text size scales automatically with the displayed game height.
+# Popup text size scales automatically with the displayed game height.
 # - popup_position_x: from 0 ( left, default ) to 100 ( right ), 50 is the center
 # - popup_position_y: from 0 ( top ) to 100 ( bottom, default ), 50 is the center
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
