@@ -51,6 +51,7 @@
 #include "ff8/widescreen.h"
 #include "ff8/world.h"
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstring>
@@ -62,6 +63,7 @@ int left_stick_y = 0x80;
 int left_stick_x = 0x80;
 int right_stick_y = 0x80;
 int right_stick_x = 0x80;
+static bool ff8_gamepad_input_active = false;
 static const double ff8_swirl_half_pixel_double = 0.5;
 static const float ff8_swirl_half_pixel_float = 0.5f;
 
@@ -880,7 +882,11 @@ LPDIJOYSTATE2 ff8_update_gamepad_status()
 
     int lX = 0, lY = 0, rX = 0, rY = 0;
 
-    if (!sdlgamepad.Refresh() || !gamehacks.canInputBeProcessed())
+    const bool gamepad_connected = sdlgamepad.Refresh();
+    if (!gamepad_connected)
+        ff8_gamepad_input_active = false;
+
+    if (!gamepad_connected || !gamehacks.canInputBeProcessed())
     {
         std::memset(ff8_externals.dinput_gamepad_state, 0, sizeof(*ff8_externals.dinput_gamepad_state));
         for (DWORD &pov : ff8_externals.dinput_gamepad_state->rgdwPOV)
@@ -987,6 +993,32 @@ LPDIJOYSTATE2 ff8_update_gamepad_status()
     }
 
     return ff8_externals.dinput_gamepad_state;
+}
+
+bool ff8_gamepad_icons_active()
+{
+    return ff8_use_gamepad_icons && ff8_gamepad_input_active;
+}
+
+void ff8_update_input_device()
+{
+    if (gamehacks.canInputBeProcessed())
+    {
+        const byte *keyboard = *ff8_externals.keyboard_state;
+        const DIMOUSESTATE *mouse = *ff8_externals.mouse_state;
+        const DIJOYSTATE2 *gamepad = ff8_externals.dinput_gamepad_state;
+        const auto pressed = [](byte button) { return (button & 0x80) != 0; };
+        const bool keyboard_active = keyboard && std::any_of(keyboard, keyboard + 256, pressed);
+        const bool mouse_active = mouse && (mouse->lX != 0 || mouse->lY != 0 || mouse->lZ != 0 || std::any_of(std::begin(mouse->rgbButtons), std::end(mouse->rgbButtons), pressed));
+
+        if (keyboard_active || mouse_active)
+            ff8_gamepad_input_active = false;
+        else if (gamepad->lX != 0 || gamepad->lY != 0 || gamepad->lRx != 0 || gamepad->lRy != 0 || left_stick_x != 0x80 || left_stick_y != 0x80 || right_stick_x != 0x80 || right_stick_y != 0x80 || std::any_of(gamepad->rgbButtons, gamepad->rgbButtons + 13, pressed))
+            ff8_gamepad_input_active = true;
+    }
+
+    // The native selector counts neutral POV values as activity, so keep it in sync with our icon mode.
+    *ff8_externals.input_device_gamepad = ff8_gamepad_icons_active() ? 1 : 0;
 }
 
 int ff8_get_input_device_capabilities_number_of_buttons(int a1)
@@ -2120,6 +2152,7 @@ void ff8_init_hooks(struct game_obj *_game_object)
     // Gamepad
     replace_function(ff8_externals.dinput_init_gamepad, ff8_init_gamepad);
     replace_function(ff8_externals.dinput_update_gamepad_status, ff8_update_gamepad_status);
+    replace_function((uint32_t)ff8_externals.has_keyboard_gamepad_input, ff8_update_input_device);
     replace_function(ff8_externals.dinput_get_input_device_capabilities_number_of_buttons, ff8_get_input_device_capabilities_number_of_buttons);
 
     if (steam_stock_launcher)

@@ -1734,6 +1734,8 @@ struct ff8_externals
     uint32_t *engine_input_confirmed_buttons;
     uint32_t *engine_input_valid_buttons;
     void (*has_keyboard_gamepad_input)();
+    DIMOUSESTATE **mouse_state;
+    byte *input_device_gamepad;
     uint32_t dinput_update_gamepad_status;
     LPDIRECTINPUTDEVICE8A dinput_gamepad_device;
     LPDIJOYSTATE2 dinput_gamepad_state;

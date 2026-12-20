@@ -724,6 +724,8 @@ void ff8_find_externals()
     ff8_externals.engine_eval_process_input = get_relative_call(ff8_externals.pubintro_main_loop, 0x4);
     ff8_externals.engine_eval_keyboard_gamepad_input = (void (*)())get_relative_call(ff8_externals.engine_eval_process_input, 0x16);
     ff8_externals.has_keyboard_gamepad_input = (void (*)())get_relative_call(ff8_externals.engine_eval_process_input, 0x1B);
+    ff8_externals.mouse_state = (DIMOUSESTATE **)get_absolute_value((uint32_t)ff8_externals.engine_eval_keyboard_gamepad_input, 0xD);
+    ff8_externals.input_device_gamepad = (byte *)get_absolute_value(ff8_externals.draw_controller_or_keyboard_icons, 0x1);
     ff8_externals.engine_eval_is_button_pressed = get_relative_call((uint32_t)ff8_externals.engine_eval_keyboard_gamepad_input, 0x4A6);
     ff8_externals.engine_input_confirmed_buttons = (uint32_t *)get_absolute_value(ff8_externals.engine_eval_is_button_pressed, 0x62);
     ff8_externals.engine_input_valid_buttons = (uint32_t *)get_absolute_value(ff8_externals.engine_eval_is_button_pressed, 0x3C);

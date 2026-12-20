@@ -11,6 +11,10 @@
 - Core: Fix field WINDOW vertical positioning near the bottom of the screen to match PSX
 - Music: Avoid restarting the active world-map track when returning from the Highwind interior via the pilot ( https://github.com/julianxhokaxhiu/FFNx/issues/1157 )
 
+## FF8
+
+- Input: Switch prompts based on the device used by default; set `ff8_use_gamepad_icons = false` to always show keyboard prompts
+
 # 1.26.0
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.25.2...1.26.0

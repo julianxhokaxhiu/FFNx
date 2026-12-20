@@ -181,10 +181,11 @@ ff8_draw_menu_sprite_texture_infos *ff8_jp_font_transform_icon_to_text(int a1, f
 
 int ff8_draw_gamepad_icon_or_keyboard_key(int a1, ff8_draw_menu_sprite_texture_infos *draw_infos, int icon_id, uint16_t x, uint16_t y)
 {
+    const bool use_gamepad_icons = ff8_gamepad_icons_active();
     // The native key renderer also handles directional icons 140-143.
-    if (icon_id >= 128 && (icon_id < 140 || (!ff8_use_gamepad_icons && icon_id < 144)))
+    if (icon_id >= 128 && (icon_id < 140 || (!use_gamepad_icons && icon_id < 144)))
     {
-        if (ff8_use_gamepad_icons)
+        if (use_gamepad_icons)
         {
             const int rgbButton = ff8_externals.get_command_key(1, icon_id - 128, 0) - 224;
 
@@ -216,7 +217,10 @@ int ff8_draw_gamepad_icon_or_keyboard_key(int a1, ff8_draw_menu_sprite_texture_i
             return icon_id;
         }
 
+        const byte previous_input_device = *ff8_externals.input_device_gamepad;
+        *ff8_externals.input_device_gamepad = 0;
         ((void (*)(int, ff8_draw_menu_sprite_texture_infos *, int, uint16_t, uint16_t))ff8_externals.draw_controller_or_keyboard_icons)(a1, draw_infos, icon_id, x, y);
+        *ff8_externals.input_device_gamepad = previous_input_device;
 
         return -1;
     }

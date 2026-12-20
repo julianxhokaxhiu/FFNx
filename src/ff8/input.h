@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+bool ff8_gamepad_icons_active();
+
 constexpr int ff8_japanese_action_to_engine(int action)
 {
     // Japanese: Menu, Confirm, Cancel. Western engine: Cancel, Menu, Confirm.

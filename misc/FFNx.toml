@@ -813,11 +813,11 @@ ff7_psx_crop_overscan = true
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ff8_worldmap_internal_highres_textures = true
 
-# Use icon textures for gamepad buttons instead of "B1", "B2", etc...
-# By default the PS1 icons are used from the game data.
-# Automatically enabled when a controller is detected and disabled on disconnect.
+# When enabled, show gamepad icons or keyboard prompts based on the input device used.
+# When disabled, always show keyboard prompts.
+# By default the PS1 gamepad icons are used from the game data.
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~
-ff8_use_gamepad_icons = false
+ff8_use_gamepad_icons = true
 
 # Allows the windows to not be focused but still get controller inputs
 # By default this is false

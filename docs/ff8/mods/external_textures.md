@@ -261,8 +261,11 @@ Path: `{mod_path}\data\{lang}\menu`
 
 **Note:** this can change in the future for more consistency with other modules.
 
-Controller icons are enabled when a controller is detected and disabled when it
-disconnects, even if `ff8_use_gamepad_icons = true` was set at startup.
+With `ff8_use_gamepad_icons = true` (the default), controller icons appear when a
+controller is used. Keyboard or mouse input switches back to keyboard prompts,
+even while a controller remains connected. Disconnecting the controller also
+switches back to keyboard prompts. Set `ff8_use_gamepad_icons = false` to always
+show keyboard prompts.
 High-resolution controller replacements use
 `hires\iconfl01_04.dds` and `hires\iconfl03_04.dds` under this path.
 All four original high-resolution icon pages must load successfully; otherwise

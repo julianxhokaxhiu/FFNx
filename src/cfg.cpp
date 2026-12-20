@@ -344,7 +344,7 @@ void read_cfg()
     external_audio_number_of_channels = config["external_audio_number_of_channels"].value_or(2);
     external_audio_sample_rate = config["external_audio_sample_rate"].value_or(0);
     ff8_worldmap_internal_highres_textures = config["ff8_worldmap_internal_highres_textures"].value_or(true);
-    ff8_use_gamepad_icons = config["ff8_use_gamepad_icons"].value_or(false);
+    ff8_use_gamepad_icons = config["ff8_use_gamepad_icons"].value_or(true);
     ff8_always_capture_input = config["ff8_always_capture_input"].value_or(false);
     ff8_fps_limiter = config["ff8_fps_limiter"].value_or(FPS_LIMITER_DEFAULT);
     app_path = config["app_path"].value_or("");
