@@ -8,6 +8,7 @@
 
 ## FF7
 
+- Core: Align the world-map minimap and its markers with the PSX bottom margin without changing their size
 - Core: Fix the Game Over screen running above 60 FPS when the FPS limiter is enabled
 - Core: Preserve the Beginner's Hall save-point and treasure-box demonstration camera positions when uncrop or widescreen is enabled ( https://github.com/julianxhokaxhiu/FFNx/issues/1159 )
 - Core: Fix field WINDOW vertical positioning near the bottom of the screen to match PSX

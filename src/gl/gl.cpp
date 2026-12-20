@@ -444,6 +444,19 @@ void gl_draw_indexed_primitive(uint32_t primitivetype, uint32_t vertextype, stru
         return;
     }
 
+    std::vector<nvertex> minimap_vertices;
+    if (!ff8 && mode == MODE_WORLDMAP && vertextype == TLVERTEX && graphics_object)
+    {
+        const float offset = ff7::world::minimap_vertical_offset(graphics_object);
+        if (offset != 0.0f)
+        {
+            minimap_vertices.assign(vertices, vertices + vertexcount);
+            for (auto &vertex : minimap_vertices)
+                vertex._.y += offset;
+            vertices = minimap_vertices.data();
+        }
+    }
+
     std::array<nvertex, 8> sky_vertices;
     std::array<WORD, 18> sky_indices = {0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6, 5, 7, 6};
     if (!ff8 && !enable_worldmap_external_mesh && (widescreen_enabled || enable_uncrop) && mode == MODE_WORLDMAP && graphics_object && static_cast<const void *>(graphics_object) == *ff7_externals.world_sky_graphics_object)

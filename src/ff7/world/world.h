@@ -34,6 +34,7 @@ struct polygon_data;
 namespace ff7::world
 {
 bool is_terrain_graphics_object(const graphics_object *object);
+float minimap_vertical_offset(const graphics_object *object);
 bool is_loading_terrain_texture();
 void buildPSXWorldMipmaps(uint8_t *destination, const uint8_t *source, uint32_t width, uint32_t height, bool mipmaps = true);
 bool is_sky_dithering_enabled();

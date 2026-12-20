@@ -1384,6 +1384,12 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
     ff7_externals.world_terrain_graphics_objects = (ff7_graphics_object **)get_absolute_value((uint32_t)ff7_externals.world_wm0_overworld_draw_all_74C179, 0x9A);
     ff7_externals.world_terrain_graphics_object_count = (uint32_t *)get_absolute_value((uint32_t)ff7_externals.world_wm0_overworld_draw_all_74C179, 0x7A);
     ff7_externals.world_radar_graphics_object = (ff7_graphics_object **)get_absolute_value((uint32_t)ff7_externals.world_wm0_overworld_draw_all_74C179, 0x196);
+    ff7_externals.world_minimap_large_graphics_object = (ff7_graphics_object **)get_absolute_value((uint32_t)ff7_externals.world_wm0_overworld_draw_all_74C179, 0x183);
+    ff7_externals.world_minimap_arrow_graphics_object = (ff7_graphics_object **)get_absolute_value((uint32_t)ff7_externals.world_wm0_overworld_draw_all_74C179, 0x170);
+    ff7_externals.world_minimap_points_graphics_object = (ff7_graphics_object **)get_absolute_value((uint32_t)ff7_externals.world_wm0_overworld_draw_all_74C179, 0x203);
+    const uint32_t world_update_minimap = get_relative_call(ff7_externals.world_mode_loop_sub_74DB8C, 0x572);
+    ff7_externals.world_minimap_scale = (int *)get_absolute_value(world_update_minimap, 0x60);
+    ff7_externals.world_ui_scale = (int *)get_absolute_value(world_update_minimap, 0x54);
     ff7_externals.world_sky_graphics_object = (ff7_graphics_object **)get_absolute_value((uint32_t)ff7_externals.world_wm0_overworld_draw_all_74C179, 0xAF);
     ff7_externals.world_meteor_graphics_object = (ff7_graphics_object **)get_absolute_value((uint32_t)ff7_externals.world_wm0_overworld_draw_all_74C179, 0x105);
     ff7_externals.world_update_terrain_lighting = (int16_t (*)(vector4<int> *))get_relative_call(ff7_externals.world_mode_loop_sub_74DB8C, 0x3FA);

@@ -35,7 +35,9 @@
 #include "renderer.h"
 #include "gl.h"
 #include "../field/kawai.h"
+#include "../psx_mode.h"
 #include "../defs.h"
+#include "../../renderer.h"
 
 namespace ff7::world
 {
@@ -454,6 +456,16 @@ bool is_terrain_graphics_object(const graphics_object *object)
             return true;
     }
     return false;
+}
+
+float minimap_vertical_offset(const graphics_object *object)
+{
+    if (!object || (static_cast<const void *>(object) != *ff7_externals.world_radar_graphics_object && static_cast<const void *>(object) != *ff7_externals.world_minimap_large_graphics_object && static_cast<const void *>(object) != *ff7_externals.world_minimap_arrow_graphics_object && static_cast<const void *>(object) != *ff7_externals.world_minimap_points_graphics_object))
+        return 0.0f;
+
+    // Anchor the native-sized map to its PSX scanout position without stretching it.
+    const float bottom = 220.0f * *ff7_externals.world_ui_scale - *ff7_externals.world_minimap_scale;
+    return bottom * (psx::get_framebuffer_presentation().sourceHeight - 224.0f / 240.0f) * (240.0f / 224.0f);
 }
 
 bool is_sky_dithering_enabled()
