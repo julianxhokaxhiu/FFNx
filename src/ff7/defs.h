@@ -60,7 +60,7 @@ bool ff7_skip_movies();
 void *ff7_menu_sub_6F5C0C(uint32_t param1, uint32_t param2, uint8_t param3, uint8_t param4, uint32_t param5);
 void *ff7_menu_sub_6FAC38(uint32_t param1, uint32_t param2, uint8_t param3, uint8_t param4, uint32_t param5);
 void ff7_limit_fps();
-void ff7_gameover_main_loop(struct game_obj *game_object);
+void *ff7_gameover_main_loop(struct game_obj *game_object);
 void ff7_handle_ambient_playback();
 void ff7_handle_voice_playback();
 BOOL ff7_write_save_file(char slot);

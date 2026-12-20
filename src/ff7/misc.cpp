@@ -496,10 +496,10 @@ void ff7_on_gameover_exit()
     ff7_externals.gameover_sub_6C12B1();
 }
 
-void ff7_gameover_main_loop(struct game_obj *game_object)
+void *ff7_gameover_main_loop(struct game_obj *game_object)
 {
     ff7_limit_fps();
-    ((void (*)(struct game_obj *))ff7_externals.gameover_main_loop)(game_object);
+    return ((main_obj_fn *)ff7_externals.gameover_main_loop)(game_object);
 }
 
 BYTE ff7_toggle_battle_field()

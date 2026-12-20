@@ -30,6 +30,8 @@
 #include "log.h"
 #include "patch.h"
 
+constexpr uint32_t ff7_gameover_main_loop_offset = 0x1FE;
+
 // FF7 game mode definitions
 static struct game_mode ff7_modes[] = {
     {FF7_MODE_FIELD, "MODE_FIELD", MODE_FIELD, true},
@@ -115,7 +117,7 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
     common_externals._mode = (WORD *)get_absolute_value(main_loop, 0x8C);
     common_externals._previous_mode = (WORD *)get_absolute_value(main_loop, 0x1D8);
 
-    gameover_main_loop = get_absolute_value(main_loop, 0x1FE);
+    gameover_main_loop = get_absolute_value(main_loop, ff7_gameover_main_loop_offset);
     ff7_set_main_loop(MODE_GAMEOVER, gameover_main_loop);
     ff7_externals.gameover_main_loop = gameover_main_loop;
     swirl_main_loop = get_absolute_value(main_loop, 0x25B);
