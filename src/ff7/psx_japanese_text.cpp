@@ -522,6 +522,7 @@ static void install_psx_japanese_small_menus()
     const uint32_t small_text = get_relative_call(ff7_externals.menu_sub_7212FB, 0xA42);
     const uint32_t binding_renderer = (uint32_t)universal_buttons_draw_config_binding;
     const uint32_t binding_call = ff7_externals.menu_sub_6CDE72 + 0x4A1;
+    const uint32_t materia_weapon_label_call = ff7_externals.menu_sub_70CF0B + 0x3EC;
     const struct
     {
         uint32_t base;
@@ -589,7 +590,7 @@ static void install_psx_japanese_small_menus()
             }
             if (call == binding_call && get_relative_call(call, 0) == binding_renderer)
                 continue;
-            replace_call_function(call, psx_japanese_draw_small_text);
+            replace_call_function(call, call == materia_weapon_label_call ? psx_japanese_draw_equipment_label : psx_japanese_draw_small_text);
             ++call_count;
         }
         for (uint32_t offset : group.width_offsets)
