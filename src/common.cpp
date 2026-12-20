@@ -27,6 +27,7 @@
 #include <sys/timeb.h>
 #include <hwinfo/hwinfo.h>
 #include <algorithm>
+#include <chrono>
 #include <regex>
 #include <shlwapi.h>
 #include <shlobj.h>
@@ -36,6 +37,7 @@
 #include <ddraw.h>
 #include <filesystem>
 #include <fstream>
+#include <thread>
 
 #include "renderer.h"
 #include "video/ntscj.h"
@@ -1148,6 +1150,8 @@ void common_flip(struct game_obj *game_object)
     VOBJ(game_obj, game_object, game_object);
     static struct timeb last_frame;
     static uint32_t fps_counters[3] = {0, 0, 0};
+    static std::chrono::steady_clock::time_point last_logo_frame_time;
+    static const auto logo_frame_interval = std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(1.0 / 60.0));
     time_t last_seconds = last_frame.time;
     struct game_mode *mode = getmode_cached();
 
@@ -1297,9 +1301,23 @@ void common_flip(struct game_obj *game_object)
     FramebufferPresentation presentation;
     if (!ff8 && !drawing_ffnx_logo)
         presentation = ff7::psx::get_framebuffer_presentation();
+
+    if (drawing_ffnx_logo)
+    {
+        const auto next_logo_frame_time = last_logo_frame_time + logo_frame_interval;
+        const auto now = std::chrono::steady_clock::now();
+        if (last_logo_frame_time != std::chrono::steady_clock::time_point{} && now < next_logo_frame_time)
+            std::this_thread::sleep_until(next_logo_frame_time);
+    }
+
     newRenderer.setFramebufferPresentation(presentation);
     newRenderer.show();
 
+    if (drawing_ffnx_logo)
+    {
+        last_logo_frame_time = std::chrono::steady_clock::now();
+        drawing_ffnx_logo = false;
+    }
     current_state.texture_filter = true;
     current_state.fb_texture = false;
 
@@ -3986,9 +4004,8 @@ bool drawFFNxLogoFrame(struct game_obj *game_object)
 
     newRenderer.drawFFNxLogo(fade);
 
+    // Let the game's normal end-of-frame flip present the logo.
     drawing_ffnx_logo = true;
-    common_flip(game_object);
-    drawing_ffnx_logo = false;
 
     ffnx_logo_current_frame++;
 
