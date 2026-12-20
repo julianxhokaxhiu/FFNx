@@ -5,6 +5,7 @@
 ## Common
 
 - Core: Keep FPS and other debug text small while scaling shortcut popups
+- Core: `enable_steam_achievements = false` turns the Steam achievements off again on Steam editions, where it is now `true` by default ( https://github.com/julianxhokaxhiu/FFNx/pull/1158 )
 
 ## FF7
 
