@@ -2,6 +2,10 @@
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.2...master
 
+## Common
+
+- External textures: Add texture aliases, a `.alias` text file that makes a texture use another texture without copying its image ( https://github.com/julianxhokaxhiu/FFNx/pull/1164 )
+
 # 1.26.2
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.1...1.26.2

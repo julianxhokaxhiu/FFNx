@@ -23,6 +23,7 @@
 #include "../image/image.h"
 #include "../log.h"
 #include "../renderer.h"
+#include "../texture_alias.h"
 #include "../utils.h"
 
 #include "mod.h"
@@ -456,6 +457,12 @@ bool ModdedTexture::hasRemasteredArchiveTextureOverride(const char *archiveFilen
             if (trace_all || trace_loaders)
                 ffnx_warning("Texture does not exist, skipping: %s\n", overrideFilename.c_str());
         }
+
+        std::string aliasFilename;
+        if (find_texture_alias(*texturePath, textureName, aliasFilename))
+        {
+            return true;
+        }
     }
 
     return false;
@@ -571,6 +578,32 @@ bool ModdedTexture::findExternalTexture(const char *name, char *filename, uint8_
         }
 
         *langPath = '/';
+    }
+
+    std::string aliasFilename;
+    char aliasName[MAX_PATH];
+    for (const char *lang : std::array<const char *, 2>{langPath + 1, ""})
+    {
+        _snprintf(aliasName, MAX_PATH, hasPal ? "%s%s%s_%02i" : "%s%s%s", lang, *lang ? "/" : "", name, palette_index);
+
+        if (find_texture_alias(mod_path, aliasName, aliasFilename))
+        {
+            const char *aliasExtension = strrchr(aliasFilename.c_str(), '.') + 1;
+
+            if (extension && stricmp(extension, aliasExtension) != 0)
+            {
+                continue;
+            }
+
+            strncpy(filename, aliasFilename.c_str(), MAX_PATH - 1);
+
+            if (found_extension != nullptr)
+            {
+                strncpy(found_extension, aliasExtension, strlen(aliasExtension));
+            }
+
+            return true;
+        }
     }
 
     return false;
