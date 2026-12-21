@@ -1053,6 +1053,9 @@ uint32_t ff8_opcode_dualmusic_play_music(char *midi_data, uint32_t volume)
 {
     uint32_t channel = 1;
 
+    // The music_load instruction always holds channel 0
+    hold_volume_for_channel[0] = false;
+
     if (trace_all || trace_music)
         ffnx_trace("%s: channel=%u, volume=%u\n", __func__, channel, volume);
 
@@ -1066,6 +1069,8 @@ uint32_t ff8_cross_fade_midi(char *midi_data, uint32_t steps, uint32_t volume)
 {
     uint32_t channel = 0;
     double time = steps / 50.0;
+
+    hold_volume_for_channel[channel] = false;
 
     if (trace_all || trace_music)
         ffnx_trace("%s: steps=%u (time=%fs), volume=%u\n", __func__, steps, time, volume);
