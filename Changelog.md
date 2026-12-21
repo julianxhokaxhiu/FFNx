@@ -2,6 +2,11 @@
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.1...master
 
+## FF7
+
+- Core: Fix crash when external mods were loaded and overriding the worldmap minimap ( https://github.com/julianxhokaxhiu/FFNx/issues/1162 )
+- Music: Keep the Highwind track playing when crossing world-map regions
+
 # 1.26.1
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.0...1.26.1
