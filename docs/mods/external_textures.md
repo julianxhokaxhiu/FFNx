@@ -24,6 +24,23 @@ Textures the game already names (from a file) keep their name. The DLL finds the
 
 In FF8, a texture uploaded to the VRAM must be registered as a whole TIM (header, palette, image), see [FF8 external textures](../ff8/mods/external_textures.md#textures-added-by-a-mods-dll).
 
+## Texture aliases
+
+A texture can be replaced by another texture without copying its image: next to where its image would go, put a text file with the same name and the `.alias` extension, holding the name of the texture to use.
+
+```
+mods/Textures/field/model/second_chr/p011-0_00.alias
+```
+
+```
+mymod/caraway_red_00
+```
+
+- The target is a path relative to the same texture folder, without extension. Its image is searched with the extensions of `mod_ext`.
+- In FF8 Remastered, the target can also be a texture of `main.zzz` (`textures/...`), even when no file of that name exists in the texture folder. For example, `mods/Textures/textures/field.fs/field_hd_new/p011_0.alias` holding `textures/field.fs/field_hd_new/p011_0_jp` shows the Japanese texture of General Caraway.
+- An alias is used only where an image of the same name would be used, and only when there is no image: same folders, same language subfolder, same palette suffix and same lookup order. An alias of a `main.zzz` texture therefore applies only to FF8 Remastered.
+- An alias that points to another alias is ignored.
+
 ## FF8
 
 [List of external textures](../ff8/mods/external_textures.md)
