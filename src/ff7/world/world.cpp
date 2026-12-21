@@ -460,6 +460,9 @@ bool is_terrain_graphics_object(const graphics_object *object)
 
 float minimap_vertical_offset(const graphics_object *object)
 {
+    if (!ff7_externals.world_minimap_has_native_position)
+        return 0.0f;
+
     if (!object || (static_cast<const void *>(object) != *ff7_externals.world_radar_graphics_object && static_cast<const void *>(object) != *ff7_externals.world_minimap_large_graphics_object && static_cast<const void *>(object) != *ff7_externals.world_minimap_arrow_graphics_object && static_cast<const void *>(object) != *ff7_externals.world_minimap_points_graphics_object))
         return 0.0f;
 

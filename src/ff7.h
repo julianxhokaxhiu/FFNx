@@ -3794,6 +3794,7 @@ struct ff7_externals
     ff7_graphics_object **world_minimap_points_graphics_object;
     int *world_minimap_scale;
     int *world_ui_scale;
+    bool world_minimap_has_native_position;
     ff7_graphics_object **world_sky_graphics_object;
     ff7_graphics_object **world_meteor_graphics_object;
     int16_t (*world_update_terrain_lighting)(vector4<int> *);

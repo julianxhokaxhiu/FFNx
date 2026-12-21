@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <cstring>
 #include <functional>
 #include <initializer_list>
 
@@ -1388,8 +1389,11 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
     ff7_externals.world_minimap_arrow_graphics_object = (ff7_graphics_object **)get_absolute_value((uint32_t)ff7_externals.world_wm0_overworld_draw_all_74C179, 0x170);
     ff7_externals.world_minimap_points_graphics_object = (ff7_graphics_object **)get_absolute_value((uint32_t)ff7_externals.world_wm0_overworld_draw_all_74C179, 0x203);
     const uint32_t world_update_minimap = get_relative_call(ff7_externals.world_mode_loop_sub_74DB8C, 0x572);
-    ff7_externals.world_minimap_scale = (int *)get_absolute_value(world_update_minimap, 0x60);
+    // Use the scale write; UI mods can replace the later read with positioning code.
+    ff7_externals.world_minimap_scale = (int *)get_absolute_value(world_update_minimap, 0x4F);
     ff7_externals.world_ui_scale = (int *)get_absolute_value(world_update_minimap, 0x54);
+    // Only re-anchor the stock Y calculation: 220 * UI scale - 8 * minimap scale.
+    ff7_externals.world_minimap_has_native_position = std::memcmp(reinterpret_cast<const void *>(world_update_minimap + 0x72), "\x69\xD2\xDC\x00\x00\x00\xA1", 7) == 0 && std::memcmp(reinterpret_cast<const void *>(world_update_minimap + 0x7D), "\xC1\xE0\x03\x2B\xD0\x89\x55\xBC", 8) == 0;
     ff7_externals.world_sky_graphics_object = (ff7_graphics_object **)get_absolute_value((uint32_t)ff7_externals.world_wm0_overworld_draw_all_74C179, 0xAF);
     ff7_externals.world_meteor_graphics_object = (ff7_graphics_object **)get_absolute_value((uint32_t)ff7_externals.world_wm0_overworld_draw_all_74C179, 0x105);
     ff7_externals.world_update_terrain_lighting = (int16_t (*)(vector4<int> *))get_relative_call(ff7_externals.world_mode_loop_sub_74DB8C, 0x3FA);
