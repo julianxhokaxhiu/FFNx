@@ -461,7 +461,7 @@ bool ModdedTexture::hasRemasteredArchiveTextureOverride(const char *archiveFilen
     return false;
 }
 
-static bool findRemasteredArchiveTexture(const char *name, char *filename, char *foundExtension, bool externalOnly)
+static bool findRemasteredArchiveTextureName(const char *name, char *filename, char *foundExtension, bool externalOnly)
 {
     _snprintf(filename, MAX_PATH, "textures\\%s.png", name);
 
@@ -481,6 +481,17 @@ static bool findRemasteredArchiveTexture(const char *name, char *filename, char 
     }
 
     return false;
+}
+
+static bool findRemasteredArchiveTexture(const char *name, char *filename, char *foundExtension, bool externalOnly)
+{
+    // The Japanese release keeps its own version of some textures, next to the international one
+    if ((JP_VERSION || game_language == GAME_LANGUAGE_JP) && findRemasteredArchiveTextureName((std::string(name) + "_jp").c_str(), filename, foundExtension, externalOnly))
+    {
+        return true;
+    }
+
+    return findRemasteredArchiveTextureName(name, filename, foundExtension, externalOnly);
 }
 
 bool ModdedTexture::findExternalTexture(char *outFilename, uint8_t palette_index, bool hasPal, const char *extension, char *foundExtension) const
