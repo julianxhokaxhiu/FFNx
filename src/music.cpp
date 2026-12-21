@@ -776,6 +776,19 @@ uint32_t ff7_battle_music_fanfare()
     return ret;
 }
 
+static uint32_t ff7_worldmap_music_channel_one_type(uint32_t type)
+{
+    switch (type)
+    {
+    case 0x10:
+        return 0x14;
+    case 0x18:
+        return 0x19;
+    default:
+        return type;
+    }
+}
+
 uint32_t ff7_worldmap_music_change(uint32_t type, uint32_t music_id, uint32_t fadetime, uint32_t param3, uint32_t param4, uint32_t param5)
 {
     if (trace_all || trace_music)
@@ -793,16 +806,7 @@ uint32_t ff7_worldmap_music_change(uint32_t type, uint32_t music_id, uint32_t fa
         ffnx_trace("%s: force music type to channel 1\n", __func__);
 
         next_music_is_battle = true;
-
-        switch (type)
-        {
-        case 0x10:
-            type = 0x14;
-            break;
-        case 0x18:
-            type = 0x19;
-            break;
-        }
+        type = ff7_worldmap_music_channel_one_type(type);
     }
     // Preserve the resume-channel track; region changes are reselected in ff7_worldmap_on_loop.
     else if (!external_music_resume || music_id == 0 || nxAudioEngine.currentMusicId(1) != music_id)
@@ -844,7 +848,11 @@ void ff7_worldmap_on_loop()
 
     if (next_music_is_battle || next_music_is_world)
     {
-        ff7_music_sound_operation_fix(ff7_last_akao_call_type, ff7_last_music_id, 4, 0, 0, 0);
+        uint32_t type = ff7_last_akao_call_type;
+        if (!next_music_is_battle && external_music_resume && ff7_last_music_id != 0 && nxAudioEngine.currentMusicId(1) == ff7_last_music_id)
+            type = ff7_worldmap_music_channel_one_type(type);
+
+        ff7_music_sound_operation_fix(type, ff7_last_music_id, 4, 0, 0, 0);
 
         ff7_worldmap_battle_music_pending = false;
         next_music_is_battle = false;
