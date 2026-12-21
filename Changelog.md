@@ -2,6 +2,10 @@
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.2...master
 
+## FF8
+
+- Music: Fix music volume changes ignored after a second music or a crossfaded music starts, as on Balamb's slope when coming back from Dollet ( https://github.com/julianxhokaxhiu/FFNx/pull/1165 )
+
 # 1.26.2
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.1...1.26.2
