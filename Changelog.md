@@ -4,7 +4,7 @@
 
 ## FF8
 
-- Core: Fix missing colors in the Japanese menus, like the GF compatibility gauges and the arrow next to the level
+- Core: Fix missing colors in the Japanese menus, like the GF compatibility gauges and the arrow next to the level ( https://github.com/julianxhokaxhiu/FFNx/pull/1168 )
 
 # 1.26.2
 
