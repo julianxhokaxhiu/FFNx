@@ -2,6 +2,10 @@
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.2...master
 
+## FF8
+
+- Core: Fix missing colors in the Japanese menus, like the GF compatibility gauges and the arrow next to the level ( https://github.com/julianxhokaxhiu/FFNx/pull/1168 )
+
 # 1.26.2
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.1...1.26.2

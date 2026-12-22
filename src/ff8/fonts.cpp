@@ -681,6 +681,8 @@ void ff8_fonts_jp_render_kernel_menus_before_loops(uint32_t a1, uint8_t *a2, int
 
 void ff8_fonts_jp_render_kernel_menus_after_loops(int *a1, void *a2)
 {
+    ((void (*)())ff8_externals.sub_49B080)();
+
     last_x = -1;
 }
 
