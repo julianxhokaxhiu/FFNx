@@ -4,7 +4,7 @@
 
 ## FF7
 
-- Text: Add opt-in runtime rendering of Hangul menu glyphs from a mod-supplied outline font
+- Text: Add opt-in runtime rendering of Hangul menu glyphs with a mod-supplied outline font and optional per-size profiles
 
 # 1.26.2
 

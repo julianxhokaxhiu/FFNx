@@ -87,6 +87,24 @@ struct MenuFont
 
 std::unique_ptr<MenuFont> current;
 
+bool validFilename(const std::string &name)
+{
+    return !name.empty() && name != "." && name != ".." && name.find_first_of("/\\:") == std::string::npos && name.find('\0') == std::string::npos;
+}
+
+bool loadProfiles(Rasterizer &rasterizer, const std::string &directory, const std::string &name)
+{
+    if (!validFilename(name))
+        return false;
+    std::ifstream input(directory + name, std::ios::binary | std::ios::ate);
+    const std::streamoff size = input.tellg();
+    // KFP1 has a 16-byte header and a 16-bit count of four-byte records.
+    if (size < 16 || size > 16 + 4 * UINT16_MAX)
+        return false;
+    std::vector<uint8_t> bytes(static_cast<size_t>(size));
+    return input.seekg(0).read(reinterpret_cast<char *>(bytes.data()), size) && rasterizer.setProfileTable(bytes.data(), bytes.size());
+}
+
 int slot(std::string_view key)
 {
     unsigned code = 0;
@@ -175,7 +193,7 @@ void configure(const toml::table *config, const std::string &directory)
     auto file = (*config)["file"].value_or(std::string{});
     auto weight = (*config)["weight"].value<int>();
     auto glyphs = (*config)["glyphs"].as_table();
-    if ((config->contains("weight") && !weight) || file.empty() || file.find_first_of("/\\:") != std::string::npos || file.find('\0') != std::string::npos || !glyphs || glyphs->empty() || glyphs->size() > slots)
+    if ((config->contains("weight") && !weight) || !validFilename(file) || !glyphs || glyphs->empty() || glyphs->size() > slots)
     {
         ffnx_warning("Invalid menu_font settings in FFNx.multibyte.toml\n");
         return;
@@ -209,6 +227,12 @@ void configure(const toml::table *config, const std::string &directory)
     {
         ffnx_warning("Could not open FF7 menu font: %s\n", file.c_str());
         return;
+    }
+    if (config->contains("profiles"))
+    {
+        const auto profiles = (*config)["profiles"].value<std::string>();
+        if (!profiles || !loadProfiles(font->rasterizer, directory, *profiles))
+            ffnx_warning("Ignoring invalid or mismatched FF7 menu font profiles\n");
     }
     current = std::move(font);
 }

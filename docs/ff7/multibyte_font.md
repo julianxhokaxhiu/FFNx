@@ -129,6 +129,57 @@ weight = 600
   The existing configuration reload also refreshes the font. Touch the TOML
   file after replacing the font file alone.
 
+### Optional per-glyph profiles
+
+A translation pack can tune a few glyphs without rebuilding FFNx or changing
+text layout. Add `profiles = "ko-vector.kfp"` under `[menu_font]`, **before**
+`[menu_font.glyphs]`, and put the file next to the outline font. Omit the key
+to use the default rasterizer. Reopen the game or touch the TOML file after
+replacing the profile table so both tile caches are rebuilt.
+
+A rule applies only to the specified font bytes, configured weight, Unicode
+syllable and rasterized cell size in pixels. For example, at 3x scale, the
+16- and 20-unit cells use 48 and 60 pixels respectively. A missing rule uses
+the default settings. A missing, damaged or mismatched table logs a warning
+and leaves the default renderer active. No table, font or glyph list is
+compiled into FFNx.
+
+The binary KFP1 format uses unsigned little-endian integers. The 16-byte
+header holds the ASCII magic `KFP1`, a 32-bit font tag, the 16-bit weight,
+the 16-bit record count and a 32-bit tag of the record bytes. Each record is
+a 16-bit Hangul code point (U+AC00 through U+D7A3), 8-bit cell size (16–192)
+and 8-bit profile ID (1–11). Sort by cell size, then code point, with no
+duplicate keys or trailing bytes. Both tags use 32-bit FNV-1a to detect
+accidental mismatches. A zero-record table clears all rules.
+
+- Profile 1 disables hinting for that glyph.
+- Profiles 2–6 and 11 adjust partial edge coverage with peak changes of
+  +16, −16, +32, −32, +48 and −48 respectively. They preserve the shadow mask.
+- Profiles 7–10 use +16, +32, +48 and +64, with an additional check to keep
+  each row's outer edges in place at brightness thresholds 96 and 150.
+
+For a local test, the following Python example disables hinting on one mapped
+syllable at one size. Adjust it for the font, weight and mapping in the pack.
+Run it in a staging directory containing the font. Check both menu sizes,
+shadow clearance and adjacent characters in game before shipping any rules.
+
+```python
+from pathlib import Path
+from struct import pack
+
+def tag(data):
+    value = 2166136261
+    for byte in data:
+        value = ((value ^ byte) * 16777619) & 0xffffffff
+    return value
+
+font = Path("PretendardVariable.ttf").read_bytes()
+rules = [(48, ord("장"), 1)]  # (cell pixels, Unicode, profile)
+data = b"".join(pack("<HBB", code, side, profile) for side, code, profile in sorted(rules))
+header = pack("<4sIHHI", b"KFP1", tag(font), 600, len(rules), tag(data))
+Path("ko-vector.kfp").write_bytes(header + data)
+```
+
 ## What ff7_multibyte_font does NOT do
 
 - **Name-entry screen**: the 3-mode (hiragana/katakana/eisuu) name-entry screen stays gated
