@@ -88,6 +88,47 @@ The file is hot-reloaded when its modification time changes, checked at most onc
 Invalid edits leave the last valid configuration active. If the file or a page entry is omitted,
 the built-in defaults remain active. The same overrides are available to the Japanese edition.
 
+## Optional Hangul menu font
+
+A Korean translation can render individual precomposed Hangul syllables directly
+from an outline font at the existing render scale. This applies to FF7 title
+and menu text on the Japanese or multibyte font path. It is disabled by default
+and does not apply to PSX mode, field dialogue, battle text or FF8.
+
+Place a scalable Unicode font in the game's `data` directory and add a mapping
+to `data/FFNx.multibyte.toml`. For example, a pack that encodes 저장 at slots
+`84` and `6F` and 선 at `FA 07` could use the following settings.
+
+```toml
+[menu_font]
+file = "PretendardVariable.ttf"
+weight = 600
+
+[menu_font.glyphs]
+"84" = 0xC800
+"6F" = 0xC7A5
+"FA07" = 0xC120
+```
+
+- Supply the font separately. Use a file name only, up to 32 MiB. The optional
+  weight defaults to 600 and selects the `wght` axis when available.
+- Keys are two or four hexadecimal digits in encoded byte order. Values are
+  Unicode integers from U+AC00 through U+D7A3. Map only text slots in your pack.
+  Leave spaces, controls, button prompts and icons unmapped. Multiple slots can
+  share one syllable.
+- Keep the original sheets and widths. Advances, word spaces and window sizing
+  still come from the game and the pack. The renderer snaps each glyph origin
+  to the render grid without rounding the accumulated pen position.
+- Font tiles are cached separately for 16- and 20-unit cells. Unmapped slots,
+  missing outlines and cells too narrow for the full glyph and its shadow use
+  the existing sheet. In particular, check narrow slots on the Japanese
+  executable before assigning Hangul to them.
+- To compare in game, open a menu with mixed mapped and unmapped characters.
+  Remove the menu font section and its glyph table, save and reopen the menu.
+  Check that icons, text colors, line breaks and cursor positions stay in place.
+  The existing configuration reload also refreshes the font. Touch the TOML
+  file after replacing the font file alone.
+
 ## What ff7_multibyte_font does NOT do
 
 - **Name-entry screen**: the 3-mode (hiragana/katakana/eisuu) name-entry screen stays gated

@@ -33,6 +33,7 @@
 
 #include "lighting.h"
 #include "ff7/widescreen.h"
+#include "ff7/menu_font.h"
 #include "ff7/defs.h"
 #include "ff7/world/world.h"
 #include "image/image.h"
@@ -1288,6 +1289,7 @@ void Renderer::prepareEnvBrdf()
 
 void Renderer::shutdown()
 {
+    ff7::menu_font::clear();
     destroyAll();
     worldTerrainTextures.clear();
 
