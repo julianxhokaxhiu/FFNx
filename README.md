@@ -161,7 +161,15 @@ Once the project is built you can find the output in this path: `.build/bin`
 
 0. Clone this repository using the `--recursive` flag, eg. `git clone --recursive https://github.com/julianxhokaxhiu/FFNx.git`
 
-### NuGet
+### macOS and Linux preparation (experimental)
+
+0. Install the [macOS or Linux prerequisites](.wine/README.md).
+1. Review the [Microsoft Visual Studio license terms](https://visualstudio.microsoft.com/license-terms/), then initialize the local tools:
+```sh
+bash .wine/setup.sh --accept-license
+```
+
+### NuGet (Windows)
 
 > **Please note:**
 >
@@ -177,7 +185,7 @@ $ nuget setApiKey YOUR_GITHUB_PAT -Source "https://nuget.pkg.github.com/julianxh
 $ [Environment]::SetEnvironmentVariable("VCPKG_BINARY_SOURCES", "clear;nuget,github,read;default,readwrite", "User")
 ```
 
-### Visual Studio
+### Visual Studio (Windows)
 
 > **Please note:**
 >
@@ -195,16 +203,32 @@ $ [Environment]::SetEnvironmentVariable("VCPKG_BINARY_SOURCES", "clear;nuget,git
 
 ### Visual Studio Code
 
-0. **REQUIRED!** Follow up the steps to install Visual Studio, which will also install the MSVC toolchain
+0. On Windows, follow the Visual Studio steps above. On macOS or Linux, follow the macOS and Linux preparation steps.
 1. Download and install the latest [Visual Studio Code](https://code.visualstudio.com/) release
 2. Install the following extensions:
    - https://marketplace.visualstudio.com/items?itemName=ms-vscode.cpptools
    - https://marketplace.visualstudio.com/items?itemName=ms-vscode.cmake-tools
 3. Open this repository as a folder in Visual Studio Code
-4. Choose as preset in the status bar the one you desire
+4. Choose a preset in the status bar: `Release` on Windows or `Release (Wine)` on macOS and Linux
 5. Click the button on the status bar `Build`
 
-### Neovim with clangd (optional)
+### Other editors and terminal
+
+Editors can use the CMake commands below. In IDEs that support the `cmakeExecutable` preset field, select `Release` on Windows or `Release (Wine)` on macOS and Linux.
+
+On Windows, use the CMake executable installed with Visual Studio (example with *RelWithDebInfo*):
+```pwsh
+cmake --preset RelWithDebInfo
+cmake --build --preset RelWithDebInfo
+```
+
+On macOS or Linux, run these commands from the repository root after preparation:
+```sh
+./.wine/cmake --preset RelWithDebInfo
+./.wine/cmake --build --preset RelWithDebInfo
+```
+
+### Neovim with clangd (Windows, optional)
 
 0. **REQUIRED!** Follow up the steps to install Visual Studio, which will also install the MSVC toolchain
 1. **REQUIRED!** Have [Neovim](https://neovim.io/) installed with [clangd](https://clangd.llvm.org/) as LSP
@@ -213,13 +237,6 @@ $ [Environment]::SetEnvironmentVariable("VCPKG_BINARY_SOURCES", "clear;nuget,git
 4. Right-click on **FFNx** solution (under the **Solution Explorer**) then click on **Clang Power Tools** -> **Export Compilation Database**
 5. Copy the `compile_commands.json` generated file into the root of the repository
 6. Open **Neovim** and enjoy!
-
-To build from the terminal (example with *RelWithDebInfo*):
-- For dependency use: `cmake --preset RelWithDebInfo`
-- For building the project: `cmake --build --preset RelWithDebInfo`
-
-**NOTE**: Make sure to use the `cmake` executable that comes from Visual Studio
-(e.g. `C:\Program Files\Microsoft Visual Studio\2026\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe`)
 
 ## Auto-Formatting
 
@@ -234,25 +251,30 @@ Only project source files are formatted. Third-party dependencies and generated 
 
 After configuring the project, run this from the repository folder to format both C/C++ and CMake files without compiling or copying anything to your game installation:
 
+On Windows:
 ```pwsh
 cmake --build --preset RelWithDebInfo --target fmt
 ```
 
-You can replace `RelWithDebInfo` with your chosen build preset.
-
 To check formatting without changing any files:
-
 ```pwsh
 cmake --build --preset RelWithDebInfo --target fmt-check
 ```
+
+On macOS or Linux:
+```sh
+./.wine/cmake --build --preset wine-RelWithDebInfo --target fmt
+```
+
+Use `fmt-check` instead of `fmt` to check formatting without changing files. Replace `RelWithDebInfo` with your chosen build configuration.
 
 If the check fails, run `fmt` to apply the required formatting. Review the changes before committing.
 CI checks formatting before building on every run, including pull requests.
 
 ### Formatting in Visual Studio Code
 
-For CMake formatting in the editor, install the [cmakefmt extension](https://marketplace.visualstudio.com/items?itemName=cmakefmt.vscode-cmakefmt) and configure the project once.
-The workspace settings already point to the automatically downloaded formatter.
+On Windows, install the [cmakefmt extension](https://marketplace.visualstudio.com/items?itemName=cmakefmt.vscode-cmakefmt) and configure the project once.
+The workspace settings point to the automatically downloaded formatter.
 
 The shared formatting rules are in [.clang-format](.clang-format) and [.cmakefmt.yaml](.cmakefmt.yaml).
 

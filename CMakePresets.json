@@ -57,6 +57,49 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "MinSizeRel"
       }
+    },
+    {
+      "name": "wine-base",
+      "hidden": true,
+      "inherits": "base",
+      "condition": {
+        "type": "inList",
+        "string": "${hostSystemName}",
+        "list": ["Darwin", "Linux"]
+      },
+      "cmakeExecutable": "${sourceDir}/.wine/cmake"
+    },
+    {
+      "name": "wine-Release",
+      "displayName": "Release (Wine)",
+      "inherits": "wine-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "wine-RelWithDebInfo",
+      "displayName": "RelWithDebInfo (Wine)",
+      "inherits": "wine-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
+    },
+    {
+      "name": "wine-Debug",
+      "displayName": "Debug (Wine)",
+      "inherits": "wine-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "wine-MinSizeRel",
+      "displayName": "MinSizeRel (Wine)",
+      "inherits": "wine-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "MinSizeRel"
+      }
     }
   ],
   "buildPresets": [
@@ -82,6 +125,43 @@
       "name": "MinSizeRel",
       "displayName": "Default",
       "configurePreset": "MinSizeRel",
+      "configuration": "MinSizeRel"
+    },
+    {
+      "name": "wine-build-base",
+      "hidden": true,
+      "condition": {
+        "type": "inList",
+        "string": "${hostSystemName}",
+        "list": ["Darwin", "Linux"]
+      }
+    },
+    {
+      "name": "wine-Release",
+      "displayName": "Release (Wine)",
+      "inherits": "wine-build-base",
+      "configurePreset": "wine-Release",
+      "configuration": "Release"
+    },
+    {
+      "name": "wine-RelWithDebInfo",
+      "displayName": "RelWithDebInfo (Wine)",
+      "inherits": "wine-build-base",
+      "configurePreset": "wine-RelWithDebInfo",
+      "configuration": "RelWithDebInfo"
+    },
+    {
+      "name": "wine-Debug",
+      "displayName": "Debug (Wine)",
+      "inherits": "wine-build-base",
+      "configurePreset": "wine-Debug",
+      "configuration": "Debug"
+    },
+    {
+      "name": "wine-MinSizeRel",
+      "displayName": "MinSizeRel (Wine)",
+      "inherits": "wine-build-base",
+      "configurePreset": "wine-MinSizeRel",
       "configuration": "MinSizeRel"
     }
   ],

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+if [[ ! -f "$state/prefix/.ffnx-dotnet-ready" ]]; then
+  echo "Run bash .wine/setup.sh --accept-license first." >&2
+  exit 1
+fi
+cmake="$state/tools/cmake/cmake-4.4.3-windows-x86_64/bin/cmake.exe"
+if [[ "$platform" == osx-* ]]; then
+  # Booting Wine takes seconds, so keep its server running between commands.
+  "$wine_bin/wineserver" -p600 </dev/null >/dev/null 2>&1 || true
+  # Wine services keep the streams of the command that starts them, which makes callers
+  # wait for those to close. Start them here, detached from ours.
+  "$wine" cmd /c exit </dev/null >/dev/null 2>&1 || true
+fi
+case "${1:-}" in
+  --version|--help|-E)
+    exec "$wine" "$cmake" "$@"
+    ;;
+esac
+source "$workspace/.wine/prepare.sh"
+prepare_build
+if [[ "${1:-}" == "--preset" && $# -ge 2 ]]; then
+  preset="${2#wine-}"
+  shift 2
+  set -- --preset "$preset" -S "$workspace" -B "$workspace/.build" "$@"
+elif [[ "${1:-}" == "--build" && "${2:-}" == "--preset" && $# -ge 3 ]]; then
+  preset="${3#wine-}"
+  shift 3
+  set -- --build "$workspace/.build" --config "$preset" "$@"
+fi
+"$state/conda/bin/python" "$workspace/.wine/cmake.py" "$workspace" "$state" "$wine" "$cmake" "$@"

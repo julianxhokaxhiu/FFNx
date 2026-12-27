@@ -1,6 +1,17 @@
 {
   "search.exclude": {
-    "vcpkg": true
+    "vcpkg": true,
+    ".build": true
+  },
+  // The Wine prefix links to the filesystem root
+  "search.followSymlinks": false,
+  "files.watcherExclude": {
+    "**/.build/**": true,
+    "**/vcpkg/{buildtrees,downloads,packages}/**": true
+  },
+  "C_Cpp.files.exclude": {
+    "**/.build": true,
+    "**/vcpkg": true
   },
   "cmakefmt.executablePath": ".\\.build\\tools\\cmakefmt\\cmakefmt.exe"
 }
