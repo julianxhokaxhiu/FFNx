@@ -27,6 +27,7 @@
 #include "log.h"
 #include "gl.h"
 #include "utils.h"
+#include "texture_alias.h"
 #include "ff7/psx_menu.h"
 
 #include <xxhash.h>
@@ -166,36 +167,45 @@ uint32_t load_normal_texture(const void *data, uint32_t dataSize, const char *na
     for (int source = psx_name.empty() ? 1 : 0; source < 2 && !ret; ++source)
     {
         const char *candidate = source == 0 ? psx_name.c_str() : name;
-        for (int idx = 0; idx < mod_ext.size(); idx++)
+        char textureName[1024];
+
+        if (palette_index == uint32_t(-1))
         {
-            if (palette_index == uint32_t(-1))
-            {
-                _snprintf(filename, sizeof(filename), "%s/%s/%s.%s", basedir, tex_path.c_str(), candidate, mod_ext[idx].c_str());
-            }
-            else if ((palette_index & 0xC0000000) == 0xC0000000) // Remastered
-            {
-                _snprintf(filename, sizeof(filename), "%s/%s/%s/%u.%s", basedir, tex_path.c_str(), candidate, palette_index & 0xFFFF, mod_ext[idx].c_str());
-            }
-            else if (palette_index & 0x40000000)
-            {
-                _snprintf(filename, sizeof(filename), "%s/%s/%s_%u_%u.%s", basedir, tex_path.c_str(), candidate, (palette_index & 0x7FFF), ((palette_index & 0x3FFFFFFF) >> 15) & 0x7FFF, mod_ext[idx].c_str());
-            }
-            else
-            {
-                _snprintf(filename, sizeof(filename), "%s/%s/%s_%02i.%s", basedir, tex_path.c_str(), candidate, palette_index, mod_ext[idx].c_str());
-            }
+            _snprintf(textureName, sizeof(textureName), "%s", candidate);
+        }
+        else if ((palette_index & 0xC0000000) == 0xC0000000) // Remastered
+        {
+            _snprintf(textureName, sizeof(textureName), "%s/%u", candidate, palette_index & 0xFFFF);
+        }
+        else if (palette_index & 0x40000000)
+        {
+            _snprintf(textureName, sizeof(textureName), "%s_%u_%u", candidate, (palette_index & 0x7FFF), ((palette_index & 0x3FFFFFFF) >> 15) & 0x7FFF);
+        }
+        else
+        {
+            _snprintf(textureName, sizeof(textureName), "%s_%02i", candidate, palette_index);
+        }
 
+        for (int idx = 0; idx < mod_ext.size() && !ret; idx++)
+        {
+            _snprintf(filename, sizeof(filename), "%s/%s/%s.%s", basedir, tex_path.c_str(), textureName, mod_ext[idx].c_str());
             ret = load_texture_helper(filename, width, height, mod_ext[idx] == "png", true);
+        }
 
-            if (ret)
-            {
-                if (source == 0)
-                    gl_set->psx_portrait_textures.insert(ret);
-                name = candidate;
-                if (trace_all)
-                    ffnx_trace("Created external texture: %u from %s\n", ret, filename);
-                break;
-            }
+        std::string aliasFilename;
+        if (!ret && find_texture_alias(tex_path, textureName, aliasFilename))
+        {
+            strncpy(filename, aliasFilename.c_str(), sizeof(filename) - 1);
+            ret = load_texture_helper(filename, width, height, aliasFilename.ends_with(".png"), true);
+        }
+
+        if (ret)
+        {
+            if (source == 0)
+                gl_set->psx_portrait_textures.insert(ret);
+            name = candidate;
+            if (trace_all)
+                ffnx_trace("Created external texture: %u from %s\n", ret, filename);
         }
     }
 

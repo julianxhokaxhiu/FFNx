@@ -29,6 +29,7 @@
 #include "../cfg.h"
 #include "../common.h"
 #include "../renderer.h"
+#include "../texture_alias.h"
 #include "log.h"
 
 static void LibPngErrorCb(png_structp png_ptr, const char *error)
@@ -103,6 +104,8 @@ bimg::ImageContainer *loadPng(bx::AllocatorI *allocator, const char *filename, b
 
     if (ff8_remastered_edition && strncmp(filename, "zzz://", 6) == 0)
     {
+        std::string archiveName = filename + 6;
+
         if (strncmp(filename + 6, "textures\\", sizeof("textures\\") - 1) == 0 || strncmp(filename + 6, "textures/", sizeof("textures/") - 1) == 0)
         {
             std::string textureName = filename + 6;
@@ -134,10 +137,26 @@ bimg::ImageContainer *loadPng(bx::AllocatorI *allocator, const char *filename, b
                         ffnx_warning("Could not load external texture: %s\n", overrideFilename.c_str());
                     }
                 }
+
+                std::string aliasFilename;
+                if (find_texture_alias(*texturePath, textureName, aliasFilename))
+                {
+                    if (aliasFilename.starts_with("zzz://"))
+                    {
+                        archiveName = aliasFilename.substr(6);
+                        break;
+                    }
+
+                    ret = aliasFilename.ends_with(".png") ? loadPng(allocator, aliasFilename.c_str(), targetFormat) : loadImageContainer(allocator, aliasFilename.c_str(), targetFormat);
+                    if (ret != nullptr)
+                    {
+                        return ret;
+                    }
+                }
             }
         }
 
-        Zzz::File *zzzFile = g_FF8ZzzArchiveMain.openFile(filename + 6);
+        Zzz::File *zzzFile = g_FF8ZzzArchiveMain.openFile(archiveName.c_str());
 
         if (zzzFile == nullptr)
         {
