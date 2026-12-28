@@ -32,6 +32,10 @@
       ],
       "platform": "windows"
     },
+    {
+      "name": "freetype",
+      "default-features": false
+    },
     "imgui",
     "libpng",
     {

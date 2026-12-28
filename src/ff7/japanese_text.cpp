@@ -24,6 +24,7 @@
 #include "universal_buttons.h"
 #include "psx_japanese_font.h"
 #include "psx_japanese_text.h"
+#include "menu_font.h"
 #include <algorithm>
 #include <charconv>
 #include <string.h>
@@ -409,6 +410,7 @@ static void multibyte_load_config()
         {
             memcpy(charWidthData, default_char_width_data, sizeof(charWidthData));
             multibyte_field_linestep_q = (int)(multibyte_default_line_spacing * 4.0);
+            ff7::menu_font::clear();
             has_override = false;
             last_mtime = -1;
         }
@@ -444,6 +446,7 @@ static void multibyte_load_config()
             }
         }
 
+        ff7::menu_font::configure(config["menu_font"].as_table(), std::string(basedir) + "/data/");
         memcpy(charWidthData, new_char_width_data, sizeof(charWidthData));
         multibyte_field_linestep_q = (int)std::lround(line_spacing * 4.0);
         has_override = true;

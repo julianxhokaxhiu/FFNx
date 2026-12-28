@@ -85,6 +85,7 @@ find_package(VGMSTREAM REQUIRED)
 find_package(STACKWALKER REQUIRED)
 find_package(pugixml CONFIG REQUIRED)
 find_package(PNG REQUIRED)
+find_package(Freetype REQUIRED)
 find_package(directxtex CONFIG REQUIRED)
 find_package(mimalloc CONFIG REQUIRED)
 find_package(imgui CONFIG REQUIRED)
@@ -178,6 +179,7 @@ target_link_libraries(
   strmiids
   ZLIB::ZLIB
   PNG::PNG
+  Freetype::Freetype
   Microsoft::DirectXTex
   mimalloc-static
   imgui::imgui

@@ -34,6 +34,7 @@
 
 #include "../ff7/widescreen.h"
 #include "../ff7/psx_mode.h"
+#include "../ff7/menu_font.h"
 #include "../ff7/world/world.h"
 #include "../ff7/field/kawai_eyetx.h"
 #include "../ff8/texture_packer.h"
@@ -552,6 +553,24 @@ void gl_draw_indexed_primitive(uint32_t primitivetype, uint32_t vertextype, stru
     newRenderer.doModulateAlpha(true);
 
     newRenderer.isSmoothSkinning(false);
+
+    // Sorted text reaches this point as independent triangles. Let the menu
+    // font replace only mapped cells, after the normal draw state is set.
+    if (!ff8 && ff7::menu_font::active() && !ff7_psx_mode && (mode == MODE_MENU || mode == MODE_MAIN_MENU) && vertextype == TLVERTEX && primitivetype == PT_TRIANGLES && !normals && !lightdata && current_state.texture_set && !current_state.fb_texture)
+    {
+        VOBJ(texture_set, texture_set, current_state.texture_set);
+        if (VREF(texture_set, tex_header))
+        {
+            VOBJ(tex_header, tex_header, VREF(texture_set, tex_header));
+            const char *name = VREF(tex_header, file.pc_name);
+            if (uintptr_t(name) > 32 && ff7::menu_font::draw(name, vertices, vertexcount, indices, count, uint16_t(current_state.texture_handle), current_state.texture_filter))
+            {
+                stats.vertex_count += count;
+                current_state.texture_filter = saved_texture_filter;
+                return;
+            }
+        }
+    }
 
     //// upload vertex data
     newRenderer.bindVertexBuffer(vertices, normals, vertexcount);

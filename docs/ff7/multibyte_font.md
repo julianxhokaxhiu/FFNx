@@ -88,6 +88,98 @@ The file is hot-reloaded when its modification time changes, checked at most onc
 Invalid edits leave the last valid configuration active. If the file or a page entry is omitted,
 the built-in defaults remain active. The same overrides are available to the Japanese edition.
 
+## Optional Hangul menu font
+
+A Korean translation can render individual precomposed Hangul syllables directly
+from an outline font at the existing render scale. This applies to FF7 title
+and menu text on the Japanese or multibyte font path. It is disabled by default
+and does not apply to PSX mode, field dialogue, battle text or FF8.
+
+Place a scalable Unicode font in the game's `data` directory and add a mapping
+to `data/FFNx.multibyte.toml`. For example, a pack that encodes 저장 at slots
+`84` and `6F` and 선 at `FA 07` could use the following settings.
+
+```toml
+[menu_font]
+file = "PretendardVariable.ttf"
+weight = 600
+
+[menu_font.glyphs]
+"84" = 0xC800
+"6F" = 0xC7A5
+"FA07" = 0xC120
+```
+
+- Supply the font separately. Use a file name only, up to 32 MiB. The optional
+  weight defaults to 600 and selects the `wght` axis when available.
+- Keys are two or four hexadecimal digits in encoded byte order. Values are
+  Unicode integers from U+AC00 through U+D7A3. Map only text slots in your pack.
+  Leave spaces, controls, button prompts and icons unmapped. Multiple slots can
+  share one syllable.
+- Keep the original sheets and widths. Advances, word spaces and window sizing
+  still come from the game and the pack. The renderer snaps each glyph origin
+  to the render grid without rounding the accumulated pen position.
+- Font tiles are cached separately for 16- and 20-unit cells. Unmapped slots,
+  missing outlines and cells too narrow for the full glyph and its shadow use
+  the existing sheet. In particular, check narrow slots on the Japanese
+  executable before assigning Hangul to them.
+- To compare in game, open a menu with mixed mapped and unmapped characters.
+  Remove the menu font section and its glyph table, save and reopen the menu.
+  Check that icons, text colors, line breaks and cursor positions stay in place.
+  The existing configuration reload also refreshes the font. Touch the TOML
+  file after replacing the font file alone.
+
+### Optional per-glyph profiles
+
+A translation pack can tune a few glyphs without rebuilding FFNx or changing
+text layout. Add `profiles = "ko-vector.kfp"` under `[menu_font]`, **before**
+`[menu_font.glyphs]`, and put the file next to the outline font. Omit the key
+to use the default rasterizer. Reopen the game or touch the TOML file after
+replacing the profile table so both tile caches are rebuilt.
+
+A rule applies only to the specified font bytes, configured weight, Unicode
+syllable and rasterized cell size in pixels. For example, at 3x scale, the
+16- and 20-unit cells use 48 and 60 pixels respectively. A missing rule uses
+the default settings. A missing, damaged or mismatched table logs a warning
+and leaves the default renderer active. No table, font or glyph list is
+compiled into FFNx.
+
+The binary KFP1 format uses unsigned little-endian integers. The 16-byte
+header holds the ASCII magic `KFP1`, a 32-bit font tag, the 16-bit weight,
+the 16-bit record count and a 32-bit tag of the record bytes. Each record is
+a 16-bit Hangul code point (U+AC00 through U+D7A3), 8-bit cell size (16–192)
+and 8-bit profile ID (1–11). Sort by cell size, then code point, with no
+duplicate keys or trailing bytes. Both tags use 32-bit FNV-1a to detect
+accidental mismatches. A zero-record table clears all rules.
+
+- Profile 1 disables hinting for that glyph.
+- Profiles 2–6 and 11 adjust partial edge coverage with peak changes of
+  +16, −16, +32, −32, +48 and −48 respectively. They preserve the shadow mask.
+- Profiles 7–10 use +16, +32, +48 and +64, with an additional check to keep
+  each row's outer edges in place at brightness thresholds 96 and 150.
+
+For a local test, the following Python example disables hinting on one mapped
+syllable at one size. Adjust it for the font, weight and mapping in the pack.
+Run it in a staging directory containing the font. Check both menu sizes,
+shadow clearance and adjacent characters in game before shipping any rules.
+
+```python
+from pathlib import Path
+from struct import pack
+
+def tag(data):
+    value = 2166136261
+    for byte in data:
+        value = ((value ^ byte) * 16777619) & 0xffffffff
+    return value
+
+font = Path("PretendardVariable.ttf").read_bytes()
+rules = [(48, ord("장"), 1)]  # (cell pixels, Unicode, profile)
+data = b"".join(pack("<HBB", code, side, profile) for side, code, profile in sorted(rules))
+header = pack("<4sIHHI", b"KFP1", tag(font), 600, len(rules), tag(data))
+Path("ko-vector.kfp").write_bytes(header + data)
+```
+
 ## What ff7_multibyte_font does NOT do
 
 - **Name-entry screen**: the 3-mode (hiragana/katakana/eisuu) name-entry screen stays gated
