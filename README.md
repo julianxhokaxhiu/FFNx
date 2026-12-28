@@ -114,7 +114,7 @@ For a more in-depth documentation feel free to visit the [docs/](docs/) folder.
 | :--------------------------------------------------------------------------------------------------: |
 | ![Final Fantasy VII running on Vulkan](.screens/ff7.png)                                             |
 | ![Final Fantasy VIII running on Vulkan](.screens/ff8.png)                                            |
-| [![Final Fantasy VIII Worldmap graphical patches](.screens/ff8-worldmap-official-release-vs-ffnx.png)](https://imgsli.com/MTg5NjQ2) |
+| ![Final Fantasy VIII Worldmap graphical patches](.screens/ff8-worldmap-official-release-vs-ffnx.png) |
 
 ## Tech Stack
 
