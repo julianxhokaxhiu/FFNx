@@ -2,6 +2,10 @@
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.2...master
 
+## FF8 Remastered
+
+- External textures: Use the Japanese textures of the Remastered archive when playing in Japanese, like the red Gerogero and the red armbands of General Caraway and the D-District Prison warden ( https://github.com/julianxhokaxhiu/FFNx/pull/1163 )
+
 # 1.26.2
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.1...1.26.2
