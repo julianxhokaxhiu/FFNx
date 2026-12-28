@@ -3415,6 +3415,8 @@ extern "C"
             _strlwr(dllName);
 
             bool macOsLauncher = isMacOSLauncher();
+            bool steam_achievements = enable_steam_achievements && !macOsLauncher;
+            enable_steam_achievements = false;
 
             if (!ff8)
             {
@@ -3448,7 +3450,7 @@ extern "C"
                         ffnx_trace("Detected Steam 2013 edition.\n");
 
                         steam_edition = true;
-                        enable_steam_achievements = !macOsLauncher;
+                        enable_steam_achievements = steam_achievements;
 
                         if (macOsLauncher)
                             replace_function(getProcessEntryPoint(), (void *)common_externals.start);
@@ -3623,7 +3625,7 @@ extern "C"
                     ffnx_trace("Detected Steam 2013 edition.\n");
 
                     steam_edition = true;
-                    enable_steam_achievements = !macOsLauncher;
+                    enable_steam_achievements = steam_achievements;
 
                     if (macOsLauncher)
                         replace_function(getProcessEntryPoint(), (void *)ff8_externals.start);
