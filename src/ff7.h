@@ -3077,6 +3077,10 @@ struct ff7_externals
     void (*make_field_tex_header_pal)(struct ff7_tex_header *);
     void (*make_field_tex_header)(struct ff7_tex_header *);
     struct ff7_graphics_object *(*_load_texture)(uint32_t, uint32_t, struct struc_3 *, char *, void *);
+    uint32_t load_texture_sub_670496;
+    uint32_t load_texture_sub_688AA9;
+    uint32_t find_texture_format_sub_6866DE;
+    uint32_t match_texture_format_sub_686C89;
     uint32_t read_field_background_data;
     WORD *layer2_end_page;
     uint32_t create_d3d2_indexed_primitive;

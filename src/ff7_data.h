@@ -407,6 +407,10 @@ inline void ff7_find_externals(struct ff7_game_obj *game_object)
     ff7_externals.make_field_tex_header_pal = (void (*)(ff7_tex_header *))get_relative_call(ff7_externals.field_load_textures, 0x21F);
     ff7_externals.make_field_tex_header = (void (*)(ff7_tex_header *))get_relative_call(ff7_externals.field_load_textures, 0x23C);
     ff7_externals._load_texture = (ff7_graphics_object * (*)(uint32_t, uint32_t, struc_3 *, char *, void *)) get_relative_call(ff7_externals.field_load_textures, 0x2F8);
+    ff7_externals.load_texture_sub_670496 = get_relative_call((uint32_t)ff7_externals._load_texture, 0x13F);
+    ff7_externals.load_texture_sub_688AA9 = get_relative_call(ff7_externals.load_texture_sub_670496, 0xE1);
+    ff7_externals.find_texture_format_sub_6866DE = get_relative_call(ff7_externals.load_texture_sub_688AA9, 0x31);
+    ff7_externals.match_texture_format_sub_686C89 = get_absolute_value(ff7_externals.find_texture_format_sub_6866DE, 0x204);
 
     ff7_externals.read_field_background_data = get_relative_call(ff7_externals.field_sub_60DCED, 0x8B);
     ff7_externals.layer2_end_page = (WORD *)get_absolute_value(ff7_externals.read_field_background_data, 0x788);

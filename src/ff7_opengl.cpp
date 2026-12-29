@@ -218,6 +218,9 @@ void ff7_init_hooks(struct game_obj *_game_object)
     replace_function(ff7_externals.load_p_file, load_p_file);
     replace_function(common_externals.load_tex_file, load_tex_file);
 
+    // The game reads pc_name as maxbitsperpixel: compare it unsigned, for names above 2 GB (jg -> ja)
+    patch_code_byte(ff7_externals.match_texture_format_sub_686C89 + 0xCA, 0x87);
+
     replace_function(ff7_externals.field_load_textures, ff7::field::field_load_textures);
     replace_function(ff7_externals.field_layer1_pick_tiles, ff7::field::field_layer1_pick_tiles);
     replace_function(ff7_externals.field_layer2_pick_tiles, ff7::field::field_layer2_pick_tiles);
