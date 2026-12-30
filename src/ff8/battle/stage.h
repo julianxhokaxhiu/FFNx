@@ -60,5 +60,6 @@ struct Stage
     std::vector<FF8StageQuad> quads;
 };
 
+void ff8_battle_stage_init();
 bool ff8_battle_stage_parse_geometry(const uint8_t *stage_data, size_t stage_data_size, Stage &stage);
 bool ff8_battle_state_save_texture(const Stage &stage, const Tim &tim, const char *filename);

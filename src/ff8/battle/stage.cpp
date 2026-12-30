@@ -22,11 +22,76 @@
 /****************************************************************************/
 
 #include "stage.h"
+#include "../../ff8.h"
+#include "../../globals.h"
 #include "../../image/tim.h"
 #include "../../log.h"
+#include "../../patch.h"
 
+#include <algorithm>
 #include <set>
 #include <unordered_map>
+
+struct StagePalettes
+{
+    int16_t *vram_rect;
+    const uint16_t **pixels;
+    const uint32_t *base_color;
+};
+
+static StagePalettes stage37_palettes, stage142_palettes;
+
+// On PSX the stages of the final fights upload their palettes, then draw a transparent rectangle over them in VRAM.
+// The PC version only draws on the screen, so the rectangle is applied to the palettes before their upload.
+template <const StagePalettes &palettes> static void ff8_battle_stage_shade_palettes(int percent, int16_t texture_page, int16_t row_count)
+{
+    constexpr int width = 256, height = 16;
+    static uint16_t shaded[width * height];
+    uint8_t color[4];
+
+    ff8_externals.gte_depth_cue_color_sub_56CA00(palettes.base_color, percent, color);
+    std::copy_n(*palettes.pixels, width * height, shaded);
+
+    const int sign = (texture_page & 0x60) == 0x40 ? -1 : 1;
+
+    for (int row = 0; row < row_count; ++row)
+    {
+        // The first color of each palette is the transparent one
+        for (int column = 1; column < width; ++column)
+        {
+            uint16_t &pixel = shaded[row * width + column];
+            uint16_t result = pixel & 0x8000;
+
+            for (int channel = 0; channel < 3; ++channel)
+            {
+                const int shift = channel * 5;
+                result |= std::clamp(((pixel >> shift) & 0x1F) + sign * (color[channel] >> 3), 0, 0x1F) << shift;
+            }
+
+            pixel = result;
+        }
+    }
+
+    ((void *(*)(int16_t *, uint16_t *))ff8_externals.sub_505DF0)(palettes.vram_rect, shaded);
+}
+
+static StagePalettes ff8_battle_stage_get_palettes(uint32_t shade_palettes)
+{
+    return {
+        (int16_t *)get_absolute_value(shade_palettes, 0x8),
+        (const uint16_t **)get_absolute_value(shade_palettes, 0x1),
+        (const uint32_t *)get_absolute_value(shade_palettes, 0x5B),
+    };
+}
+
+void ff8_battle_stage_init()
+{
+    stage37_palettes = ff8_battle_stage_get_palettes(ff8_externals.battle_stage37_shade_palettes_sub_518D30);
+    stage142_palettes = ff8_battle_stage_get_palettes(ff8_externals.battle_stage142_shade_palettes_sub_5127B0);
+
+    replace_function(ff8_externals.battle_stage37_shade_palettes_sub_518D30, ff8_battle_stage_shade_palettes<stage37_palettes>);
+    replace_function(ff8_externals.battle_stage142_shade_palettes_sub_5127B0, ff8_battle_stage_shade_palettes<stage142_palettes>);
+}
 
 const uint8_t *ff8_battle_stage_search_model(const uint8_t *stage_data, size_t stage_data_size, std::list<uint32_t> &model_offsets)
 {

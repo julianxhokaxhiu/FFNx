@@ -1669,6 +1669,7 @@ struct ff8_externals
     uint32_t sub_4BECC0;
     uint32_t (*get_character_width)(uint32_t);
     struct ff8_graphics_object **swirl_texture1;
+    void (*battle_screen_feedback_draw_sub_56D5F0)(uint32_t, uint32_t, uint32_t, uint32_t, float, uint32_t, int);
     uint32_t sub_48D0A0;
     uint32_t open_lzs_image;
     uint32_t (*credits_open_file)(char *, char *);
@@ -2153,6 +2154,9 @@ struct ff8_externals
     uint32_t load_magic_data_sub_571900;
     uint32_t sub_47D890;
     uint32_t sub_505DF0;
+    uint32_t battle_stage37_shade_palettes_sub_518D30;
+    uint32_t battle_stage142_shade_palettes_sub_5127B0;
+    void (*gte_depth_cue_color_sub_56CA00)(const uint32_t *, int, uint8_t *);
     uint32_t sub_4A94D0;
     uint32_t sub_4BCBE0;
     uint32_t battle_menu_draw_inline_command_list_sub_4BCCD0;
