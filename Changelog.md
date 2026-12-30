@@ -2,6 +2,10 @@
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.2...master
 
+## FF8 Remastered
+
+- Renderer: Fix wrong colors on battle stages when their palettes change, like the sky of the final fight ( https://github.com/julianxhokaxhiu/FFNx/pull/1176 )
+
 # 1.26.2
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.1...1.26.2
