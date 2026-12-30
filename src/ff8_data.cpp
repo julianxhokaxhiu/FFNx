@@ -565,6 +565,7 @@ void ff8_find_externals()
     ff8_externals.swirl_sub_56D1D0 = get_relative_call(ff8_externals.battle_main_loop, 0x285);
     ff8_externals.swirl_sub_56D390 = get_relative_call(ff8_externals.swirl_sub_56D1D0, 0x2A);
     ff8_externals.swirl_texture1 = (ff8_graphics_object **)get_absolute_value(ff8_externals.swirl_sub_56D1D0, 0x1);
+    ff8_externals.battle_screen_feedback_draw_sub_56D5F0 = (void (*)(uint32_t, uint32_t, uint32_t, uint32_t, float, uint32_t, int))get_relative_call(ff8_externals.swirl_sub_56D1D0, 0x55);
 
     ff8_externals.sub_45D610 = get_relative_call(ff8_externals.sub_52FE80, 0x90);
     ff8_externals.sub_45D080 = get_relative_call(ff8_externals.sub_45D610, 0x5);

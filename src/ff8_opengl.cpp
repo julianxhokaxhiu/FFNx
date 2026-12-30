@@ -773,6 +773,20 @@ void swirl_sub_56D390(uint32_t x, uint32_t y, uint32_t w, uint32_t h)
     last_tex_header = tex_header;
 }
 
+// The game copies the picture shown on the screen, which still holds the previous feedback: this is what leaves a trail
+void ff8_battle_screen_feedback(uint32_t x, uint32_t y, uint32_t w, uint32_t h, float depth, int expand_border)
+{
+    static uint32_t next_frame = 0;
+
+    if (frame_counter == next_frame)
+        ff8_externals.battle_screen_feedback_draw_sub_56D5F0(x, y, w, h, depth, 0x55FFFFFF, expand_border);
+    else
+        ((void (*)(uint32_t, uint32_t, uint32_t, uint32_t, float, int))ff8_externals.swirl_sub_56D1D0)(x, y, w, h, depth, expand_border);
+
+    swirl_sub_56D390(x, y, w, h);
+    next_frame = frame_counter + 1;
+}
+
 static void ff8_swirl_draw_wipe(ff8_graphics_object *graphics_object, ff8_game_obj *game_object)
 {
     nvertex *vertices = reinterpret_cast<nvertex *>(graphics_object->field_74);
@@ -1986,6 +2000,7 @@ void ff8_init_hooks(struct game_obj *_game_object)
     }
 
     replace_function(ff8_externals.swirl_sub_56D390, swirl_sub_56D390);
+    replace_call(ff8_externals.battle_main_loop + 0x285, ff8_battle_screen_feedback);
     patch_code_byte(ff8_externals.swirl_wipe_init + 0x42, 0xA); // Native smooth 2D quads instead of smooth lines.
     replace_call(ff8_externals.swirl_wipe_draw + 0x14, reinterpret_cast<void *>(ff8_externals.swirl_allocate_quads));
     replace_call(ff8_externals.swirl_wipe_draw + 0x1B6, ff8_swirl_draw_wipe);

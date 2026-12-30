@@ -1669,6 +1669,7 @@ struct ff8_externals
     uint32_t sub_4BECC0;
     uint32_t (*get_character_width)(uint32_t);
     struct ff8_graphics_object **swirl_texture1;
+    void (*battle_screen_feedback_draw_sub_56D5F0)(uint32_t, uint32_t, uint32_t, uint32_t, float, uint32_t, int);
     uint32_t sub_48D0A0;
     uint32_t open_lzs_image;
     uint32_t (*credits_open_file)(char *, char *);
