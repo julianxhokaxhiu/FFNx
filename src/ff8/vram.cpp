@@ -908,7 +908,8 @@ int ff8_write_palette_to_driver(int source_offset, int size, uint32_t *source_rg
                 {
                     continue;
                 }
-                if (remastered_battle_texture::shouldPreservePalette(identifiedTexture.name()))
+                // Without a replacement image, the original one needs the palette requested by the game
+                if (identifiedTexture.mod() == nullptr || remastered_battle_texture::shouldPreservePalette(identifiedTexture.name()))
                 {
                     break;
                 }
