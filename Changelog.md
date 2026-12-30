@@ -4,7 +4,7 @@
 
 ## FF8
 
-- Widescreen: Fix battle shadows, spell effects and the characters targeted by spells like Cure being drawn above the ground when using 16:9 or 16:10 ( https://github.com/julianxhokaxhiu/FFNx/issues/1050 )
+- Widescreen: Fix battle shadows, spell effects and the characters targeted by spells like Cure being drawn above the ground when using 16:9 or 16:10 ( https://github.com/julianxhokaxhiu/FFNx/pull/1177 )
 
 # 1.26.2
 
