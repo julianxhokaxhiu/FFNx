@@ -25,6 +25,7 @@
 #include "battle/ui.h"
 #include "battle/effects.h"
 #include "battle/precise_bones.h"
+#include "battle/stage.h"
 
 void ff8_battle_init()
 {
@@ -38,6 +39,8 @@ void ff8_battle_init()
     ff8_battle_anim_set_init();
     ff8_battle_ui_init();
     ff8_battle_effects_init();
+    // Palettes of the final stages, shaded by the game in VRAM on PSX
+    ff8_battle_stage_init();
     // Party models and weapons drawn from full precision bone transforms
     ff8_battle_precise_bones_init();
 }
