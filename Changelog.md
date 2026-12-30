@@ -4,6 +4,7 @@
 
 ## FF8
 
+- Renderer: Restore the final fight's stage getting darker as the boss loses HP, and its red sky effect ( https://github.com/julianxhokaxhiu/FFNx/pull/1174 )
 - Renderer: Restore the trail left by moving objects in the final fight, Eden and other battle effects ( https://github.com/julianxhokaxhiu/FFNx/pull/1174 )
 
 # 1.26.2
