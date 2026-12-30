@@ -2,6 +2,10 @@
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.2...master
 
+## FF8
+
+- Renderer: Restore the final fight's stage getting darker as the boss loses HP, and its red sky effect ( https://github.com/julianxhokaxhiu/FFNx/pull/1175 )
+
 # 1.26.2
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.1...1.26.2
