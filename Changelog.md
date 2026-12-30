@@ -2,6 +2,10 @@
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.2...master
 
+## FF8
+
+- Renderer: Restore the trail left by moving objects in the final fight, Eden and other battle effects ( https://github.com/julianxhokaxhiu/FFNx/pull/1174 )
+
 # 1.26.2
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.1...1.26.2
