@@ -261,10 +261,20 @@ void *ff8_engine_set_wide_viewport(int x, int y, int w, int h)
     *ff8_externals.current_viewport_width_dword_1A77654 = viewport_width;
     *ff8_externals.current_viewport_height_dword_1A77650 = viewport_height;
 
-    *ff8_externals.ssigpu_viewport_x_dword_1CA89D8 = x;
-    *ff8_externals.ssigpu_viewport_y_dword_1CA89DC = y;
-    *ff8_externals.ssigpu_viewport_width_dword_B7CBF8 = w;
-    *ff8_externals.ssigpu_viewport_height_dword_B7CBFC = h;
+    int ssigpu_x = x, ssigpu_y = y, ssigpu_width = w, ssigpu_height = h;
+    if (getmode()->driver_mode == MODE_BATTLE && h < static_cast<int>(game_height))
+    {
+        // Enlarge the whole letterboxed battle picture to the screen height: stage, models, shadows and effects must keep the same projection.
+        ssigpu_width = 2 * static_cast<int>(std::lround(w * wide_viewport_height / (2.0 * h)));
+        ssigpu_height = wide_viewport_height;
+        ssigpu_x = wide_viewport_x + (wide_viewport_width - ssigpu_width) / 2;
+        ssigpu_y = wide_viewport_y;
+    }
+
+    *ff8_externals.ssigpu_viewport_x_dword_1CA89D8 = ssigpu_x;
+    *ff8_externals.ssigpu_viewport_y_dword_1CA89DC = ssigpu_y;
+    *ff8_externals.ssigpu_viewport_width_dword_B7CBF8 = ssigpu_width;
+    *ff8_externals.ssigpu_viewport_height_dword_B7CBFC = ssigpu_height;
 
     if (w >= 540 || h >= 380)
     {
@@ -297,8 +307,6 @@ void *ff8_swirl_set_wide_viewport(int x, int y, int w, int h)
 }
 
 static bool ff8_battle_stage_projection = false;
-static void **ff8_battle_active_effect = nullptr;
-static void *ff8_the_end_effect = nullptr;
 
 int ff8_battle_stage_draw(uint32_t *model, int descriptor, int depth_table, int depth_shift, int output)
 {
@@ -317,20 +325,15 @@ int16_t ff8_battle_world_calc_zoom(int16_t *descriptor, int16_t **vertices, uint
     const int16_t clip_height = descriptor[13];
     int16_t *const source_begin = *vertices;
     uint32_t *const projected_begin = *projected_vertices;
-    // The End's custom scenery uses native Y projection; its actors must use the same coordinates.
-    const bool native_vertical_projection = ff8_battle_active_effect != nullptr && *ff8_battle_active_effect == ff8_the_end_effect;
 
     if (getmode_cached()->driver_mode == MODE_BATTLE)
     {
         const int wide_right = wide_viewport_x + wide_viewport_width;
-        const int half_bottom = static_cast<int>(ceil((wide_viewport_y + wide_viewport_height) / 2.0));
         const int half_left = static_cast<int>(floor((wide_viewport_x - wide_viewport_width) / 2.0));
         const int half_right = static_cast<int>(ceil((wide_right + wide_viewport_width) / 2.0));
 
         descriptor[10] = static_cast<int16_t>(half_left);
         descriptor[12] = static_cast<int16_t>(half_right - half_left);
-        if (descriptor[11] + descriptor[13] < half_bottom)
-            descriptor[13] = static_cast<int16_t>(half_bottom - descriptor[11]);
     }
 
     const int16_t result = ff8_externals.world_calc_zoom_sub_50F900(descriptor, vertices, projected_vertices);
@@ -382,31 +385,8 @@ int16_t ff8_battle_world_calc_zoom(int16_t *descriptor, int16_t **vertices, uint
             }
         }
     }
-    if (getmode_cached()->driver_mode == MODE_BATTLE && clip_height == 216 && !native_vertical_projection)
-    {
-        const int clip_top = 8 * descriptor[11];
-        const int source_height = 8 * clip_height;
-        const int target_height = 4 * (wide_viewport_y + wide_viewport_height) - clip_top;
-
-        for (uint32_t *projected = projected_begin; projected < *projected_vertices; projected += 2)
-        {
-            const int projected_y = static_cast<int16_t>(*projected >> 16);
-            int scaled_y = static_cast<int>(round(clip_top + (projected_y - clip_top) * static_cast<double>(target_height) / source_height));
-            if (ff8_battle_stage_projection)
-            {
-                const int target_center = clip_top + target_height / 2;
-                scaled_y = static_cast<int>(round(target_center + (scaled_y - target_center) * static_cast<double>(target_height) / source_height));
-            }
-            if (scaled_y < -32768)
-                scaled_y = -32768;
-            if (scaled_y > 32767)
-                scaled_y = 32767;
-            *projected = (*projected & 0xFFFF) | (static_cast<uint32_t>(static_cast<uint16_t>(scaled_y)) << 16);
-        }
-    }
     descriptor[10] = clip_x;
     descriptor[12] = clip_width;
-    descriptor[13] = clip_height;
 
     return result;
 }
@@ -531,8 +511,9 @@ struct ff8_battle_packet_viewport
 
 static ff8_battle_packet_viewport ff8_battle_get_packet_viewport(int units)
 {
+    // The battle draw environment is 320x216, which SSIGPU scales to its viewport.
     const double scale_x = 320.0 * units / *ff8_externals.ssigpu_viewport_width_dword_B7CBF8;
-    const double scale_y = 240.0 * units / *ff8_externals.ssigpu_viewport_height_dword_B7CBFC;
+    const double scale_y = 216.0 * units / *ff8_externals.ssigpu_viewport_height_dword_B7CBFC;
     const int x = *ff8_externals.ssigpu_viewport_x_dword_1CA89D8;
     const int y = *ff8_externals.ssigpu_viewport_y_dword_1CA89DC;
     return {static_cast<int>(floor((wide_viewport_x - x) * scale_x)), static_cast<int>(floor((wide_viewport_y - y) * scale_y)), static_cast<int>(ceil((wide_viewport_x + wide_viewport_width - x) * scale_x)), static_cast<int>(ceil((wide_viewport_y + wide_viewport_height - y) * scale_y))};
@@ -629,8 +610,6 @@ static uint32_t ff8_battle_submit_wide_flash(int *ordering_table, uint32_t *pack
 static void ff8_the_end_widescreen_init()
 {
     const uint32_t effect = ff8_externals.func_off_battle_effects_C81774[FF8BattleEffect::TheEnd];
-    ff8_the_end_effect = reinterpret_cast<void *>(get_absolute_value(effect, 0xB));
-    ff8_battle_active_effect = reinterpret_cast<void **>(get_absolute_value(ff8_externals.battle_magic_effect_start_call, 0x7));
     ff8_battle_store_triangle = reinterpret_cast<decltype(ff8_battle_store_triangle)>(get_relative_call(effect, 0x1802));
     ff8_battle_store_fourth = reinterpret_cast<decltype(ff8_battle_store_fourth)>(get_relative_call(effect, 0x1AD5));
     ff8_battle_submit_unprojected_quad = reinterpret_cast<decltype(ff8_battle_submit_unprojected_quad)>(get_relative_call(effect, 0x9082));
@@ -673,15 +652,6 @@ void ff8_widescreen_hook_init()
         replace_call(ff8_externals.swirl_enter + 0x111, ff8_swirl_set_wide_viewport);
         replace_call(ff8_externals.sub_5099D0 + 0xCD, ff8_battle_world_calc_zoom);
         replace_call(ff8_externals.sub_500870 + 0x760 + 0x15E, ff8_battle_stage_draw);
-
-        const uint32_t battle_stage_init = get_relative_call(ff8_externals.sub_500870, 0x13);
-        const uint32_t battle_height = (wide_viewport_y + wide_viewport_height) / 2;
-        patch_code_int(battle_stage_init + 0x21, battle_height);
-        patch_code_int(battle_stage_init + 0x39, battle_height);
-        patch_code_int(battle_stage_init + 0x51, battle_height);
-        patch_code_short(battle_stage_init + 0x85, battle_height);
-        patch_code_int(battle_stage_init + 0x90, battle_height);
-        patch_code_short(battle_stage_init + 0xD3, battle_height);
 
         const uint32_t worldmap_draw_models = get_relative_call(ff8_externals.worldmap_with_fog_sub_53FAC0, 0x267);
         const uint32_t worldmap_draw_model = get_relative_call(worldmap_draw_models, 0x5E5);
@@ -839,7 +809,7 @@ void ff8_widescreen_adjust_vertices(uint32_t mode, uint32_t vertextype, struct n
         if (is_quad_batch)
         {
             // A full-width strip is not a full-screen flash (The End's cinema bars share these batches).
-            const float screen_height = *ff8_externals.ssigpu_viewport_height_dword_B7CBFC * (216.0f / 240.0f);
+            const float screen_height = *ff8_externals.ssigpu_viewport_height_dword_B7CBFC - 1.0f;
             for (uint32_t base = 0; base < vertexcount; base += 4)
             {
                 // Native packets without projection depths use RHW=1; do not widen batched 3D scenery.
