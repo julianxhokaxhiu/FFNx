@@ -285,6 +285,12 @@ void ff8_find_externals()
 
     ff8_externals.sub_47D890 = get_relative_call(ff8_externals.sub_506CF0, 0x59);
     ff8_externals.sub_505DF0 = get_relative_call(ff8_externals.sub_506CF0, 0xAA);
+    const uint32_t battle_stage_dispatch = get_relative_call(ff8_externals.sub_506CF0, 0x54);
+    const uint32_t battle_stage37 = get_relative_call(battle_stage_dispatch, 0x22C);
+    const uint32_t battle_stage142 = get_relative_call(battle_stage_dispatch, 0x7EA);
+    ff8_externals.battle_stage37_shade_palettes_sub_518D30 = get_relative_call(get_relative_call(battle_stage37, 0x126), 0x22);
+    ff8_externals.battle_stage142_shade_palettes_sub_5127B0 = get_relative_call(get_relative_call(battle_stage142, 0x122), 0x25);
+    ff8_externals.gte_depth_cue_color_sub_56CA00 = (void (*)(const uint32_t *, int, uint8_t *))get_relative_call(ff8_externals.battle_stage142_shade_palettes_sub_5127B0, 0x5F);
     ff8_externals.sub_4A94D0 = get_relative_call(ff8_externals.sub_47D890, 0x9);
     ff8_externals.sub_4BCBE0 = get_relative_call(ff8_externals.sub_4A94D0, 0x1E0);
     ff8_externals.battle_menu_draw_inline_command_list_sub_4BCCD0 = get_absolute_value(ff8_externals.sub_4BCBE0, 0x82);
