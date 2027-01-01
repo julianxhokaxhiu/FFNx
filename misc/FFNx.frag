@@ -23,7 +23,7 @@
 // This shader is always used for 2D elements.
 // This shader is used for 3D elements when advanced lighting is disabled.
 
-$input v_color0, v_texcoord0, v_position0, v_normal0, v_normal1, v_gameLight0
+$input v_color0, v_texcoord0, v_position0, v_normal0, v_normal1, v_gameLight0, v_texBounds0
 
 #include <bgfx/bgfx_shader.sh>
 #include "FFNx.common.sh"
@@ -96,6 +96,7 @@ uniform vec4 kawaiColorOffset;
 #define isPSXWorld WMFlags.z > 0.0
 #define isPSXWorldRadar (WMFlags.w > 0.5 && WMFlags.w < 1.5)
 #define isPSXWorldMeteor WMFlags.w > 1.5
+#define hasTexBounds max(v_texBounds0.z, v_texBounds0.w) > 0.0
 
 vec4 FilterPSXWorldMeteorEdge(vec4 originalColor, vec2 coordinates)
 {
@@ -116,6 +117,35 @@ vec4 FilterPSXWorldMeteorEdge(vec4 originalColor, vec2 coordinates)
         mix(toGamma(c01.rgb), toGamma(c11.rgb), weight.x), weight.y);
     float alpha = mix(mix(c00.a, c10.a, weight.x), mix(c01.a, c11.a, weight.x), weight.y);
     return vec4(toLinear(rgb), alpha);
+}
+
+// Averages the texels a pixel covers, without leaving the texture area of its face (bounds: min UV, max UV).
+// Nearest sampling takes a single one of them, a different one at each movement.
+vec4 SampleFaceTexels(vec2 coordinates, vec4 bounds, vec2 dx, vec2 dy)
+{
+    // The texel at the center decides the transparency, so cutouts keep their shape.
+    vec4 result = texture2DGrad(tex_0, clamp(coordinates, bounds.xy, bounds.zw), dx * 0.25, dy * 0.25);
+    vec2 dimensions = vec2(textureSize(tex_0, 0));
+    vec2 halfPixel = (abs(dx) + abs(dy)) * 0.5;
+    vec2 first = floor(clamp(coordinates - halfPixel, bounds.xy, bounds.zw) * dimensions);
+    vec2 last = floor(clamp(coordinates + halfPixel, bounds.xy, bounds.zw) * dimensions);
+    if (result.a == 0.0 || all(equal(first, last))) return result;
+
+    // Two samples per texel in each direction: a tilted face has many texels per pixel in one of them
+    vec2 texels = vec2(length(dx * dimensions), length(dy * dimensions));
+    vec2 count = clamp(ceil(texels * 2.0), vec2_splat(4.0), vec2_splat(16.0));
+    vec4 sum = vec4_splat(0.0);
+    for (float y = 0.5; y < count.y; y += 1.0)
+    {
+        for (float x = 0.5; x < count.x; x += 1.0)
+        {
+            vec2 position = coordinates + dx * (x / count.x - 0.5) + dy * (y / count.y - 0.5);
+            vec4 texel = texture2DGrad(tex_0, clamp(position, bounds.xy, bounds.zw), dx / count.x, dy / count.y);
+            if (texel.a > 0.0) sum += vec4(texel.rgb, 1.0);
+        }
+    }
+    if (sum.a > 0.0) result.rgb = sum.rgb / sum.a;
+    return result;
 }
 
 void main()
@@ -152,6 +182,9 @@ void main()
 
         // This stanza pertains to 2D textures (aside from YUV movies) and textures on 3D objects if advanced lighting is disabled
         vec4 texture_color = texture2D(tex_0, v_texcoord0.xy);
+        vec2 texcoordDx = dFdx(v_texcoord0.xy);
+        vec2 texcoordDy = dFdy(v_texcoord0.xy);
+        if (isNotFBTexture && hasTexBounds) texture_color = SampleFaceTexels(v_texcoord0.xy, v_texBounds0, texcoordDx, texcoordDy);
         if (isPSXWorldMeteor) texture_color = FilterPSXWorldMeteorEdge(texture_color, v_texcoord0.xy);
 
         // Captured RGB surfaces have no alpha, regardless of render-target alpha.

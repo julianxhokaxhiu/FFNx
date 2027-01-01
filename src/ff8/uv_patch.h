@@ -26,6 +26,7 @@
 #include <vector>
 
 struct nvertex;
+template <typename T> struct vector4;
 
 enum class FF8WorldMapStrip
 {
@@ -37,3 +38,5 @@ enum class FF8WorldMapStrip
 void uv_patch_init();
 // Rail positions must be unprojected source geometry; roads retain their draw-time texel adjustment.
 bool ff8_worldmap_adjust_strip_uvs(const nvertex *vertices, uint32_t vertexcount, const uint16_t *indices, uint32_t count, FF8WorldMapStrip strip, std::vector<nvertex> &adjusted);
+// Min and max UV of the 3D face each vertex belongs to; left empty when there is none (2D draws have no depth).
+void ff8_get_face_tex_bounds(const nvertex *vertices, uint32_t vertexcount, const uint16_t *indices, uint32_t count, std::vector<vector4<float>> &bounds);

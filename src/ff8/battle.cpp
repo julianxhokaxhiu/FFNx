@@ -25,6 +25,7 @@
 #include "battle/ui.h"
 #include "battle/effects.h"
 #include "battle/precise_bones.h"
+#include "battle/model_polygons.h"
 
 void ff8_battle_init()
 {
@@ -40,4 +41,5 @@ void ff8_battle_init()
     ff8_battle_effects_init();
     // Party models and weapons drawn from full precision bone transforms
     ff8_battle_precise_bones_init();
+    ff8_battle_model_polygons_init();
 }

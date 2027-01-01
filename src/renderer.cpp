@@ -1679,7 +1679,7 @@ const bgfx::VertexLayout &Renderer::GetVertexLayout()
     return vertexLayout;
 }
 
-void Renderer::bindVertexBuffer(struct nvertex *inVertex, vector3<float> *normals, uint32_t inCount)
+void Renderer::bindVertexBuffer(struct nvertex *inVertex, vector3<float> *normals, uint32_t inCount, const vector4<float> *texBounds)
 {
     if (!bgfx::isValid(vertexBufferHandle))
         vertexBufferHandle = bgfx::createDynamicVertexBuffer(inCount, vertexLayout, BGFX_BUFFER_ALLOW_RESIZE);
@@ -1703,6 +1703,15 @@ void Renderer::bindVertexBuffer(struct nvertex *inVertex, vector3<float> *normal
             vertexBufferData[currentOffset + idx].nx = normals[idx].x;
             vertexBufferData[currentOffset + idx].ny = normals[idx].y;
             vertexBufferData[currentOffset + idx].nz = normals[idx].z;
+        }
+
+        // Not skinned: the weights carry the texture area of the face
+        if (texBounds)
+        {
+            vertexBufferData[currentOffset + idx].bone_weights[0] = texBounds[idx].x;
+            vertexBufferData[currentOffset + idx].bone_weights[1] = texBounds[idx].y;
+            vertexBufferData[currentOffset + idx].bone_weights[2] = texBounds[idx].z;
+            vertexBufferData[currentOffset + idx].bone_weights[3] = texBounds[idx].w;
         }
 
         if (vertex_log && idx == 0)

@@ -579,6 +579,14 @@ void ff8_find_externals()
     ff8_externals.ssigpu_set_texture_window_sub_45BC60 = (void (*)(ssigpu_texture_window_packet *))get_relative_call(ff8_externals.ssigpu_callbacks_1[0xE2], 0x5);
     ff8_externals.sub_461E00 = ff8_externals.ssigpu_callbacks_1[52];
     ff8_externals.sub_461220 = get_relative_call(ff8_externals.sub_461E00, 0x50);
+    ff8_externals.sub_4617F0 = ff8_externals.ssigpu_callbacks_1[0x24];
+    ff8_externals.sub_461A90 = ff8_externals.ssigpu_callbacks_1[0x2C];
+    ff8_externals.sub_461460 = get_relative_call(ff8_externals.sub_461A90, 0x5F);
+    ff8_externals.ssigpu_nodes = get_absolute_value(uint32_t(ff8_externals.submit_primitive_with_depth), 0x9);
+    ff8_externals.ssigpu_next_node = get_absolute_value(uint32_t(ff8_externals.submit_primitive_with_depth), 0x1);
+    ff8_externals.ssigpu_current_node = get_absolute_value(ff8_externals.sub_461220, 0x5);
+    ff8_externals.ssigpu_bucket_depth_weight = reinterpret_cast<float *>(get_absolute_value(ff8_externals.sub_460B60, 0x32));
+    ff8_externals.ssigpu_packet_scale = reinterpret_cast<float *>(get_absolute_value(ff8_externals.sub_4617F0, 0x180));
     ff8_externals.dword_1CA8848 = get_absolute_value(ff8_externals.sub_461E00, 0x56);
     ff8_externals.sub_462AD0 = get_relative_call(ff8_externals.ssigpu_callbacks_1[116], 0x13);
     ff8_externals.sub_462DF0 = get_relative_call(ff8_externals.sub_462AD0, 0x62);
@@ -1144,6 +1152,8 @@ void ff8_find_externals()
     ff8_externals.battle_compute_bones_world_matrices_sub_5095B0 = reinterpret_cast<void (*)(ff8_battle_anim_header *, ff8_psx_transform *)>(get_relative_call(ff8_externals.battle_render_entity_sub_502D40, 0xB2));
     ff8_externals.sub_5099D0 = get_relative_call(ff8_externals.battle_render_entity_sub_502D40, 0x11B);
     ff8_externals.world_calc_zoom_sub_50F900 = reinterpret_cast<int16_t (*)(int16_t *, int16_t **, uint32_t **)>(get_relative_call(ff8_externals.sub_5099D0, 0xCD));
+    ff8_externals.sub_50FDF0 = get_relative_call(ff8_externals.sub_5099D0, 0x132);
+    ff8_externals.battle_model_polygon_cursor = reinterpret_cast<uint16_t **>(get_absolute_value(ff8_externals.sub_50FDF0, 0x37));
     ff8_externals.gte_load_transform_sub_509B30 = reinterpret_cast<int (*)(ff8_psx_transform *)>(get_relative_call(ff8_externals.sub_5099D0, 0xBD));
     ff8_externals.battle_actor_sound = get_relative_call(get_relative_call(battle_animation_opcode, 0x5CD), 0xEF);
     ff8_externals.battle_actor_sound_3d = get_relative_call(battle_animation_update, 0x1F3);
