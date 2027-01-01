@@ -4,8 +4,8 @@
 
 ## FF8
 
-- Renderer: Fix parts of battle models hidden or blinking behind farther ones, like the mouth and the right eye of X-ATM092, and textures trembling on moving battle models ( https://github.com/julianxhokaxhiu/FFNx/pull/TBD )
-- Renderer: Fix texels sparkling on 3D models and scenery when their textures are drawn smaller than their size ( https://github.com/julianxhokaxhiu/FFNx/pull/TBD )
+- Renderer: Fix parts of battle models hidden or blinking behind farther ones, like the mouth and the right eye of X-ATM092, and textures trembling on moving battle models ( https://github.com/julianxhokaxhiu/FFNx/pull/1181 )
+- Renderer: Fix texels sparkling on 3D models and scenery when their textures are drawn smaller than their size ( https://github.com/julianxhokaxhiu/FFNx/pull/1181 )
 
 # 1.26.2
 
