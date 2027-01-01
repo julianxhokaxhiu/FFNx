@@ -265,6 +265,9 @@ void ff8_find_externals()
     ff8_externals.cardgame_sub_537110 = get_absolute_value(ff8_externals.cardgame_sub_536DE0, 0x15);
     ff8_externals.cardgame_update_card_with_location_5347F0 = get_relative_call(ff8_externals.cardgame_sub_537110, 0xFD);
     ff8_externals.cardgame_sub_535D00 = (int (*)(void *))get_absolute_value(ff8_externals.cargame_func_535C90, 0x19);
+    ff8_externals.cardgame_sub_539DE0 = get_relative_call(ff8_externals.cargame_func_535C90, 0x62);
+    ff8_externals.cardgame_sub_539EC0 = get_absolute_value(ff8_externals.cardgame_sub_539DE0, 0x3A);
+    ff8_externals.cardgame_draw_animation_effects_sub_53B9A0 = get_relative_call(ff8_externals.cardgame_sub_539EC0, 0x21F);
 
     ff8_externals.loc_47D490 = ff8_externals.sub_47CCB0 + 0xDA + 0x4 + *((int32_t *)(ff8_externals.sub_47CCB0 + 0xDA));
     ff8_externals.sub_500870 = get_relative_call(ff8_externals.loc_47D490, 0x85);

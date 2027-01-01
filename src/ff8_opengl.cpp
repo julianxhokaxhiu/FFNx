@@ -1440,6 +1440,19 @@ int ff8_cardgame_sub_535D00(void *tt_data)
     return ret;
 }
 
+// The flash of Same and Plus is a G4 quad in pixels, while the game reads it in eighths of a pixel
+uint32_t ff8_cardgame_insert_flash(int *ot_entry, uint32_t *prim, int z0, int z1, int z2, int z3)
+{
+    for (int corner = 0; corner < 4; ++corner)
+    {
+        int16_t *xy = (int16_t *)(prim + 2 + corner * 2);
+        xy[0] *= 8;
+        xy[1] *= 8;
+    }
+
+    return ff8_externals.submit_primitive_with_depth(ot_entry, prim, z0, z1, z2, z3);
+}
+
 int ff8_field_opcode_CARDGAME(int field_data)
 {
     int ret = ff8_externals.opcode_cardgame(field_data);
@@ -2271,6 +2284,9 @@ void ff8_init_hooks(struct game_obj *_game_object)
 
     // draw magic via stock in battle increase counter in savemap
     replace_call(ff8_externals.battle_sub_48D200 + (FF8_US_VERSION ? 0x354 : (JP_VERSION ? 0x36F : 0x355)), (void *)ff8_battle_get_magic_draw_amount_48FD20);
+
+    // Triple Triad: show the flash of Same and Plus on the cards
+    replace_call(ff8_externals.cardgame_draw_animation_effects_sub_53B9A0 + 0x12D, ff8_cardgame_insert_flash);
 
     // ###############################
     //  steam achievement unlock calls
