@@ -2027,6 +2027,10 @@ struct ff8_externals
     uint32_t cardgame_sub_537110;
     uint32_t cardgame_update_card_with_location_5347F0;
     int (*cardgame_sub_535D00)(void *);
+    uint32_t cardgame_sub_53B4F0;
+    uint32_t cardgame_sub_53B540;
+    void (*cardgame_draw_cursor_sub_5382B0)(int, int16_t *);
+    int (*cardgame_highlight_hand_card_sub_539D20)(int, int);
     uint32_t sfx_play_to_current_playing_channel;
     uint32_t sfx_unload_all;
     uint32_t sfx_pause_all;
