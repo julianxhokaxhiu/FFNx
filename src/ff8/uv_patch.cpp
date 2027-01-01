@@ -38,6 +38,42 @@
 // Polygon UVs sit this far (in texels) inside their texel, see pubintro_psxvram_buffer_init_sub_45B310
 constexpr double polygon_uv_inset = 1.0 / 64.0;
 
+void ff8_get_face_tex_bounds(const nvertex *vertices, uint32_t vertexcount, const uint16_t *indices, uint32_t count, std::vector<vector4<float>> &bounds)
+{
+    if (std::all_of(vertices, vertices + vertexcount, [](const nvertex &vertex) { return vertex.color.w == 1.0f; }))
+        return;
+
+    bounds.resize(vertexcount);
+    for (uint32_t index = 0; index < vertexcount; ++index)
+        bounds[index] = {vertices[index].u, vertices[index].v, vertices[index].u, vertices[index].v};
+
+    // The second pass brings the last corner of a quad back to its first triangle
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        for (uint32_t triangle = 0; triangle + 2 < count; triangle += 3)
+        {
+            vector4<float> &a = bounds[indices[triangle]];
+            vector4<float> &b = bounds[indices[triangle + 1]];
+            vector4<float> &c = bounds[indices[triangle + 2]];
+            a = b = c = {std::min({a.x, b.x, c.x}), std::min({a.y, b.y, c.y}), std::max({a.z, b.z, c.z}), std::max({a.w, b.w, c.w})};
+        }
+    }
+
+    for (uint32_t index = 0; index < vertexcount; ++index)
+    {
+        vector4<float> &face = bounds[index];
+        if (vertices[index].color.w == 1.0f)
+        {
+            face = {};
+            continue;
+        }
+        // The max UV is the exclusive end of the face: stay before it
+        constexpr float margin = float(2.0 * polygon_uv_inset / 256.0);
+        face.z = std::max(face.x, face.z - margin);
+        face.w = std::max(face.y, face.w - margin);
+    }
+}
+
 bool ff8_worldmap_adjust_strip_uvs(const nvertex *drawn_vertices, uint32_t vertexcount, const uint16_t *indices, uint32_t count, FF8WorldMapStrip strip, std::vector<nvertex> &adjusted)
 {
     if (strip == FF8WorldMapStrip::None)

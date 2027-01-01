@@ -564,7 +564,7 @@ class Renderer
     const bgfx::Stats *getStats();
     const bgfx::VertexLayout &GetVertexLayout();
 
-    void bindVertexBuffer(struct nvertex *inVertex, vector3<float> *normals, uint32_t inCount);
+    void bindVertexBuffer(struct nvertex *inVertex, vector3<float> *normals, uint32_t inCount, const vector4<float> *texBounds = nullptr);
     void bindIndexBuffer(WORD *inIndex, uint32_t inCount);
 
     bgfx::UniformHandle setUniform(RendererUniform uniform, const void *uniformValue, int arraySize = 1);

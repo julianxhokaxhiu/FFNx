@@ -554,7 +554,10 @@ void gl_draw_indexed_primitive(uint32_t primitivetype, uint32_t vertextype, stru
     newRenderer.isSmoothSkinning(false);
 
     //// upload vertex data
-    newRenderer.bindVertexBuffer(vertices, normals, vertexcount);
+    std::vector<vector4<float>> tex_bounds;
+    if (ff8 && vertextype == TLVERTEX && primitivetype == PT_TRIANGLES && current_state.texture_set)
+        ff8_get_face_tex_bounds(vertices, vertexcount, indices, count, tex_bounds);
+    newRenderer.bindVertexBuffer(vertices, normals, vertexcount, tex_bounds.empty() ? nullptr : tex_bounds.data());
     newRenderer.bindIndexBuffer(indices, count);
     newRenderer.setPrimitiveType(RendererPrimitiveType(primitivetype));
 

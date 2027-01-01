@@ -1899,6 +1899,14 @@ struct ff8_externals
     uint32_t sub_462AD0;
     uint32_t sub_462DF0;
     uint32_t sub_461220;
+    uint32_t sub_461460;
+    uint32_t sub_4617F0;
+    uint32_t sub_461A90;
+    uint32_t ssigpu_nodes;
+    uint32_t ssigpu_next_node;
+    uint32_t ssigpu_current_node;
+    float *ssigpu_bucket_depth_weight;
+    float *ssigpu_packet_scale;
     uint32_t ssigpu_tx_select_2_sub_465CE0;
     uint32_t write_palette_texture_set_sub_466190;
     uint32_t read_vram_palette_sub_467370;
@@ -2050,6 +2058,8 @@ struct ff8_externals
     uint32_t sub_500CC0;
     uint32_t battle_link_task_failed_call;
     uint32_t sub_5099D0;
+    uint32_t sub_50FDF0;
+    uint16_t **battle_model_polygon_cursor;
     int16_t (*world_calc_zoom_sub_50F900)(int16_t *, int16_t **, uint32_t **);
     int (*gte_load_transform_sub_509B30)(ff8_psx_transform *);
     uint32_t battle_render_entity_sub_502D40;
