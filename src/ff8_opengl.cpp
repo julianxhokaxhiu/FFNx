@@ -1440,6 +1440,21 @@ int ff8_cardgame_sub_535D00(void *tt_data)
     return ret;
 }
 
+// The game draws the hand cursor of the chosen card every other frame, when the PSX draw buffer is the second one: never on PC
+int ff8_cardgame_highlight_chosen_card(int participant, int hand_slot)
+{
+    static bool draw_cursor = false;
+
+    draw_cursor = !draw_cursor;
+    if (draw_cursor)
+    {
+        int16_t position[2] = {0, int16_t(hand_slot)};
+        ff8_externals.cardgame_draw_cursor_sub_5382B0(participant + 1, position);
+    }
+
+    return ff8_externals.cardgame_highlight_hand_card_sub_539D20(participant, hand_slot);
+}
+
 int ff8_field_opcode_CARDGAME(int field_data)
 {
     int ret = ff8_externals.opcode_cardgame(field_data);
@@ -2271,6 +2286,9 @@ void ff8_init_hooks(struct game_obj *_game_object)
 
     // draw magic via stock in battle increase counter in savemap
     replace_call(ff8_externals.battle_sub_48D200 + (FF8_US_VERSION ? 0x354 : (JP_VERSION ? 0x36F : 0x355)), (void *)ff8_battle_get_magic_draw_amount_48FD20);
+
+    // Triple Triad: keep a hand cursor on the chosen card while choosing its tile
+    replace_call(ff8_externals.cardgame_sub_53B540 + 0xD5, ff8_cardgame_highlight_chosen_card);
 
     // ###############################
     //  steam achievement unlock calls
