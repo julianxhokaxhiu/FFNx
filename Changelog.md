@@ -2,6 +2,10 @@
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.2...master
 
+## FF8
+
+- Renderer: Show the white flash of Same and Plus on the cards in Triple Triad, it was tiny and in the corner of the screen ( https://github.com/julianxhokaxhiu/FFNx/pull/1179 )
+
 # 1.26.2
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.1...1.26.2
