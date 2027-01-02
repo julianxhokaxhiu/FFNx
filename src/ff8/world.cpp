@@ -98,8 +98,29 @@ static void patch_camera_lift()
     patch_near_block(ff8_externals.worldmap_no_fog_filter_polygons_in_block, sites.no_fog_near_x, sites.no_fog_near_y);
 }
 
+// With the fog, the game skips the terrain triangles that wmx.obj stores twice, by the number of their square. As long
+// as Esthar is hidden, other terrain takes the place of the city (squares 92-95, 44-47): nothing is doubled there.
+static int ff8_worldmap_keep_triangle(int triangle)
+{
+    const uint32_t square = *ff8_externals.worldmap_current_square_2035D00;
+    const bool is_esthar_hidden = *ff8_externals.worldmap_state_flags_2036BB6 & 1;
+    if (is_esthar_hidden && square % 128 / 4 == 23 && square / 128 / 4 == 11)
+        return 1;
+
+    return (*(int (**)(int))ff8_externals.worldmap_polygon_condition_2045C8C)(triangle);
+}
+
+static int (*ff8_worldmap_triangle_condition)(int) = ff8_worldmap_keep_triangle;
+
+static void patch_hidden_esthar()
+{
+    patch_code_dword(ff8_externals.worldmap_fog_filter_polygons_in_block_1 + (FF8_US_VERSION ? 0x239 : 0x242) + 2, uint32_t(&ff8_worldmap_triangle_condition));
+    patch_code_dword(ff8_externals.worldmap_fog_filter_polygons_in_block_2 + (FF8_US_VERSION ? 0x281 : 0x288) + 2, uint32_t(&ff8_worldmap_triangle_condition));
+}
+
 void ff8_world_init()
 {
     patch_model_depth();
     patch_camera_lift();
+    patch_hidden_esthar();
 }

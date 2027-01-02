@@ -913,6 +913,8 @@ void ff8_find_externals()
         ff8_externals.worldmap_fog_filter_polygons_in_block_1 = get_relative_call(ff8_externals.sub_53BB90, 0x42D);
         ff8_externals.worldmap_has_polygon_condition_2045C90 = get_absolute_value(ff8_externals.worldmap_fog_filter_polygons_in_block_1, 0x29);
         ff8_externals.worldmap_polygon_condition_2045C8C = get_absolute_value(ff8_externals.worldmap_fog_filter_polygons_in_block_1, 0x59);
+        ff8_externals.worldmap_current_square_2035D00 = (uint32_t *)get_absolute_value(ff8_externals.worldmap_fog_filter_polygons_in_block_1, 0x49);
+        ff8_externals.worldmap_state_flags_2036BB6 = (uint8_t *)get_absolute_value(ff8_externals.worldmap_sub_53F310, 0x353);
         ff8_externals.worldmap_sub_45DF20 = get_relative_call(ff8_externals.worldmap_fog_filter_polygons_in_block_1, 0x1FC);
         ff8_externals.sub_45E3A0 = get_relative_call(ff8_externals.worldmap_fog_filter_polygons_in_block_1, 0x4A4);
         ff8_externals.worldmap_fog_filter_polygons_in_block_2 = get_relative_call(ff8_externals.sub_53BB90, 0x442);
@@ -993,6 +995,8 @@ void ff8_find_externals()
         ff8_externals.worldmap_fog_filter_polygons_in_block_1 = get_relative_call(ff8_externals.sub_53BB90, 0x43B);
         ff8_externals.worldmap_has_polygon_condition_2045C90 = get_absolute_value(ff8_externals.worldmap_fog_filter_polygons_in_block_1, 0x51);
         ff8_externals.worldmap_polygon_condition_2045C8C = get_absolute_value(ff8_externals.worldmap_fog_filter_polygons_in_block_1, 0x5D);
+        ff8_externals.worldmap_current_square_2035D00 = (uint32_t *)get_absolute_value(ff8_externals.worldmap_fog_filter_polygons_in_block_1, 0x32);
+        ff8_externals.worldmap_state_flags_2036BB6 = (uint8_t *)get_absolute_value(ff8_externals.worldmap_sub_53F310, 0x36F);
         ff8_externals.worldmap_sub_45DF20 = get_relative_call(ff8_externals.worldmap_fog_filter_polygons_in_block_1, 0x202);
         ff8_externals.sub_45E3A0 = get_relative_call(ff8_externals.worldmap_fog_filter_polygons_in_block_1, 0x4B8);
         ff8_externals.worldmap_fog_filter_polygons_in_block_2 = get_relative_call(ff8_externals.sub_53BB90, 0x450);
