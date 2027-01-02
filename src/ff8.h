@@ -1794,6 +1794,7 @@ struct ff8_externals
     uint32_t sub_54E9B0;
     uint32_t sub_550070;
     int (*sub_541C80)(WORD *);
+    int32_t *worldmap_input_lock_frames_203FD54;
     uint32_t worldmap_input_update_sub_559240;
     uint32_t sub_554940;
     uint32_t sub_554940_call_130;

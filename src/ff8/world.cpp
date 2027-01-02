@@ -98,8 +98,31 @@ static void patch_camera_lift()
     patch_near_block(ff8_externals.worldmap_no_fog_filter_polygons_in_block, sites.no_fog_near_x, sites.no_fog_near_y);
 }
 
+// On PSX, the worldmap loop stops as soon as a battle or a field is chosen. On PC the frame goes on, and the menu or
+// another battle chosen later in the same frame replaced the first one. Locking the inputs skips the rest of these checks.
+static void ff8_worldmap_leave_for_battle(int worldmap_save, int next_module)
+{
+    ((void (*)(int, int))ff8_externals.sub_549E80)(worldmap_save, next_module);
+    *ff8_externals.worldmap_input_lock_frames_203FD54 = 1;
+}
+
+static void ff8_worldmap_leave_for_field(int entrance)
+{
+    ((void (*)(int))ff8_externals.sub_544630)(entrance);
+    *ff8_externals.worldmap_input_lock_frames_203FD54 = 1;
+}
+
+static void patch_lost_battles()
+{
+    const uint32_t director = ff8_externals.worldmap_with_fog_sub_53FAC0;
+    replace_call(director + (FF8_US_VERSION ? 0x44C : 0x44D), ff8_worldmap_leave_for_battle); // Battles of the worldmap scripts
+    replace_call(director + (FF8_US_VERSION ? 0x561 : 0x563), ff8_worldmap_leave_for_battle); // Random battles and Jumbo Cactuar
+    replace_call(director + (FF8_US_VERSION ? 0x4CF : 0x4D2), ff8_worldmap_leave_for_field);
+}
+
 void ff8_world_init()
 {
     patch_model_depth();
     patch_camera_lift();
+    patch_lost_battles();
 }
