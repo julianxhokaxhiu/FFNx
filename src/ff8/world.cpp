@@ -98,8 +98,17 @@ static void patch_camera_lift()
     patch_near_block(ff8_externals.worldmap_no_fog_filter_polygons_in_block, sites.no_fog_near_x, sites.no_fog_near_y);
 }
 
+// A train brakes for the 3 points before a stop or the end of its line. When it runs backward, the line ends at point 0,
+// but the game takes the count of points off its position: the distance left is negative and the train never brakes.
+static void patch_train_braking()
+{
+    const uint32_t update_trains = get_relative_call(ff8_externals.worldmap_with_fog_sub_53FAC0, FF8_US_VERSION ? 0x148 : 0x146);
+    memset_code(update_trains + (FF8_US_VERSION ? 0x197 : 0x199), 0x90, 2); // sub ecx, edx
+}
+
 void ff8_world_init()
 {
     patch_model_depth();
     patch_camera_lift();
+    patch_train_braking();
 }
