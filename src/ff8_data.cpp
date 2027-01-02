@@ -895,6 +895,7 @@ void ff8_find_externals()
         ff8_externals.refresh_vram_window = (void (*)())get_relative_call(ff8_externals.worldmap_main_loop, 0xA5);
         ff8_externals.worldmap_with_fog_sub_53FAC0 = get_relative_call(ff8_externals.worldmap_main_loop, 0x134);
         ff8_externals.worldmap_input_update_sub_559240 = get_relative_call(ff8_externals.worldmap_with_fog_sub_53FAC0, 0x1E);
+        ff8_externals.worldmap_vblanks_per_frame_20403A0 = (uint32_t *)get_absolute_value(ff8_externals.worldmap_input_update_sub_559240, 0x1ED);
         ff8_externals.sub_554940 = get_relative_call(ff8_externals.worldmap_input_update_sub_559240, 0x23D);
         ff8_externals.sub_554940_call_130 = ff8_externals.sub_554940 + 0x130;
         ff8_externals.sub_541AE0 = get_relative_call(ff8_externals.sub_554940, 0x130);
@@ -976,6 +977,7 @@ void ff8_find_externals()
         ff8_externals.refresh_vram_window = (void (*)())get_relative_call(ff8_externals.worldmap_main_loop, 0xA8);
         ff8_externals.worldmap_with_fog_sub_53FAC0 = get_relative_call(ff8_externals.worldmap_main_loop, 0x137);
         ff8_externals.worldmap_input_update_sub_559240 = get_relative_call(ff8_externals.worldmap_with_fog_sub_53FAC0, 0x1C);
+        ff8_externals.worldmap_vblanks_per_frame_20403A0 = (uint32_t *)get_absolute_value(ff8_externals.worldmap_input_update_sub_559240, 0x1EA);
         ff8_externals.sub_554940 = get_relative_call(ff8_externals.worldmap_input_update_sub_559240, 0x23A);
         ff8_externals.sub_554940_call_130 = ff8_externals.sub_554940 + 0x13C;
         ff8_externals.sub_541AE0 = get_relative_call(ff8_externals.sub_554940, 0x13C);

@@ -1851,6 +1851,14 @@ int ff8_limit_fps()
         break;
     }
 
+    // As on PSX, the Ragnarok flies at 3 vertical blanks per frame, and the rest of the worldmap runs at 2
+    if (mode->driver_mode == MODE_WORLDMAP && *ff8_externals.worldmap_vblanks_per_frame_20403A0 == 3)
+    {
+        framerate *= 2.0 / 3.0;
+        // worldmap_main_loop always adds 2 vertical blanks to the game time
+        ((void (*)())ff8_externals.update_game_time_sub_4701B0)();
+    }
+
     framerate *= gamehacks.getCurrentSpeedhack();
     double frame_time = game_object->countspersecond / framerate;
 
