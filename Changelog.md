@@ -4,7 +4,7 @@
 
 ## FF8
 
-- Renderer: Fix holes in the world map terrain before Esthar appears ( https://github.com/julianxhokaxhiu/FFNx/pull/1184 )
+- Renderer: Fix holes in the world map terrain before Esthar appears, and a missing piece of road in Esthar City ( https://github.com/julianxhokaxhiu/FFNx/pull/1184 )
 
 # 1.26.2
 

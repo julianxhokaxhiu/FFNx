@@ -100,11 +100,15 @@ static void patch_camera_lift()
 
 // With the fog, the game skips the terrain triangles that wmx.obj stores twice, by the number of their square. As long
 // as Esthar is hidden, other terrain takes the place of the city (squares 92-95, 44-47): nothing is doubled there.
+// Triangle 45 of square 6111, a piece of Esthar's road, is also in the list of the game but is stored only once.
 static int ff8_worldmap_keep_triangle(int triangle)
 {
     const uint32_t square = *ff8_externals.worldmap_current_square_2035D00;
     const bool is_esthar_hidden = *ff8_externals.worldmap_state_flags_2036BB6 & 1;
     if (is_esthar_hidden && square % 128 / 4 == 23 && square / 128 / 4 == 11)
+        return 1;
+
+    if (square == 6111 && triangle == 45)
         return 1;
 
     return (*(int (**)(int))ff8_externals.worldmap_polygon_condition_2045C8C)(triangle);
