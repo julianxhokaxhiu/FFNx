@@ -1763,6 +1763,8 @@ struct ff8_externals
     uint32_t worldmap_fog_filter_polygons_in_block_1;
     uint32_t worldmap_polygon_condition_2045C8C;
     uint32_t worldmap_has_polygon_condition_2045C90;
+    uint32_t *worldmap_current_square_2035D00;
+    uint8_t *worldmap_state_flags_2036BB6;
     uint32_t worldmap_sub_45DF20;
     uint32_t sub_45E3A0;
     uint32_t worldmap_fog_filter_polygons_in_block_2;

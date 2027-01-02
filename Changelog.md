@@ -2,6 +2,10 @@
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.2...master
 
+## FF8
+
+- Renderer: Fix holes in the world map terrain before Esthar appears, and a missing piece of road in Esthar City ( https://github.com/julianxhokaxhiu/FFNx/pull/1184 )
+
 # 1.26.2
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.1...1.26.2
