@@ -2,6 +2,10 @@
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.2...master
 
+## FF8
+
+- Core: Prevent opening the menu from cancelling a world map battle chosen on the same frame, which could lose the UFO and PuPu encounters for good ( https://github.com/julianxhokaxhiu/FFNx/pull/1182 )
+
 # 1.26.2
 
 - Full commit list since last stable release: https://github.com/julianxhokaxhiu/FFNx/compare/1.26.1...1.26.2
