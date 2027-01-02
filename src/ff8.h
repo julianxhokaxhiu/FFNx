@@ -1795,6 +1795,7 @@ struct ff8_externals
     uint32_t sub_550070;
     int (*sub_541C80)(WORD *);
     uint32_t worldmap_input_update_sub_559240;
+    uint32_t *worldmap_vblanks_per_frame_20403A0;
     uint32_t sub_554940;
     uint32_t sub_554940_call_130;
     uint32_t sub_541AE0;
